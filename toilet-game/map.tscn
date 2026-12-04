@@ -41,6 +41,7 @@
 [ext_resource type="Script" path="res://scripts/input/wasd_input_controller.gd" id="39_wasd_input"]
 [ext_resource type="Theme" path="res://ui/cozy_theme.tres" id="40_cozy_theme"]
 [ext_resource type="Script" path="res://scripts/ui/compass_widget.gd" id="41_compass"]
+[ext_resource type="Script" path="res://scripts/commands/command_runner.gd" id="42_cmd_runner"]
 
 [sub_resource type="Environment" id="Environment_daylight"]
 background_mode = 1
@@ -138,6 +139,9 @@ anchors_preset = 11
 [node name="WasdInput" type="Node" parent="."]
 script = ExtResource("39_wasd_input")
 
+[node name="CommandRunner" type="Node" parent="."]
+script = ExtResource("42_cmd_runner")
+
 [node name="TileInspector" type="Node3D" parent="." unique_id=1516258169 node_paths=PackedStringArray("level_map", "camera", "camera_framer", "overlay_ui", "panel", "compass_widget")]
 script = ExtResource("34_inspector")
 level_map = NodePath("../LevelMap")
@@ -147,7 +151,7 @@ overlay_ui = NodePath("../HUD/MapOverlayUI")
 panel = NodePath("../HUD/GamePanel")
 compass_widget = NodePath("../HUD/CompassWidget")
 
-[node name="GameDirector" type="Node" parent="." node_paths=PackedStringArray("level_map", "player", "panel", "overlay_ui", "tile_inspector", "camera_framer", "debug_input")]
+[node name="GameDirector" type="Node" parent="." node_paths=PackedStringArray("level_map", "player", "panel", "overlay_ui", "tile_inspector", "camera_framer", "debug_input", "command_runner")]
 script = ExtResource("33_director")
 level_map = NodePath("../LevelMap")
 player = NodePath("../Player")
@@ -156,6 +160,7 @@ overlay_ui = NodePath("../HUD/MapOverlayUI")
 tile_inspector = NodePath("../TileInspector")
 camera_framer = NodePath("../CameraFramer")
 debug_input = NodePath("../WasdInput")
+command_runner = NodePath("../CommandRunner")
 
 [node name="GROUND" type="Node3D" parent="." unique_id=1151194316]
 

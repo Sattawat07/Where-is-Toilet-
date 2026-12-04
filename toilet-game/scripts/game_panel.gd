@@ -8,6 +8,7 @@ signal reset_pressed
 signal speed_changed(multiplier: float)
 signal panel_frame_changed(right_strip: float, collapsed: bool, safe_right_edge: float, animated: bool)
 signal ui_capture_changed(captured: bool)
+signal code_modified
 
 const INK := Color("3b2f25")
 const GREEN := Color("4caf50")
@@ -18,6 +19,7 @@ const ORANGE := Color("f08a24")
 const YELLOW := Color("e8b931")
 const RED := Color("d9534f")
 const HIGHLIGHT_BG := Color("eef0b8")
+const ERROR_LINE_BG := Color("f7d6d2")
 const PANEL_BG := Color("fbf8f2")
 const BORDER := Color("e4dcce")
 const PANEL_MARGIN := 12.0
@@ -115,6 +117,20 @@ func highlight_line(line: int) -> void:
 	_code_edit.set_line_background_color(_highlighted_line, HIGHLIGHT_BG)
 	_code_edit.set_line_as_executing(_highlighted_line, true)
 	_code_edit.set_line_as_center_visible(_highlighted_line)
+
+
+func highlight_error_line(line: int) -> void:
+	clear_highlight()
+	if line < 1 or line > _code_edit.get_line_count():
+		return
+	_highlighted_line = line - 1
+	_code_edit.set_line_background_color(_highlighted_line, ERROR_LINE_BG)
+	_code_edit.set_line_as_center_visible(_highlighted_line)
+
+
+func set_editor_locked(locked: bool) -> void:
+	if _code_edit != null:
+		_code_edit.editable = not locked
 
 
 func clear_highlight() -> void:
@@ -239,13 +255,17 @@ func _build_editor(content: VBoxContainer) -> void:
 	_code_edit.gutters_line_numbers_min_digits = 2
 	_code_edit.gutters_draw_executing_lines = true
 	_code_edit.add_theme_icon_override("executing_line", _exec_arrow_icon)
-	_code_edit.text = "repeat(3) {\n    moveRight();\n}\nmoveUp(2);"
+	_code_edit.add_theme_color_override("font_placeholder_color", Color(0.48, 0.42, 0.35, 0.48))
+	_code_edit.text = ""
+	_code_edit.placeholder_text = "// Write commands here, e.g.\nmoveRight();\nrepeat(3) {\n    moveUp();\n}"
+	_code_edit.syntax_highlighter = _make_syntax_highlighter()
 	_code_edit.add_theme_font_size_override("font_size", 16)
 	var mono := SystemFont.new()
 	mono.font_names = PackedStringArray(["Cascadia Code", "Consolas", "Courier New"])
 	_code_edit.add_theme_font_override("font", mono)
 	_code_edit.focus_entered.connect(_emit_capture_state)
 	_code_edit.focus_exited.connect(_emit_capture_state)
+	_code_edit.text_changed.connect(_on_code_text_changed)
 	content.add_child(_code_edit)
 
 
@@ -278,9 +298,6 @@ func _build_controls(content: VBoxContainer) -> void:
 	_speed_button.add_theme_font_size_override("font_size", 14)
 	_speed_button.pressed.connect(_toggle_speed)
 	row.add_child(_speed_button)
-	run_pressed.connect(_runner_placeholder)
-	step_pressed.connect(_runner_placeholder)
-	stop_pressed.connect(_runner_placeholder)
 
 
 func _add_icon_button(row: HBoxContainer, icon_kind: String, hint: String, color: Color, min_size: Vector2, callback: Callable) -> Button:
@@ -369,7 +386,7 @@ func _build_help_modal() -> void:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_font_size_override("font_size", 14)
 	body.add_theme_color_override("font_color", INK)
-	body.text = "Reach the toilet before time or stamina runs out.\n\nCommands:\n• moveUp(); moveDown(); moveLeft(); moveRight(3);\n• repeat(3) { ... }\n• if (blocked(\"up\")) { ... } else { ... }\n\nMap & Camera:\n• Hover to inspect; left-click or drag to count tiles; right-click to clear.\n• Right-drag (or Q / E) to rotate 360°; scroll wheel to zoom.\n• Shift + right-drag to pan; click the compass (or Home) to reset view.\n• Debug builds also allow WASD to step and R to reset."
+	body.text = "Reach the toilet before time or stamina runs out.\n\nCommands:\n• moveUp(); moveDown(); moveLeft(); moveRight(3);\n• repeat(3) { ... }\n• if (blocked(\"up\")) { ... } else { ... }\n\nControls & Camera:\n• Play (▶) runs from start; Step (⏭) runs 1 step; Stop (⏹) halts; Reset (⏮) restarts.\n• Hover to inspect; left-click or drag to count tiles; right-click to clear.\n• Right-drag (or Q / E) to rotate 360°; scroll wheel to zoom; Shift + right-drag to pan.\n• Click the compass (or Home) to reset camera view."
 	box.add_child(body)
 
 	var footer := HBoxContainer.new()
@@ -389,8 +406,24 @@ func _on_help_backdrop_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _runner_placeholder() -> void:
-	set_status("Command runner coming soon")
+func _on_code_text_changed() -> void:
+	clear_highlight()
+	code_modified.emit()
+
+
+func _make_syntax_highlighter() -> CodeHighlighter:
+	var hl := CodeHighlighter.new()
+	hl.number_color = Color("b85d19")
+	hl.symbol_color = Color("6d5d4e")
+	hl.function_color = Color("2a6f68")
+	hl.member_variable_color = INK
+	for ctrl_kw in ["repeat", "if", "else"]:
+		hl.add_keyword_color(ctrl_kw, Color("b0413e"))
+	for fn_kw in ["moveUp", "moveRight", "moveDown", "moveLeft", "blocked"]:
+		hl.add_keyword_color(fn_kw, Color("2a6f68"))
+	hl.add_color_region("\"", "\"", Color("4c7c34"), true)
+	hl.add_color_region("//", "", Color("9a8b7a"), true)
+	return hl
 
 
 func _toggle_speed() -> void:

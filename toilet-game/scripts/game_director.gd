@@ -13,15 +13,20 @@ const GOAL_STOP_OFFSET := 1.45
 @export var tile_inspector: TileInspector
 @export var camera_framer: CameraFramer
 @export var debug_input: WasdInputController
+@export var command_runner: CommandRunner
 
 var _state := GameState.new()
 var _moving := false
 var _reached_goal_pending := false
+var _ui_captured := false
+var _runner_active := false
 var _speed_multiplier := 1.0
 var _move_tween: Tween
 
 
 func _ready() -> void:
+	if command_runner != null:
+		command_runner.configure(level_map, _state, panel)
 	_wire_signals()
 	if level_map == null or not level_map.ensure_loaded():
 		if panel != null:
@@ -47,6 +52,8 @@ func try_step(direction: Vector2i) -> bool:
 		_sync_stats()
 		if _state.resolve_step(false) == GameState.Outcome.LOST:
 			_present_outcome(false)
+		if command_runner != null:
+			command_runner.on_step_completed(false, _state.is_over, _state.cell)
 		return false
 
 	var move_result := effect.apply_on_enter(_state, next_cell, cell_label)
@@ -87,9 +94,18 @@ func restart() -> void:
 	_sync_stats()
 
 
+func _on_manual_reset() -> void:
+	if command_runner != null:
+		command_runner.stop_execution(false)
+	restart()
+
+
 func _wire_signals() -> void:
 	if panel != null:
-		panel.reset_pressed.connect(restart)
+		panel.reset_pressed.connect(_on_manual_reset)
+		panel.run_pressed.connect(_on_run_pressed)
+		panel.step_pressed.connect(_on_step_pressed)
+		panel.stop_pressed.connect(_on_stop_pressed)
 		panel.speed_changed.connect(_on_speed_changed)
 		panel.panel_frame_changed.connect(_on_panel_frame_changed)
 		panel.ui_capture_changed.connect(_on_ui_capture_changed)
@@ -97,7 +113,31 @@ func _wire_signals() -> void:
 		camera_framer.camera_framed.connect(tile_inspector.refresh_selection_badge)
 	if debug_input != null:
 		debug_input.step_requested.connect(func(dir: Vector2i) -> void: try_step(dir))
-		debug_input.reset_requested.connect(restart)
+		debug_input.reset_requested.connect(_on_manual_reset)
+	if command_runner != null:
+		command_runner.step_requested.connect(func(dir: Vector2i) -> void: try_step(dir))
+		command_runner.reset_requested.connect(restart)
+		command_runner.execution_state_changed.connect(_on_runner_state_changed)
+
+
+func _on_run_pressed() -> void:
+	if command_runner != null:
+		command_runner.start_auto_run(_moving)
+
+
+func _on_step_pressed() -> void:
+	if command_runner != null:
+		command_runner.step_once(_moving, _state.is_over)
+
+
+func _on_stop_pressed() -> void:
+	if command_runner != null:
+		command_runner.stop_execution(true)
+
+
+func _on_runner_state_changed(running: bool) -> void:
+	_runner_active = running
+	_sync_input_locks()
 
 
 func _present_step_result(result: StepResult, popup_world_pos: Vector3) -> void:
@@ -118,6 +158,8 @@ func _on_step_finished() -> void:
 		_present_outcome(false)
 	elif outcome == GameState.Outcome.WON:
 		_present_outcome(true)
+	if command_runner != null:
+		command_runner.on_step_completed(true, _state.is_over, _state.cell)
 
 
 func _present_outcome(won: bool) -> void:
@@ -143,6 +185,8 @@ func _on_speed_changed(multiplier: float) -> void:
 	_speed_multiplier = maxf(0.25, multiplier)
 	if debug_input != null:
 		debug_input.set_repeat_interval(_step_duration())
+	if command_runner != null:
+		command_runner.set_speed_multiplier(_speed_multiplier)
 
 
 func _on_panel_frame_changed(right_strip: float, collapsed: bool, safe_right_edge: float, animated: bool) -> void:
@@ -154,12 +198,17 @@ func _on_panel_frame_changed(right_strip: float, collapsed: bool, safe_right_edg
 
 
 func _on_ui_capture_changed(captured: bool) -> void:
-	if debug_input != null:
-		debug_input.set_input_blocked(captured)
-	if camera_framer != null:
-		camera_framer.set_input_blocked(captured)
+	_ui_captured = captured
+	_sync_input_locks()
 	if tile_inspector != null:
 		tile_inspector.refresh_selection_badge()
+
+
+func _sync_input_locks() -> void:
+	if debug_input != null:
+		debug_input.set_input_blocked(_ui_captured or _runner_active)
+	if camera_framer != null:
+		camera_framer.set_input_blocked(_ui_captured)
 
 
 func _step_duration() -> float:
