@@ -40,6 +40,7 @@
 [ext_resource type="Script" path="res://scripts/ui/camera_framer.gd" id="38_camera_framer"]
 [ext_resource type="Script" path="res://scripts/input/wasd_input_controller.gd" id="39_wasd_input"]
 [ext_resource type="Theme" path="res://ui/cozy_theme.tres" id="40_cozy_theme"]
+[ext_resource type="Script" path="res://scripts/ui/compass_widget.gd" id="41_compass"]
 
 [sub_resource type="Environment" id="Environment_daylight"]
 background_mode = 1
@@ -100,9 +101,10 @@ ground_root = NodePath("../GROUND")
 spawn_marker = NodePath("../PlayerSpawn")
 goal_marker = NodePath("../ToiletEntrance")
 
-[node name="CameraFramer" type="Node" parent="." node_paths=PackedStringArray("camera")]
+[node name="CameraFramer" type="Node" parent="." node_paths=PackedStringArray("camera", "panel")]
 script = ExtResource("38_camera_framer")
 camera = NodePath("../MapCamera")
+panel = NodePath("../HUD/GamePanel")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=279549336]
 
@@ -118,18 +120,32 @@ theme = ExtResource("40_cozy_theme")
 script = ExtResource("37_overlay_ui")
 camera = NodePath("../../MapCamera")
 
+[node name="CompassWidget" type="Control" parent="HUD" node_paths=PackedStringArray("camera", "camera_framer")]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 76.0
+offset_bottom = 76.0
+theme = ExtResource("40_cozy_theme")
+script = ExtResource("41_compass")
+camera = NodePath("../../MapCamera")
+camera_framer = NodePath("../../CameraFramer")
+
 [node name="GamePanel" parent="HUD" unique_id=446049522 instance=ExtResource("35_panel")]
 anchors_preset = 11
 
 [node name="WasdInput" type="Node" parent="."]
 script = ExtResource("39_wasd_input")
 
-[node name="TileInspector" type="Node3D" parent="." unique_id=1516258169 node_paths=PackedStringArray("level_map", "camera", "overlay_ui", "panel")]
+[node name="TileInspector" type="Node3D" parent="." unique_id=1516258169 node_paths=PackedStringArray("level_map", "camera", "camera_framer", "overlay_ui", "panel", "compass_widget")]
 script = ExtResource("34_inspector")
 level_map = NodePath("../LevelMap")
 camera = NodePath("../MapCamera")
+camera_framer = NodePath("../CameraFramer")
 overlay_ui = NodePath("../HUD/MapOverlayUI")
 panel = NodePath("../HUD/GamePanel")
+compass_widget = NodePath("../HUD/CompassWidget")
 
 [node name="GameDirector" type="Node" parent="." node_paths=PackedStringArray("level_map", "player", "panel", "overlay_ui", "tile_inspector", "camera_framer", "debug_input")]
 script = ExtResource("33_director")

@@ -369,7 +369,7 @@ func _build_help_modal() -> void:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_font_size_override("font_size", 14)
 	body.add_theme_color_override("font_color", INK)
-	body.text = "Reach the toilet before time or stamina runs out.\n\nCommands:\n• moveUp(); moveDown(); moveLeft(); moveRight(3);\n• repeat(3) { ... }\n• if (blocked(\"up\")) { ... } else { ... }\n\nMap & Controls:\n• Hover a tile to inspect it; click or drag to count tiles.\n• Right-click clears the selection.\n• Reset restarts the level. Run, Step and Stop will activate once the command runner is added.\n• Debug builds also allow WASD to step and R to reset."
+	body.text = "Reach the toilet before time or stamina runs out.\n\nCommands:\n• moveUp(); moveDown(); moveLeft(); moveRight(3);\n• repeat(3) { ... }\n• if (blocked(\"up\")) { ... } else { ... }\n\nMap & Camera:\n• Hover to inspect; left-click or drag to count tiles; right-click to clear.\n• Right-drag (or Q / E) to rotate 360°; scroll wheel to zoom.\n• Shift + right-drag to pan; click the compass (or Home) to reset view.\n• Debug builds also allow WASD to step and R to reset."
 	box.add_child(body)
 
 	var footer := HBoxContainer.new()

@@ -6,8 +6,10 @@ const NO_CELL := LevelMap.NO_CELL
 
 @export var level_map: LevelMap
 @export var camera: Camera3D
+@export var camera_framer: CameraFramer
 @export var overlay_ui: MapOverlayUI
 @export var panel: GamePanel
+@export var compass_widget: CompassWidget
 
 var _hover_cell := NO_CELL
 var _last_mouse_pos := Vector2(-1.0, -1.0)
@@ -31,9 +33,15 @@ func _ready() -> void:
 	_selection_overlays = Node3D.new()
 	_selection_overlays.name = "SelectedTiles"
 	add_child(_selection_overlays)
+	if camera_framer != null:
+		camera_framer.quick_right_clicked.connect(clear_selection)
 
 
 func _process(_delta: float) -> void:
+	if camera_framer != null and camera_framer.is_dragging_camera():
+		if _hover_cell != NO_CELL:
+			_set_hover(NO_CELL)
+		return
 	var mouse_position := get_viewport().get_mouse_position()
 	var cell := _cell_at_screen(mouse_position)
 	var cell_changed := cell != _hover_cell
@@ -69,10 +77,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if mouse_event.pressed:
 		get_viewport().gui_release_focus()
-	if mouse_event.button_index == MOUSE_BUTTON_RIGHT and mouse_event.pressed:
-		clear_selection()
-		get_viewport().set_input_as_handled()
-	elif mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
+	if mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
 		var cell := _cell_at_screen(mouse_event.position)
 		if cell == NO_CELL:
 			return
@@ -123,7 +128,9 @@ func _cell_at_screen(screen_point: Vector2) -> Vector2i:
 
 
 func _is_pointer_blocked(screen_point: Vector2) -> bool:
-	return panel != null and panel.is_pointer_over_panel(screen_point)
+	var over_panel := panel != null and panel.is_pointer_over_panel(screen_point)
+	var over_compass := compass_widget != null and compass_widget.visible and compass_widget.get_global_rect().has_point(screen_point)
+	return over_panel or over_compass
 
 
 func _set_hover(cell: Vector2i) -> void:

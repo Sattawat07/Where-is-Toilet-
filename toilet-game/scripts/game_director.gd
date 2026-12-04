@@ -156,6 +156,8 @@ func _on_panel_frame_changed(right_strip: float, collapsed: bool, safe_right_edg
 func _on_ui_capture_changed(captured: bool) -> void:
 	if debug_input != null:
 		debug_input.set_input_blocked(captured)
+	if camera_framer != null:
+		camera_framer.set_input_blocked(captured)
 	if tile_inspector != null:
 		tile_inspector.refresh_selection_badge()
 
