@@ -74,6 +74,25 @@ func reset_effects() -> void:
 		effect.reset()
 
 
+func capture_effect_states() -> Dictionary:
+	var snapshot: Dictionary = {}
+	for cell: Vector2i in _effects:
+		var effect := _effects[cell] as TileEffect
+		var data: Variant = effect.save_state()
+		if data != null:
+			snapshot[cell] = data
+	return snapshot
+
+
+func restore_effect_states(snapshot: Dictionary) -> void:
+	for cell: Vector2i in _effects:
+		var effect := _effects[cell] as TileEffect
+		if snapshot.has(cell):
+			effect.load_state(snapshot[cell])
+		else:
+			effect.reset()
+
+
 func cell_name(cell: Vector2i) -> String:
 	if not _grid.contains(cell):
 		return "map edge"

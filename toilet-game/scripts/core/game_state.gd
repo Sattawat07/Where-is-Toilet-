@@ -77,3 +77,10 @@ func resolve_step(reached_goal: bool) -> Outcome:
 	elif reached_goal:
 		_outcome = Outcome.WON
 	return _outcome
+
+
+func restore_state(p_cell: Vector2i, p_time_left: int, p_stamina_left: int, p_outcome: Outcome) -> void:
+	_cell = p_cell
+	_time_left = p_time_left
+	_stamina_left = p_stamina_left
+	_outcome = p_outcome

@@ -2,6 +2,7 @@ class_name GamePanel
 extends PanelContainer
 
 signal run_pressed
+signal step_back_pressed
 signal step_pressed
 signal stop_pressed
 signal reset_pressed
@@ -283,18 +284,19 @@ func _build_status(content: VBoxContainer) -> void:
 func _build_controls(content: VBoxContainer) -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 6)
 	content.add_child(row)
-	_add_icon_button(row, "reset", "Reset", INK, Vector2(36, 36), func() -> void: reset_pressed.emit())
+	_add_icon_button(row, "step_back", "Step Back (undo 1 step)", INK, Vector2(35, 35), func() -> void: step_back_pressed.emit())
 	_add_play_button(row)
-	_add_icon_button(row, "step", "Step", INK, Vector2(36, 36), func() -> void: step_pressed.emit())
-	_add_icon_button(row, "stop", "Stop", INK, Vector2(36, 36), func() -> void: stop_pressed.emit())
+	_add_icon_button(row, "step", "Step Forward (1 step)", INK, Vector2(35, 35), func() -> void: step_pressed.emit())
+	_add_icon_button(row, "stop", "Stop", INK, Vector2(35, 35), func() -> void: stop_pressed.emit())
+	_add_icon_button(row, "reset", "Reset to start", INK, Vector2(35, 35), func() -> void: reset_pressed.emit())
 	_speed_button = Button.new()
 	_speed_button.name = "SpeedButton"
 	_speed_button.text = "1x"
 	_speed_button.tooltip_text = "Toggle walk speed (Normal 1x / Fast 2x)"
 	_speed_button.toggle_mode = true
-	_speed_button.custom_minimum_size = Vector2(58, 36)
+	_speed_button.custom_minimum_size = Vector2(54, 35)
 	_speed_button.add_theme_font_size_override("font_size", 14)
 	_speed_button.pressed.connect(_toggle_speed)
 	row.add_child(_speed_button)
@@ -386,7 +388,7 @@ func _build_help_modal() -> void:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_font_size_override("font_size", 14)
 	body.add_theme_color_override("font_color", INK)
-	body.text = "Reach the toilet before time or stamina runs out.\n\nCommands:\n• moveUp(); moveDown(); moveLeft(); moveRight(3);\n• repeat(3) { ... }\n• if (blocked(\"up\")) { ... } else { ... }\n\nControls & Camera:\n• Play (▶) runs from start; Step (⏭) runs 1 step; Stop (⏹) halts; Reset (⏮) restarts.\n• Hover to inspect; left-click or drag to count tiles; right-click to clear.\n• Right-drag (or Q / E) to rotate 360°; scroll wheel to zoom; Shift + right-drag to pan.\n• Click the compass (or Home) to reset camera view."
+	body.text = "Reach the toilet before time or stamina runs out.\n\nCommands:\n• moveUp(); moveDown(); moveLeft(); moveRight(3);\n• repeat(3) { ... }\n• if (blocked(\"up\")) { ... } else { ... }\n\nControls & Camera:\n• Step Back (|◀) undoes 1 step; Play (▶) runs; Step (▶|) advances 1 step.\n• Stop (■) pauses execution; Reset (↻) restarts from the beginning.\n• Hover to inspect; left-click or drag to count tiles; right-click to clear.\n• Right-drag (or Q / E) to rotate 360°; scroll wheel to zoom; Shift + right-drag to pan.\n• Click the compass (or Home) to reset camera view."
 	box.add_child(body)
 
 	var footer := HBoxContainer.new()

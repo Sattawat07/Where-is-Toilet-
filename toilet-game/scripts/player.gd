@@ -29,6 +29,15 @@ func play_victory() -> void:
 	_animations.play("Victory", 0.2)
 
 
+func play_cutscene_animation(animation_name: StringName) -> void:
+	if _animations.has_animation(animation_name):
+		_animations.play(animation_name, 0.1)
+
+
+func hold_cutscene_pose() -> void:
+	_animations.pause()
+
+
 func play_bump() -> void:
 	if _bump_tween != null:
 		_bump_tween.kill()

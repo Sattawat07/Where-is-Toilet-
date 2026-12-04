@@ -56,3 +56,11 @@ func apply_on_blocked(state: GameState, cell_label: String) -> StepResult:
 
 func reset() -> void:
 	pass
+
+
+func save_state() -> Variant:
+	return null
+
+
+func load_state(_state_data: Variant) -> void:
+	pass

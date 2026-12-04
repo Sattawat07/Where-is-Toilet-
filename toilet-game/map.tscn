@@ -38,7 +38,6 @@
 [ext_resource type="Script" path="res://scripts/level_map.gd" id="36_level_map"]
 [ext_resource type="Script" path="res://scripts/ui/map_overlay_ui.gd" id="37_overlay_ui"]
 [ext_resource type="Script" path="res://scripts/ui/camera_framer.gd" id="38_camera_framer"]
-[ext_resource type="Script" path="res://scripts/input/wasd_input_controller.gd" id="39_wasd_input"]
 [ext_resource type="Theme" path="res://ui/cozy_theme.tres" id="40_cozy_theme"]
 [ext_resource type="Script" path="res://scripts/ui/compass_widget.gd" id="41_compass"]
 [ext_resource type="Script" path="res://scripts/commands/command_runner.gd" id="42_cmd_runner"]
@@ -136,9 +135,6 @@ camera_framer = NodePath("../../CameraFramer")
 [node name="GamePanel" parent="HUD" unique_id=446049522 instance=ExtResource("35_panel")]
 anchors_preset = 11
 
-[node name="WasdInput" type="Node" parent="."]
-script = ExtResource("39_wasd_input")
-
 [node name="CommandRunner" type="Node" parent="."]
 script = ExtResource("42_cmd_runner")
 
@@ -151,7 +147,7 @@ overlay_ui = NodePath("../HUD/MapOverlayUI")
 panel = NodePath("../HUD/GamePanel")
 compass_widget = NodePath("../HUD/CompassWidget")
 
-[node name="GameDirector" type="Node" parent="." node_paths=PackedStringArray("level_map", "player", "panel", "overlay_ui", "tile_inspector", "camera_framer", "debug_input", "command_runner")]
+[node name="GameDirector" type="Node" parent="." node_paths=PackedStringArray("level_map", "player", "panel", "overlay_ui", "tile_inspector", "camera_framer", "command_runner", "goal_toilet", "hud")]
 script = ExtResource("33_director")
 level_map = NodePath("../LevelMap")
 player = NodePath("../Player")
@@ -159,8 +155,9 @@ panel = NodePath("../HUD/GamePanel")
 overlay_ui = NodePath("../HUD/MapOverlayUI")
 tile_inspector = NodePath("../TileInspector")
 camera_framer = NodePath("../CameraFramer")
-debug_input = NodePath("../WasdInput")
 command_runner = NodePath("../CommandRunner")
+goal_toilet = NodePath("../GROUND/B1,12/toilet2")
+hud = NodePath("../HUD")
 
 [node name="GROUND" type="Node3D" parent="." unique_id=1151194316]
 

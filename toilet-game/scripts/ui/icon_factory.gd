@@ -12,7 +12,7 @@ static func create_icon(kind: String, icon_size: int, color: Color) -> ImageText
 			_fill_triangle(img, Vector2(s * 0.30, s * 0.18), Vector2(s * 0.30, s * 0.82), Vector2(s * 0.82, s * 0.50), color)
 		"exec_arrow":
 			_fill_triangle(img, Vector2(s * 0.22, s * 0.18), Vector2(s * 0.22, s * 0.82), Vector2(s * 0.84, s * 0.50), color)
-		"reset":
+		"step_back":
 			_fill_rect(img, int(s * 0.18), int(s * 0.22), int(s * 0.30), int(s * 0.78), color)
 			_fill_triangle(img, Vector2(s * 0.78, s * 0.22), Vector2(s * 0.78, s * 0.78), Vector2(s * 0.34, s * 0.50), color)
 		"step":
@@ -20,6 +20,9 @@ static func create_icon(kind: String, icon_size: int, color: Color) -> ImageText
 			_fill_rect(img, int(s * 0.70), int(s * 0.22), int(s * 0.82), int(s * 0.78), color)
 		"stop":
 			_fill_rect(img, int(s * 0.24), int(s * 0.24), int(s * 0.76), int(s * 0.76), color)
+		"reset":
+			_fill_ring_arc(img, Vector2(s * 0.50, s * 0.52), s * 0.21, s * 0.32, deg_to_rad(-55.0), deg_to_rad(235.0), color)
+			_fill_triangle(img, Vector2(s * 0.50, s * 0.10), Vector2(s * 0.50, s * 0.40), Vector2(s * 0.78, s * 0.25), color)
 	img.resize(icon_size, icon_size, Image.INTERPOLATE_BILINEAR)
 	return ImageTexture.create_from_image(img)
 
@@ -38,4 +41,25 @@ static func _fill_triangle(img: Image, a: Vector2, b: Vector2, c: Vector2, color
 	for py in range(min_y, max_y + 1):
 		for px in range(min_x, max_x + 1):
 			if Geometry2D.point_is_inside_triangle(Vector2(px + 0.5, py + 0.5), a, b, c):
+				img.set_pixel(px, py, color)
+
+
+static func _fill_ring_arc(
+	img: Image,
+	center: Vector2,
+	inner_r: float,
+	outer_r: float,
+	start_rad: float,
+	end_rad: float,
+	color: Color
+) -> void:
+	var span := wrapf(end_rad - start_rad, 0.0, TAU)
+	for py in range(img.get_height()):
+		for px in range(img.get_width()):
+			var rel := Vector2(px + 0.5, py + 0.5) - center
+			var dist := rel.length()
+			if dist < inner_r or dist > outer_r:
+				continue
+			var ang := wrapf(rel.angle() - start_rad, 0.0, TAU)
+			if ang <= span:
 				img.set_pixel(px, py, color)

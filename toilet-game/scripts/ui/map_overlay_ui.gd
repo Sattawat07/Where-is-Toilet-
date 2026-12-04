@@ -3,7 +3,6 @@ extends Control
 
 const PANEL_BG := Color("fbf8f2")
 const BORDER := Color("e4dcce")
-const MUTED := Color("7a6a5a")
 
 @export var camera: Camera3D
 
@@ -11,7 +10,6 @@ var _tooltip: PanelContainer
 var _tooltip_text: Label
 var _badge: PanelContainer
 var _badge_text: Label
-var _debug_tag: Label
 var _safe_right_edge := 0.0
 
 
@@ -40,16 +38,6 @@ func _ready() -> void:
 	_badge.hide()
 	add_child(_badge)
 
-	_debug_tag = Label.new()
-	_debug_tag.text = "DEBUG · WASD / R"
-	_debug_tag.add_theme_color_override("font_color", Color(MUTED.r, MUTED.g, MUTED.b, 0.78))
-	_debug_tag.add_theme_font_size_override("font_size", 12)
-	_debug_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_debug_tag.visible = OS.is_debug_build()
-	add_child(_debug_tag)
-
-	get_viewport().size_changed.connect(_position_debug_tag)
-	call_deferred("_position_debug_tag")
 
 
 func set_safe_right_edge(right_x: float) -> void:
@@ -116,12 +104,6 @@ func _place_pill(pill: PanelContainer, anchor_point: Vector2, offset_vec: Vector
 		clampf(anchor_point.x + offset_vec.x, 8.0, maxf(8.0, right_limit - pill.size.x)),
 		clampf(anchor_point.y - pill.size.y + offset_vec.y, 8.0, viewport_size.y - pill.size.y - 8.0)
 	)
-
-
-func _position_debug_tag() -> void:
-	if _debug_tag != null:
-		var viewport_size := get_viewport_rect().size
-		_debug_tag.position = Vector2(16, viewport_size.y - 28)
 
 
 func _make_pill_style() -> StyleBoxFlat:

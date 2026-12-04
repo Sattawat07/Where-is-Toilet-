@@ -28,3 +28,11 @@ func _on_triggered() -> void:
 
 func reset() -> void:
 	_visited = false
+
+
+func save_state() -> Variant:
+	return _visited
+
+
+func load_state(state_data: Variant) -> void:
+	_visited = bool(state_data)

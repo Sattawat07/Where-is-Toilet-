@@ -2,9 +2,11 @@ class_name GameDirector
 extends Node
 
 const STEP_SECONDS := 0.22
+const REWIND_SECONDS := 0.13
 const MEDIUM_TIME_RANGE := Vector2i(41, 49)
 const MEDIUM_STAMINA_RANGE := Vector2i(38, 46)
 const GOAL_STOP_OFFSET := 1.45
+const UNDO_COLOR := Color("3a8d7a")
 
 @export var level_map: LevelMap
 @export var player: PlayerActor
@@ -12,16 +14,19 @@ const GOAL_STOP_OFFSET := 1.45
 @export var overlay_ui: MapOverlayUI
 @export var tile_inspector: TileInspector
 @export var camera_framer: CameraFramer
-@export var debug_input: WasdInputController
 @export var command_runner: CommandRunner
+@export var goal_toilet: Node3D
+@export var hud: CanvasLayer
 
 var _state := GameState.new()
+var _history: Array[TurnSnapshot] = []
 var _moving := false
 var _reached_goal_pending := false
 var _ui_captured := false
-var _runner_active := false
 var _speed_multiplier := 1.0
 var _move_tween: Tween
+var _win_cutscene: WinCutscene
+var _audio: GameAudio
 
 
 func _ready() -> void:
@@ -32,6 +37,13 @@ func _ready() -> void:
 		if panel != null:
 			panel.set_status("⚠️ Level data could not load.", true)
 		return
+	var hud_layer := hud if hud != null else get_node_or_null("../HUD") as CanvasLayer
+	_win_cutscene = WinCutscene.new()
+	_win_cutscene.configure(player, goal_toilet, camera_framer.camera, camera_framer, hud_layer)
+	add_child(_win_cutscene)
+	_audio = GameAudio.new()
+	_audio.name = "GameAudio"
+	add_child(_audio)
 	_state.start_new_round(level_map.start_cell, MEDIUM_TIME_RANGE, MEDIUM_STAMINA_RANGE)
 	restart()
 
@@ -39,6 +51,10 @@ func _ready() -> void:
 func try_step(direction: Vector2i) -> bool:
 	if _moving or _state.is_over or direction == Vector2i.ZERO:
 		return false
+	if _move_tween != null:
+		_move_tween.kill()
+		_move_tween = null
+	_record_snapshot()
 	var next_cell := _state.cell + direction
 	var cell_label := level_map.cell_name(next_cell)
 	var effect := level_map.effect_at(next_cell)
@@ -46,6 +62,7 @@ func try_step(direction: Vector2i) -> bool:
 		var blocked_result := effect.apply_on_blocked(_state, cell_label)
 		player.face_direction(direction)
 		player.play_bump()
+		_audio.play_bump()
 		if tile_inspector != null:
 			tile_inspector.flash_cell(next_cell)
 		_present_step_result(blocked_result, player.global_position + Vector3.UP * 2.6)
@@ -57,6 +74,10 @@ func try_step(direction: Vector2i) -> bool:
 		return false
 
 	var move_result := effect.apply_on_enter(_state, next_cell, cell_label)
+	if effect.get_category() == TileEffect.Category.WATER or effect is WetFloorTrapEffect:
+		_audio.play_water()
+	else:
+		_audio.play_walk()
 	_reached_goal_pending = move_result.triggers_win
 	_present_step_result(move_result, level_map.cell_to_world(next_cell, 2.6))
 	if tile_inspector != null:
@@ -74,16 +95,67 @@ func try_step(direction: Vector2i) -> bool:
 	return true
 
 
-func restart() -> void:
+func step_back() -> bool:
+	var returning_from_result := _state.is_over
+	if _win_cutscene != null:
+		_win_cutscene.cancel()
+	if command_runner != null:
+		command_runner.pause_for_step_back()
 	if _move_tween != null:
 		_move_tween.kill()
 		_move_tween = null
 	_moving = false
 	_reached_goal_pending = false
+
+	if _history.is_empty():
+		if panel != null:
+			panel.set_status("Already at the starting step.")
+		return false
+
+	var snap: TurnSnapshot = _history.pop_back()
+	var refund_time := snap.time_left - _state.time_left
+	var refund_stamina := snap.stamina_left - _state.stamina_left
+	_state.restore_state(snap.cell, snap.time_left, snap.stamina_left, snap.outcome)
+	if returning_from_result:
+		_audio.start_round()
+	level_map.restore_effect_states(snap.effect_states)
+
+	player.rotation.y = snap.player_rotation_y
+	player.play_idle()
+	_move_tween = create_tween()
+	_move_tween.tween_property(player, "position", snap.player_position, REWIND_SECONDS)
+
+	if command_runner != null:
+		command_runner.restore_snapshot(snap.runner_snapshot)
+
+	if overlay_ui != null and (refund_time > 0 or refund_stamina > 0):
+		var popup := "+%ds  +%d⚡" % [refund_time, refund_stamina] if refund_time > 0 else "+%d⚡" % refund_stamina
+		overlay_ui.show_float(popup, snap.player_position + Vector3.UP * 2.6, UNDO_COLOR)
+
+	if panel != null:
+		if _history.is_empty():
+			panel.set_status("Back at start.")
+		else:
+			panel.set_status("Stepped back to %s (step %d)." % [level_map.cell_name(_state.cell), _history.size()])
+
+	if tile_inspector != null:
+		tile_inspector.refresh_selection_badge()
+	_sync_stats()
+	return true
+
+
+func restart() -> void:
+	if _win_cutscene != null:
+		_win_cutscene.cancel()
+	if _move_tween != null:
+		_move_tween.kill()
+		_move_tween = null
+	_moving = false
+	_reached_goal_pending = false
+	_history.clear()
 	level_map.reset_effects()
 	_state.reset_attempt()
-	if debug_input != null:
-		debug_input.clear_held_keys()
+	_audio.start_round()
 	player.global_position = level_map.cell_to_world(level_map.start_cell)
 	player.play_idle()
 	if panel != null:
@@ -94,6 +166,20 @@ func restart() -> void:
 	_sync_stats()
 
 
+func _record_snapshot() -> void:
+	var snap := TurnSnapshot.new()
+	snap.cell = _state.cell
+	snap.player_position = level_map.cell_to_world(_state.cell)
+	snap.player_rotation_y = player.rotation.y
+	snap.time_left = _state.time_left
+	snap.stamina_left = _state.stamina_left
+	snap.outcome = _state.outcome
+	snap.effect_states = level_map.capture_effect_states()
+	if command_runner != null:
+		snap.runner_snapshot = command_runner.consume_pre_step_snapshot()
+	_history.append(snap)
+
+
 func _on_manual_reset() -> void:
 	if command_runner != null:
 		command_runner.stop_execution(false)
@@ -102,6 +188,7 @@ func _on_manual_reset() -> void:
 
 func _wire_signals() -> void:
 	if panel != null:
+		panel.step_back_pressed.connect(func() -> void: step_back())
 		panel.reset_pressed.connect(_on_manual_reset)
 		panel.run_pressed.connect(_on_run_pressed)
 		panel.step_pressed.connect(_on_step_pressed)
@@ -111,18 +198,14 @@ func _wire_signals() -> void:
 		panel.ui_capture_changed.connect(_on_ui_capture_changed)
 	if camera_framer != null and tile_inspector != null:
 		camera_framer.camera_framed.connect(tile_inspector.refresh_selection_badge)
-	if debug_input != null:
-		debug_input.step_requested.connect(func(dir: Vector2i) -> void: try_step(dir))
-		debug_input.reset_requested.connect(_on_manual_reset)
 	if command_runner != null:
 		command_runner.step_requested.connect(func(dir: Vector2i) -> void: try_step(dir))
 		command_runner.reset_requested.connect(restart)
-		command_runner.execution_state_changed.connect(_on_runner_state_changed)
 
 
 func _on_run_pressed() -> void:
 	if command_runner != null:
-		command_runner.start_auto_run(_moving)
+		command_runner.start_auto_run(_moving, _state.is_over)
 
 
 func _on_step_pressed() -> void:
@@ -133,11 +216,6 @@ func _on_step_pressed() -> void:
 func _on_stop_pressed() -> void:
 	if command_runner != null:
 		command_runner.stop_execution(true)
-
-
-func _on_runner_state_changed(running: bool) -> void:
-	_runner_active = running
-	_sync_input_locks()
 
 
 func _present_step_result(result: StepResult, popup_world_pos: Vector3) -> void:
@@ -165,11 +243,15 @@ func _on_step_finished() -> void:
 func _present_outcome(won: bool) -> void:
 	if won:
 		player.play_victory()
+		_audio.play_win()
 		if panel != null:
 			panel.set_status("Toilet reached!", false)
 		if overlay_ui != null:
 			overlay_ui.show_float("Goal!", player.global_position + Vector3.UP * 3.0, Color("3da35d"))
+		if _win_cutscene != null:
+			_win_cutscene.play()
 	else:
+		_audio.play_loss()
 		if panel != null:
 			panel.set_status("Out of time or stamina.", true)
 		if overlay_ui != null:
@@ -179,12 +261,12 @@ func _present_outcome(won: bool) -> void:
 func _sync_stats() -> void:
 	if panel != null:
 		panel.set_stats(_state.time_left, _state.starting_time, _state.stamina_left, _state.starting_stamina)
+	if _audio != null and not _state.is_over:
+		_audio.update_resources(_state.time_left, _state.starting_time, _state.stamina_left, _state.starting_stamina)
 
 
 func _on_speed_changed(multiplier: float) -> void:
 	_speed_multiplier = maxf(0.25, multiplier)
-	if debug_input != null:
-		debug_input.set_repeat_interval(_step_duration())
 	if command_runner != null:
 		command_runner.set_speed_multiplier(_speed_multiplier)
 
@@ -205,8 +287,6 @@ func _on_ui_capture_changed(captured: bool) -> void:
 
 
 func _sync_input_locks() -> void:
-	if debug_input != null:
-		debug_input.set_input_blocked(_ui_captured or _runner_active)
 	if camera_framer != null:
 		camera_framer.set_input_blocked(_ui_captured)
 
