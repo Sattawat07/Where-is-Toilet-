@@ -1,6 +1,7 @@
 extends Node3D
 
 @onready var _animations: AnimationPlayer = $Model/AnimationPlayer
+var _bump_tween: Tween
 
 
 func _ready() -> void:
@@ -23,3 +24,14 @@ func play_walk() -> void:
 
 func play_victory() -> void:
 	_animations.play("Victory", 0.2)
+
+
+func play_bump() -> void:
+	var model: Node3D = $Model
+	if _bump_tween != null:
+		_bump_tween.kill()
+	model.position.x = 0.0
+	_bump_tween = create_tween()
+	_bump_tween.tween_property(model, "position:x", 0.15, 0.06)
+	_bump_tween.tween_property(model, "position:x", -0.15, 0.08)
+	_bump_tween.tween_property(model, "position:x", 0.0, 0.06)
