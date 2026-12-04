@@ -29,8 +29,196 @@
 [ext_resource type="PackedScene" uid="uid://b0ildy2qpvm6n" path="res://models/Flower/MBJ_PlantPack01_Plant05v001.fbx" id="27_epbps"]
 [ext_resource type="PackedScene" uid="uid://canudpfcfykyw" path="res://models/Flower/MBJ_PlantPack01_Plant01v001.fbx" id="28_xbf5p"]
 [ext_resource type="PackedScene" uid="uid://da48kp25e8wkk" path="res://models/Flower/MBJ_PlantPack01_Plant03v001.fbx" id="29_na5ms"]
+[ext_resource type="Shader" path="res://shaders/water_ripple.gdshader" id="30_ripple"]
+[ext_resource type="Script" path="res://scripts/map_ambient.gd" id="31_motion"]
+[ext_resource type="PackedScene" path="res://player.tscn" id="32_player"]
+[ext_resource type="Script" path="res://scripts/wasd_game.gd" id="33_game"]
+[ext_resource type="Script" path="res://scripts/tile_inspector.gd" id="34_inspector"]
+
+[sub_resource type="Environment" id="Environment_daylight"]
+background_mode = 1
+background_color = Color(0.85, 0.8, 0.71, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.79, 0.88, 1)
+ambient_light_energy = 0.45
+tonemap_mode = 2
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ripple"]
+shader = ExtResource("30_ripple")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ripple"]
+material = SubResource("ShaderMaterial_ripple")
+size = Vector2(3.9, 3.9)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_time_fill"]
+bg_color = Color(0.35, 0.7, 1, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stamina_fill"]
+bg_color = Color(0.42, 0.88, 0.52, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [node name="Node3D" type="Node3D" unique_id=1868066200]
+
+[node name="MapCamera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.81915206, 0.57357645, 0, -0.57357645, 0.81915206, 24.01873, 48.01245, 78.048714)
+projection = 1
+keep_aspect = 0
+size = 59.0
+current = true
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.61282355, 0.5839031, -0.53245145, 0, 0.6738017, 0.7389122, 0.7902198, 0.4528228, -0.41292155, -25, 70, -20)
+light_color = Color(1, 0.88, 0.72, 1)
+light_energy = 1.2
+light_angular_distance = 1.0
+shadow_enabled = true
+shadow_blur = 2.0
+directional_shadow_max_distance = 160.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_daylight")
+
+[node name="AmbientMotion" type="Node" parent="."]
+script = ExtResource("31_motion")
+
+[node name="GridOrigin" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.01873, 2.05, 2.048714)
+
+[node name="PlayerSpawn" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.01873, 2.05, 34.048714)
+
+[node name="ToiletEntrance" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.01873, 2.05, 6.048714)
+
+[node name="Player" parent="." instance=ExtResource("32_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.01873, 2.05, 34.048714)
+
+[node name="WASDGame" type="Node" parent="."]
+script = ExtResource("33_game")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="StatusBackground" type="ColorRect" parent="HUD"]
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 380.0
+offset_bottom = 166.0
+mouse_filter = 2
+color = Color(0.1, 0.12, 0.15, 0.82)
+
+[node name="Stats" type="Label" parent="HUD"]
+offset_left = 24.0
+offset_top = 22.0
+offset_right = 366.0
+offset_bottom = 52.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 22
+
+[node name="TimeBar" type="ProgressBar" parent="HUD"]
+offset_left = 24.0
+offset_top = 57.0
+offset_right = 366.0
+offset_bottom = 76.0
+mouse_filter = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_time_fill")
+show_percentage = false
+
+[node name="StaminaBar" type="ProgressBar" parent="HUD"]
+offset_left = 24.0
+offset_top = 87.0
+offset_right = 366.0
+offset_bottom = 106.0
+mouse_filter = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_stamina_fill")
+show_percentage = false
+
+[node name="Message" type="Label" parent="HUD"]
+offset_left = 24.0
+offset_top = 116.0
+offset_right = 366.0
+offset_bottom = 160.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 2
+
+[node name="TileBackground" type="ColorRect" parent="HUD"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -155.0
+offset_top = 12.0
+offset_right = 155.0
+offset_bottom = 146.0
+mouse_filter = 2
+color = Color(0.1, 0.12, 0.15, 0.82)
+
+[node name="TileTitle" type="Label" parent="HUD"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -142.0
+offset_top = 22.0
+offset_right = 142.0
+offset_bottom = 43.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.83, 0.38, 1)
+theme_override_font_sizes/font_size = 19
+text = "MAP TILES"
+
+[node name="TileInfo" type="Label" parent="HUD"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -142.0
+offset_top = 46.0
+offset_right = 142.0
+offset_bottom = 72.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 2
+
+[node name="SelectionInfo" type="Label" parent="HUD"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -142.0
+offset_top = 74.0
+offset_right = 142.0
+offset_bottom = 140.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 16
+
+[node name="HintBackground" type="ColorRect" parent="HUD"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -47.0
+offset_right = 654.0
+offset_bottom = -12.0
+mouse_filter = 2
+color = Color(0.1, 0.12, 0.15, 0.82)
+
+[node name="Hint" type="Label" parent="HUD"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -40.0
+offset_right = 646.0
+offset_bottom = -17.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "Hover: inspect  |  Click: select  |  Drag: count rectangle  |  Right click: clear"
+
+[node name="TileInspector" type="Node3D" parent="."]
+script = ExtResource("34_inspector")
 
 [node name="GROUND" type="Node3D" parent="." unique_id=1151194316]
 
@@ -405,14 +593,34 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.019, 2, 10.049)
 [node name="W2,2" parent="GROUND" unique_id=1453749533 instance=ExtResource("3_iw27f")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.019, 2, 6.049)
 
+[node name="Ripple" type="MeshInstance3D" parent="GROUND/W2,2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_ripple")
+
 [node name="W2,3" parent="GROUND" unique_id=1331445850 instance=ExtResource("3_iw27f")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.019, 2, 6.049)
+
+[node name="Ripple" type="MeshInstance3D" parent="GROUND/W2,3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_ripple")
 
 [node name="W8,11" parent="GROUND" unique_id=1806592189 instance=ExtResource("3_iw27f")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.019, 2, 30.049)
 
+[node name="Ripple" type="MeshInstance3D" parent="GROUND/W8,11"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_ripple")
+
 [node name="W1,3" parent="GROUND" unique_id=1064075999 instance=ExtResource("4_71pa8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.019, 2, 2.049)
+
+[node name="Ripple" type="MeshInstance3D" parent="GROUND/W1,3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_ripple")
 
 [node name="ProbGroud" type="Node3D" parent="." unique_id=320218489]
 
