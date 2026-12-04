@@ -1,0 +1,164 @@
+class_name GameDirector
+extends Node
+
+const STEP_SECONDS := 0.22
+const MEDIUM_TIME_RANGE := Vector2i(41, 49)
+const MEDIUM_STAMINA_RANGE := Vector2i(38, 46)
+const GOAL_STOP_OFFSET := 1.45
+
+@export var level_map: LevelMap
+@export var player: PlayerActor
+@export var panel: GamePanel
+@export var overlay_ui: MapOverlayUI
+@export var tile_inspector: TileInspector
+@export var camera_framer: CameraFramer
+@export var debug_input: WasdInputController
+
+var _state := GameState.new()
+var _moving := false
+var _reached_goal_pending := false
+var _speed_multiplier := 1.0
+var _move_tween: Tween
+
+
+func _ready() -> void:
+	_wire_signals()
+	if level_map == null or not level_map.ensure_loaded():
+		if panel != null:
+			panel.set_status("⚠️ Level data could not load.", true)
+		return
+	_state.start_new_round(level_map.start_cell, MEDIUM_TIME_RANGE, MEDIUM_STAMINA_RANGE)
+	restart()
+
+
+func try_step(direction: Vector2i) -> bool:
+	if _moving or _state.is_over or direction == Vector2i.ZERO:
+		return false
+	var next_cell := _state.cell + direction
+	var cell_label := level_map.cell_name(next_cell)
+	var effect := level_map.effect_at(next_cell)
+	if not effect.is_walkable():
+		var blocked_result := effect.apply_on_blocked(_state, cell_label)
+		player.face_direction(direction)
+		player.play_bump()
+		if tile_inspector != null:
+			tile_inspector.flash_cell(next_cell)
+		_present_step_result(blocked_result, player.global_position + Vector3.UP * 2.6)
+		_sync_stats()
+		if _state.resolve_step(false) == GameState.Outcome.LOST:
+			_present_outcome(false)
+		return false
+
+	var move_result := effect.apply_on_enter(_state, next_cell, cell_label)
+	_reached_goal_pending = move_result.triggers_win
+	_present_step_result(move_result, level_map.cell_to_world(next_cell, 2.6))
+	if tile_inspector != null:
+		tile_inspector.refresh_selection_badge()
+	_moving = true
+	player.face_direction(direction)
+	player.play_walk()
+	var target_position := level_map.cell_to_world(_state.cell)
+	if _state.cell == level_map.goal_cell:
+		target_position -= Vector3(float(direction.x), 0.0, float(direction.y)) * GOAL_STOP_OFFSET
+	_move_tween = create_tween()
+	_move_tween.tween_property(player, "position", target_position, _step_duration())
+	_move_tween.finished.connect(_on_step_finished)
+	_sync_stats()
+	return true
+
+
+func restart() -> void:
+	if _move_tween != null:
+		_move_tween.kill()
+		_move_tween = null
+	_moving = false
+	_reached_goal_pending = false
+	level_map.reset_effects()
+	_state.reset_attempt()
+	if debug_input != null:
+		debug_input.clear_held_keys()
+	player.global_position = level_map.cell_to_world(level_map.start_cell)
+	player.play_idle()
+	if panel != null:
+		panel.clear_highlight()
+		panel.clear_status()
+	if tile_inspector != null:
+		tile_inspector.refresh_selection_badge()
+	_sync_stats()
+
+
+func _wire_signals() -> void:
+	if panel != null:
+		panel.reset_pressed.connect(restart)
+		panel.speed_changed.connect(_on_speed_changed)
+		panel.panel_frame_changed.connect(_on_panel_frame_changed)
+		panel.ui_capture_changed.connect(_on_ui_capture_changed)
+	if camera_framer != null and tile_inspector != null:
+		camera_framer.camera_framed.connect(tile_inspector.refresh_selection_badge)
+	if debug_input != null:
+		debug_input.step_requested.connect(func(dir: Vector2i) -> void: try_step(dir))
+		debug_input.reset_requested.connect(restart)
+
+
+func _present_step_result(result: StepResult, popup_world_pos: Vector3) -> void:
+	if overlay_ui != null and not result.float_text.is_empty():
+		overlay_ui.show_float(result.float_text, popup_world_pos, result.float_color)
+	if panel != null:
+		if result.status_text.is_empty():
+			panel.clear_status()
+		else:
+			panel.set_status(result.status_text, result.is_alert)
+
+
+func _on_step_finished() -> void:
+	_moving = false
+	player.play_idle()
+	var outcome := _state.resolve_step(_reached_goal_pending)
+	if outcome == GameState.Outcome.LOST:
+		_present_outcome(false)
+	elif outcome == GameState.Outcome.WON:
+		_present_outcome(true)
+
+
+func _present_outcome(won: bool) -> void:
+	if won:
+		player.play_victory()
+		if panel != null:
+			panel.set_status("Toilet reached!", false)
+		if overlay_ui != null:
+			overlay_ui.show_float("Goal!", player.global_position + Vector3.UP * 3.0, Color("3da35d"))
+	else:
+		if panel != null:
+			panel.set_status("Out of time or stamina.", true)
+		if overlay_ui != null:
+			overlay_ui.show_float("Out!", player.global_position + Vector3.UP * 3.0, Color("d9534f"))
+
+
+func _sync_stats() -> void:
+	if panel != null:
+		panel.set_stats(_state.time_left, _state.starting_time, _state.stamina_left, _state.starting_stamina)
+
+
+func _on_speed_changed(multiplier: float) -> void:
+	_speed_multiplier = maxf(0.25, multiplier)
+	if debug_input != null:
+		debug_input.set_repeat_interval(_step_duration())
+
+
+func _on_panel_frame_changed(right_strip: float, collapsed: bool, safe_right_edge: float, animated: bool) -> void:
+	if overlay_ui != null:
+		overlay_ui.set_safe_right_edge(safe_right_edge)
+		overlay_ui.hide_tile_hover()
+	if camera_framer != null:
+		camera_framer.apply_frame(right_strip, collapsed, animated)
+
+
+func _on_ui_capture_changed(captured: bool) -> void:
+	if debug_input != null:
+		debug_input.set_input_blocked(captured)
+	if tile_inspector != null:
+		tile_inspector.refresh_selection_badge()
+
+
+func _step_duration() -> float:
+	return STEP_SECONDS / _speed_multiplier

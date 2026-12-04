@@ -1,17 +1,16 @@
+class_name TileInspector
 extends Node3D
 
-const LevelGrid = preload("res://scripts/level_grid.gd")
 const OUTLINE_SHADER = preload("res://ui/tile_outline.gdshader")
-const LEVEL_PATH := "res://data/level01.txt"
-const TILE_SIZE := 4.0
-const NO_CELL := Vector2i(-1, -1)
+const NO_CELL := LevelMap.NO_CELL
 
-@onready var _camera: Camera3D = $"../MapCamera"
-@onready var _grid_origin: Marker3D = $"../GridOrigin"
-@onready var _panel = $"../HUD/GamePanel"
+@export var level_map: LevelMap
+@export var camera: Camera3D
+@export var overlay_ui: MapOverlayUI
+@export var panel: GamePanel
 
-var _level = LevelGrid.new()
 var _hover_cell := NO_CELL
+var _last_mouse_pos := Vector2(-1.0, -1.0)
 var _selection_start := NO_CELL
 var _selection_end := NO_CELL
 var _selection_anchor := NO_CELL
@@ -22,7 +21,7 @@ var _selection_overlays: Node3D
 
 
 func _ready() -> void:
-	if not _level.load_from_file(LEVEL_PATH):
+	if level_map == null or not level_map.ensure_loaded():
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
@@ -37,19 +36,19 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var mouse_position := get_viewport().get_mouse_position()
 	var cell := _cell_at_screen(mouse_position)
-	if cell != _hover_cell:
+	var cell_changed := cell != _hover_cell
+	var mouse_moved := mouse_position != _last_mouse_pos
+	_last_mouse_pos = mouse_position
+	if cell_changed:
 		_set_hover(cell)
 	if _dragging and _selection_start != _selection_end:
-		_panel.hide_tile_hover()
-	elif cell != NO_CELL:
-		_panel.show_tile_hover(_cell_name(cell), _tile_description(cell), mouse_position)
+		overlay_ui.hide_tile_hover()
+	elif cell != NO_CELL and (cell_changed or mouse_moved):
+		var effect := level_map.effect_at(cell)
+		overlay_ui.show_tile_hover(level_map.cell_name(cell), effect.get_description(), mouse_position)
 	if _dragging and cell != NO_CELL and cell != _selection_end:
 		_selection_end = cell
 		_update_selection()
-	if not _selection_badge_text.is_empty() and _selection_anchor != NO_CELL and not _panel.is_modal_open():
-		_panel.show_selection_badge(_selection_badge_text, _camera.unproject_position(_overlay_position(_selection_anchor, 0.3)))
-	elif _panel.is_modal_open():
-		_panel.hide_selection_badge()
 
 
 func _input(event: InputEvent) -> void:
@@ -65,13 +64,16 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventMouseButton:
 		return
-	if _panel.is_pointer_over_panel(event.position):
+	var mouse_event := event as InputEventMouseButton
+	if _is_pointer_blocked(mouse_event.position):
 		return
-	if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-		_clear_selection()
+	if mouse_event.pressed:
+		get_viewport().gui_release_focus()
+	if mouse_event.button_index == MOUSE_BUTTON_RIGHT and mouse_event.pressed:
+		clear_selection()
 		get_viewport().set_input_as_handled()
-	elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		var cell := _cell_at_screen(event.position)
+	elif mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
+		var cell := _cell_at_screen(mouse_event.position)
 		if cell == NO_CELL:
 			return
 		_dragging = true
@@ -81,31 +83,56 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func refresh_selection_badge() -> void:
+	if overlay_ui == null:
+		return
+	if _selection_badge_text.is_empty() or _selection_anchor == NO_CELL or (panel != null and panel.is_modal_open()):
+		overlay_ui.hide_selection_badge()
+		return
+	overlay_ui.show_selection_badge_world(_selection_badge_text, level_map.cell_plane_position(_selection_anchor, 0.3))
+
+
+func clear_selection() -> void:
+	_dragging = false
+	_selection_start = NO_CELL
+	_selection_end = NO_CELL
+	_selection_anchor = NO_CELL
+	_selection_badge_text = ""
+	if _selection_overlays != null:
+		for overlay in _selection_overlays.get_children():
+			overlay.queue_free()
+	if overlay_ui != null:
+		overlay_ui.hide_selection_badge()
+
+
+func flash_cell(cell: Vector2i) -> void:
+	if level_map == null or not level_map.contains(cell):
+		return
+	var flash := _make_overlay(Color(0.95, 0.2, 0.17, 0.7))
+	add_child(flash)
+	flash.global_position = level_map.cell_plane_position(cell, 0.2)
+	var tween := create_tween()
+	tween.tween_property(flash, "transparency", 1.0, 0.45)
+	tween.tween_callback(flash.queue_free)
+
+
 func _cell_at_screen(screen_point: Vector2) -> Vector2i:
-	if _panel.is_pointer_over_panel(screen_point):
+	if _is_pointer_blocked(screen_point):
 		return NO_CELL
-	var ray_origin := _camera.project_ray_origin(screen_point)
-	var ray_normal := _camera.project_ray_normal(screen_point)
-	var ground := Plane(Vector3.UP, _grid_origin.global_position.y)
-	var hit: Variant = ground.intersects_ray(ray_origin, ray_normal)
-	if hit == null:
-		return NO_CELL
-	var local: Vector3 = hit - _grid_origin.global_position
-	var column := floori(local.x / TILE_SIZE + 0.5)
-	var row := floori(local.z / TILE_SIZE + 0.5)
-	var cell := Vector2i(column, row)
-	if not _level.contains(cell):
-		return NO_CELL
-	return cell
+	return level_map.screen_to_cell(camera, screen_point)
+
+
+func _is_pointer_blocked(screen_point: Vector2) -> bool:
+	return panel != null and panel.is_pointer_over_panel(screen_point)
 
 
 func _set_hover(cell: Vector2i) -> void:
 	_hover_cell = cell
 	_hover_overlay.visible = cell != NO_CELL
 	if cell == NO_CELL:
-		_panel.hide_tile_hover()
+		overlay_ui.hide_tile_hover()
 		return
-	_hover_overlay.global_position = _overlay_position(cell, 0.16)
+	_hover_overlay.global_position = level_map.cell_plane_position(cell, 0.16)
 
 
 func _update_selection() -> void:
@@ -124,13 +151,13 @@ func _update_selection() -> void:
 			var cell := Vector2i(column, row)
 			var overlay := _make_overlay(Color(1.0, 0.76, 0.18, 0.32))
 			_selection_overlays.add_child(overlay)
-			overlay.global_position = _overlay_position(cell, 0.12)
-			match _level.code_at(cell):
-				"#":
+			overlay.global_position = level_map.cell_plane_position(cell, 0.12)
+			match level_map.effect_at(cell).get_category():
+				TileEffect.Category.BLOCKED:
 					blocked += 1
-				"~":
+				TileEffect.Category.WATER:
 					water += 1
-				"W", "N":
+				TileEffect.Category.TRAP:
 					traps += 1
 				_:
 					walkable += 1
@@ -142,36 +169,16 @@ func _update_selection() -> void:
 		if traps > 0:
 			_selection_badge_text += " ⚠️%d" % traps
 	else:
-		_selection_badge_text = "%s · %s" % [_cell_name(_selection_end), _tile_description(_selection_end)]
+		var single_effect := level_map.effect_at(_selection_end)
+		_selection_badge_text = "%s · %s" % [level_map.cell_name(_selection_end), single_effect.get_description()]
 	_selection_anchor = Vector2i(last_column, first_row)
-	_panel.show_selection_badge(_selection_badge_text, _camera.unproject_position(_overlay_position(_selection_anchor, 0.3)))
-
-
-func _clear_selection() -> void:
-	_dragging = false
-	_selection_start = NO_CELL
-	_selection_end = NO_CELL
-	_selection_anchor = NO_CELL
-	_selection_badge_text = ""
-	for overlay in _selection_overlays.get_children():
-		overlay.queue_free()
-	_panel.hide_selection_badge()
-
-
-func flash_cell(cell: Vector2i) -> void:
-	if not _level.contains(cell):
-		return
-	var flash := _make_overlay(Color(0.95, 0.2, 0.17, 0.7))
-	add_child(flash)
-	flash.global_position = _overlay_position(cell, 0.2)
-	var tween := create_tween()
-	tween.tween_property(flash, "transparency", 1.0, 0.45)
-	tween.tween_callback(flash.queue_free)
+	refresh_selection_badge()
 
 
 func _make_outline() -> MeshInstance3D:
+	var plane_size := level_map.tile_size - 0.08
 	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(TILE_SIZE - 0.08, TILE_SIZE - 0.08)
+	mesh.size = Vector2(plane_size, plane_size)
 	var material := ShaderMaterial.new()
 	material.shader = OUTLINE_SHADER
 	var overlay := MeshInstance3D.new()
@@ -182,8 +189,9 @@ func _make_outline() -> MeshInstance3D:
 
 
 func _make_overlay(color: Color) -> MeshInstance3D:
+	var plane_size := level_map.tile_size - 0.12
 	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(TILE_SIZE - 0.12, TILE_SIZE - 0.12)
+	mesh.size = Vector2(plane_size, plane_size)
 	var material := StandardMaterial3D.new()
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -194,61 +202,3 @@ func _make_overlay(color: Color) -> MeshInstance3D:
 	overlay.material_override = material
 	overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return overlay
-
-
-func _overlay_position(cell: Vector2i, height: float) -> Vector3:
-	return _grid_origin.global_position + Vector3(cell.x * TILE_SIZE, height, cell.y * TILE_SIZE)
-
-
-func _cell_name(cell: Vector2i) -> String:
-	var suffix := "%d,%d" % [cell.y + 1, cell.x + 1]
-	for prefix in ["B", "S", "W"]:
-		if get_node_or_null("../GROUND/" + prefix + suffix) != null:
-			return prefix + suffix
-	return suffix
-
-
-func _tile_description(cell: Vector2i) -> String:
-	match _level.code_at(cell):
-		"#":
-			return "%s — blocked" % _obstacle_name(cell)
-		"~":
-			return "Water (+2s extra)"
-		"S":
-			return "Start"
-		"T":
-			return "Toilet (Goal)"
-		"W", "N":
-			return "Trap"
-	return "Walkable"
-
-
-func _obstacle_name(cell: Vector2i) -> String:
-	var tile := get_node_or_null("../GROUND/" + _cell_name(cell))
-	if tile == null:
-		return "Obstacle"
-	for child in tile.get_children():
-		var child_name := String(child.name)
-		if child_name.begins_with("Tree"):
-			return "Tree"
-		if child_name.begins_with("Rock"):
-			return "Rock"
-		if child_name.begins_with("Prop_Cone"):
-			return "Cone"
-		if child_name.begins_with("Prop_Barrier"):
-			return "Barrier"
-		if child_name.begins_with("Prop_Bench"):
-			return "Bench"
-		if child_name.begins_with("Prop_NewsBoxes"):
-			return "News boxes"
-		if child_name.begins_with("Prop_Bollard"):
-			return "Bollard"
-		if child_name.begins_with("Prop_Hydrant"):
-			return "Hydrant"
-		if child_name.begins_with("Prop_Dumpster"):
-			return "Dumpster"
-		if child_name.begins_with("Prop_Mailbox"):
-			return "Mailbox"
-		if child_name.to_lower().begins_with("toilet"):
-			return "Toilet"
-	return "Obstacle"

@@ -1,5 +1,7 @@
+class_name PlayerActor
 extends Node3D
 
+@onready var _model: Node3D = $Model
 @onready var _animations: AnimationPlayer = $Model/AnimationPlayer
 var _bump_tween: Tween
 
@@ -11,7 +13,8 @@ func _ready() -> void:
 
 
 func face_direction(cell_delta: Vector2i) -> void:
-	rotation.y = atan2(float(cell_delta.x), float(cell_delta.y))
+	if cell_delta != Vector2i.ZERO:
+		rotation.y = atan2(float(cell_delta.x), float(cell_delta.y))
 
 
 func play_idle() -> void:
@@ -27,11 +30,10 @@ func play_victory() -> void:
 
 
 func play_bump() -> void:
-	var model: Node3D = $Model
 	if _bump_tween != null:
 		_bump_tween.kill()
-	model.position.x = 0.0
+	_model.position = Vector3.ZERO
 	_bump_tween = create_tween()
-	_bump_tween.tween_property(model, "position:x", 0.15, 0.06)
-	_bump_tween.tween_property(model, "position:x", -0.15, 0.08)
-	_bump_tween.tween_property(model, "position:x", 0.0, 0.06)
+	_bump_tween.tween_property(_model, "position:z", 0.22, 0.06)
+	_bump_tween.tween_property(_model, "position:z", -0.08, 0.08)
+	_bump_tween.tween_property(_model, "position:z", 0.0, 0.06)

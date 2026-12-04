@@ -1,3 +1,4 @@
+class_name GamePanel
 extends PanelContainer
 
 signal run_pressed
@@ -5,9 +6,10 @@ signal step_pressed
 signal stop_pressed
 signal reset_pressed
 signal speed_changed(multiplier: float)
+signal panel_frame_changed(right_strip: float, collapsed: bool, safe_right_edge: float, animated: bool)
+signal ui_capture_changed(captured: bool)
 
 const INK := Color("3b2f25")
-const MUTED := Color("7a6a5a")
 const GREEN := Color("4caf50")
 const PLAY_GREEN := Color("3da35d")
 const PLAY_GREEN_HOVER := Color("46b569")
@@ -18,10 +20,8 @@ const RED := Color("d9534f")
 const HIGHLIGHT_BG := Color("eef0b8")
 const PANEL_BG := Color("fbf8f2")
 const BORDER := Color("e4dcce")
-const MAP_CENTER_X := 24.01873
 const PANEL_MARGIN := 12.0
 
-var _camera: Camera3D
 var _time_label: Label
 var _stamina_label: Label
 var _time_bar: ProgressBar
@@ -29,14 +29,10 @@ var _stamina_bar: ProgressBar
 var _code_edit: CodeEdit
 var _status_label: Label
 var _speed_button: Button
-var _tooltip: PanelContainer
-var _tooltip_text: Label
-var _badge: PanelContainer
-var _badge_text: Label
 var _toggle_button: Button
-var _debug_tag: Label
 var _help_backdrop: ColorRect
 var _exec_arrow_icon: ImageTexture
+var _bar_styles: Dictionary = {}
 var _highlighted_line := -1
 var _collapsed := false
 var _layout_tween: Tween
@@ -46,21 +42,21 @@ var _stamina_ratio := 1.0
 
 
 func _ready() -> void:
-	_camera = get_node_or_null("../../MapCamera") as Camera3D
-	_exec_arrow_icon = _make_icon_texture("exec_arrow", 14, ORANGE)
+	_exec_arrow_icon = IconFactory.create_icon("exec_arrow", 14, ORANGE)
+	_prepare_bar_styles()
 	_build_panel()
-	_build_map_overlays()
+	_build_shell_controls()
 	get_viewport().size_changed.connect(_on_viewport_resized)
-	call_deferred("_attach_overlays")
+	call_deferred("_attach_shell_controls")
 
 
-func _attach_overlays() -> void:
+func _attach_shell_controls() -> void:
 	var hud := get_parent()
 	if hud == null:
 		return
-	for overlay in [_tooltip, _badge, _toggle_button, _debug_tag, _help_backdrop]:
-		if overlay != null and overlay.get_parent() == null:
-			hud.add_child(overlay)
+	for control in [_toggle_button, _help_backdrop]:
+		if control != null and control.get_parent() == null:
+			hud.add_child(control)
 	_layout(false)
 
 
@@ -88,8 +84,8 @@ func set_stats(time_left: int, time_max: int, stamina_left: int, stamina_max: in
 	_stamina_bar.value = maxi(0, stamina_left)
 	_time_ratio = float(time_left) / float(maxi(1, time_max))
 	_stamina_ratio = float(stamina_left) / float(maxi(1, stamina_max))
-	_set_bar_color(_time_bar, _resource_color(_time_ratio, GREEN))
-	_set_bar_color(_stamina_bar, _resource_color(_stamina_ratio, ORANGE))
+	_time_bar.add_theme_stylebox_override("fill", _pick_bar_style(_time_ratio, "green"))
+	_stamina_bar.add_theme_stylebox_override("fill", _pick_bar_style(_stamina_ratio, "orange"))
 
 
 func set_status(message: String, is_alert := false) -> void:
@@ -107,69 +103,8 @@ func clear_status() -> void:
 	_status_label.hide()
 
 
-func show_tile_hover(tile_name: String, description: String, screen_position: Vector2) -> void:
-	if _tooltip == null or not _tooltip.is_inside_tree():
-		return
-	_tooltip_text.text = "%s · %s" % [tile_name, description]
-	_tooltip.show()
-	_tooltip.reset_size()
-	var viewport_size := get_viewport_rect().size
-	var panel_left := global_position.x
-	if not _collapsed and _toggle_button != null and _toggle_button.is_inside_tree():
-		panel_left = minf(panel_left, _toggle_button.global_position.x)
-	var right_edge := viewport_size.x - 8.0 if _collapsed else panel_left - 8.0
-	_tooltip.position = Vector2(
-		clampf(screen_position.x + 16.0, 8.0, maxf(8.0, right_edge - _tooltip.size.x)),
-		clampf(screen_position.y - _tooltip.size.y - 14.0, 8.0, viewport_size.y - _tooltip.size.y - 8.0)
-	)
-
-
-func hide_tile_hover() -> void:
-	if _tooltip != null:
-		_tooltip.hide()
-
-
-func show_selection_badge(text: String, screen_position: Vector2) -> void:
-	if _badge == null or not _badge.is_inside_tree():
-		return
-	_badge_text.text = text
-	_badge.show()
-	_badge.reset_size()
-	var viewport_size := get_viewport_rect().size
-	var panel_left := global_position.x
-	if not _collapsed and _toggle_button != null and _toggle_button.is_inside_tree():
-		panel_left = minf(panel_left, _toggle_button.global_position.x)
-	var right_edge := viewport_size.x - 8.0 if _collapsed else panel_left - 8.0
-	_badge.position = Vector2(
-		clampf(screen_position.x + 10.0, 8.0, maxf(8.0, right_edge - _badge.size.x)),
-		clampf(screen_position.y - _badge.size.y - 10.0, 8.0, viewport_size.y - _badge.size.y - 8.0)
-	)
-
-
-func hide_selection_badge() -> void:
-	if _badge != null:
-		_badge.hide()
-
-
-func show_float(text: String, world_position: Vector3, color: Color) -> void:
-	if _camera == null or get_parent() == null:
-		return
-	var float_label := Label.new()
-	float_label.text = text
-	float_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	float_label.add_theme_color_override("font_color", color)
-	float_label.add_theme_color_override("font_outline_color", Color(1, 1, 1, 0.96))
-	float_label.add_theme_constant_override("outline_size", 5)
-	float_label.add_theme_color_override("font_shadow_color", Color(0.2, 0.15, 0.1, 0.25))
-	float_label.add_theme_constant_override("shadow_offset_x", 1)
-	float_label.add_theme_constant_override("shadow_offset_y", 2)
-	float_label.add_theme_font_size_override("font_size", 22)
-	get_parent().add_child(float_label)
-	float_label.position = _camera.unproject_position(world_position) - Vector2(24, 28)
-	var tween := float_label.create_tween().set_parallel(true)
-	tween.tween_property(float_label, "position", float_label.position + Vector2(0, -40), 0.8)
-	tween.tween_property(float_label, "modulate:a", 0.0, 0.8)
-	tween.chain().tween_callback(float_label.queue_free)
+func get_code_text() -> String:
+	return _code_edit.text if _code_edit != null else ""
 
 
 func highlight_line(line: int) -> void:
@@ -203,6 +138,28 @@ func is_pointer_over_panel(screen_point: Vector2) -> bool:
 	var over_panel := not _collapsed and get_global_rect().has_point(screen_point)
 	var over_toggle := _toggle_button != null and _toggle_button.is_inside_tree() and _toggle_button.get_global_rect().has_point(screen_point)
 	return over_panel or over_toggle
+
+
+func _prepare_bar_styles() -> void:
+	var base := theme.get_stylebox("fill", "ProgressBar") if theme != null else null
+	var colors := {
+		"green": GREEN,
+		"orange": ORANGE,
+		"yellow": YELLOW,
+		"red": RED,
+	}
+	for key: String in colors:
+		var fill := (base.duplicate() as StyleBoxFlat) if base is StyleBoxFlat else StyleBoxFlat.new()
+		fill.bg_color = colors[key]
+		_bar_styles[key] = fill
+
+
+func _pick_bar_style(ratio: float, normal_key: String) -> StyleBoxFlat:
+	if ratio < 0.15:
+		return _bar_styles["red"] as StyleBoxFlat
+	if ratio < 0.3:
+		return _bar_styles["yellow"] as StyleBoxFlat
+	return _bar_styles[normal_key] as StyleBoxFlat
 
 
 func _build_panel() -> void:
@@ -287,6 +244,8 @@ func _build_editor(content: VBoxContainer) -> void:
 	var mono := SystemFont.new()
 	mono.font_names = PackedStringArray(["Cascadia Code", "Consolas", "Courier New"])
 	_code_edit.add_theme_font_override("font", mono)
+	_code_edit.focus_entered.connect(_emit_capture_state)
+	_code_edit.focus_exited.connect(_emit_capture_state)
 	content.add_child(_code_edit)
 
 
@@ -312,10 +271,10 @@ func _build_controls(content: VBoxContainer) -> void:
 	_add_icon_button(row, "stop", "Stop", INK, Vector2(36, 36), func() -> void: stop_pressed.emit())
 	_speed_button = Button.new()
 	_speed_button.name = "SpeedButton"
-	_speed_button.text = "🐢 1x"
-	_speed_button.tooltip_text = "Toggle walk speed (Normal / Fast)"
+	_speed_button.text = "1x"
+	_speed_button.tooltip_text = "Toggle walk speed (Normal 1x / Fast 2x)"
 	_speed_button.toggle_mode = true
-	_speed_button.custom_minimum_size = Vector2(72, 36)
+	_speed_button.custom_minimum_size = Vector2(58, 36)
 	_speed_button.add_theme_font_size_override("font_size", 14)
 	_speed_button.pressed.connect(_toggle_speed)
 	row.add_child(_speed_button)
@@ -326,7 +285,7 @@ func _build_controls(content: VBoxContainer) -> void:
 
 func _add_icon_button(row: HBoxContainer, icon_kind: String, hint: String, color: Color, min_size: Vector2, callback: Callable) -> Button:
 	var button := Button.new()
-	button.icon = _make_icon_texture(icon_kind, 18, color)
+	button.icon = IconFactory.create_icon(icon_kind, 18, color)
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.tooltip_text = hint
 	button.custom_minimum_size = min_size
@@ -338,7 +297,7 @@ func _add_icon_button(row: HBoxContainer, icon_kind: String, hint: String, color
 func _add_play_button(row: HBoxContainer) -> void:
 	var button := Button.new()
 	button.name = "PlayButton"
-	button.icon = _make_icon_texture("play", 20, Color.WHITE)
+	button.icon = IconFactory.create_icon("play", 20, Color.WHITE)
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.tooltip_text = "Run"
 	button.custom_minimum_size = Vector2(44, 44)
@@ -358,26 +317,7 @@ func _add_play_button(row: HBoxContainer) -> void:
 	row.add_child(button)
 
 
-func _build_map_overlays() -> void:
-	var pill_style := _make_pill_style()
-	_tooltip = PanelContainer.new()
-	_tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tooltip.theme = theme
-	_tooltip.add_theme_stylebox_override("panel", pill_style)
-	_tooltip_text = Label.new()
-	_tooltip_text.add_theme_font_size_override("font_size", 13)
-	_tooltip.add_child(_tooltip_text)
-	_tooltip.hide()
-
-	_badge = PanelContainer.new()
-	_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_badge.theme = theme
-	_badge.add_theme_stylebox_override("panel", pill_style)
-	_badge_text = Label.new()
-	_badge_text.add_theme_font_size_override("font_size", 13)
-	_badge.add_child(_badge_text)
-	_badge.hide()
-
+func _build_shell_controls() -> void:
 	_toggle_button = Button.new()
 	_toggle_button.text = "◀"
 	_toggle_button.tooltip_text = "Collapse panel"
@@ -386,14 +326,6 @@ func _build_map_overlays() -> void:
 	_toggle_button.add_theme_font_size_override("font_size", 13)
 	_apply_toggle_styles()
 	_toggle_button.pressed.connect(_toggle_panel)
-
-	_debug_tag = Label.new()
-	_debug_tag.text = "DEBUG · WASD / R"
-	_debug_tag.add_theme_color_override("font_color", Color(MUTED.r, MUTED.g, MUTED.b, 0.78))
-	_debug_tag.add_theme_font_size_override("font_size", 12)
-	_debug_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_debug_tag.visible = OS.is_debug_build()
-
 	_build_help_modal()
 
 
@@ -457,23 +389,6 @@ func _on_help_backdrop_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _set_bar_color(bar: ProgressBar, color: Color) -> void:
-	var base := theme.get_stylebox("fill", "ProgressBar")
-	if base == null:
-		return
-	var fill := base.duplicate() as StyleBoxFlat
-	fill.bg_color = color
-	bar.add_theme_stylebox_override("fill", fill)
-
-
-func _resource_color(ratio: float, normal: Color) -> Color:
-	if ratio < 0.15:
-		return RED
-	if ratio < 0.3:
-		return YELLOW
-	return normal
-
-
 func _runner_placeholder() -> void:
 	set_status("Command runner coming soon")
 
@@ -482,27 +397,30 @@ func _toggle_speed() -> void:
 	_speed_fast = not _speed_fast
 	if _speed_button != null:
 		_speed_button.button_pressed = _speed_fast
-		_speed_button.text = "🐇 2x" if _speed_fast else "🐢 1x"
+		_speed_button.text = "2x" if _speed_fast else "1x"
 	speed_changed.emit(2.0 if _speed_fast else 1.0)
 
 
 func _show_help() -> void:
 	if _help_backdrop != null:
 		_help_backdrop.show()
-		hide_tile_hover()
+		_emit_capture_state()
 
 
 func _hide_help() -> void:
 	if _help_backdrop != null:
 		_help_backdrop.hide()
+		_emit_capture_state()
+
+
+func _emit_capture_state() -> void:
+	ui_capture_changed.emit(is_code_edit_focused() or is_modal_open())
 
 
 func _toggle_panel() -> void:
 	_collapsed = not _collapsed
 	_toggle_button.text = "▶" if _collapsed else "◀"
 	_toggle_button.tooltip_text = "Expand panel" if _collapsed else "Collapse panel"
-	hide_tile_hover()
-	hide_selection_badge()
 	_layout(true)
 
 
@@ -524,9 +442,7 @@ func _layout(animated: bool) -> void:
 	var right_offset := panel_width + 18.0 if _collapsed else -PANEL_MARGIN
 	var toggle_x := viewport_size.x - 26.0 if _collapsed else viewport_size.x - right_strip - 25.0
 	var toggle_y := viewport_size.y * 0.5 - 26.0
-	var map_width := viewport_size.x if _collapsed else maxf(1.0, viewport_size.x - right_strip)
-	var camera_size := 59.0 if _collapsed else maxf(69.0, 53.0 * viewport_size.x / map_width)
-	var camera_x := MAP_CENTER_X if _collapsed else MAP_CENTER_X + right_strip * 0.5 * camera_size / viewport_size.x
+	var safe_right := viewport_size.x - 32.0 if _collapsed else toggle_x - 8.0
 	offset_top = PANEL_MARGIN
 	offset_bottom = -PANEL_MARGIN
 	_toggle_button.position.y = toggle_y
@@ -535,19 +451,11 @@ func _layout(animated: bool) -> void:
 		_layout_tween.tween_property(self, "offset_left", left_offset, 0.2)
 		_layout_tween.tween_property(self, "offset_right", right_offset, 0.2)
 		_layout_tween.tween_property(_toggle_button, "position:x", toggle_x, 0.2)
-		if _camera != null:
-			var camera_position := Vector3(camera_x, _camera.position.y, _camera.position.z)
-			_layout_tween.tween_property(_camera, "position", camera_position, 0.2)
-			_layout_tween.tween_property(_camera, "size", camera_size, 0.2)
 	else:
 		offset_left = left_offset
 		offset_right = right_offset
 		_toggle_button.position = Vector2(toggle_x, toggle_y)
-		if _camera != null:
-			_camera.position = Vector3(camera_x, _camera.position.y, _camera.position.z)
-			_camera.size = camera_size
-	if _debug_tag != null:
-		_debug_tag.position = Vector2(16, viewport_size.y - 28)
+	panel_frame_changed.emit(right_strip, _collapsed, safe_right, animated)
 
 
 func _make_circle_style(bg: Color, border: Color) -> StyleBoxFlat:
@@ -560,25 +468,6 @@ func _make_circle_style(bg: Color, border: Color) -> StyleBoxFlat:
 	style.border_color = border
 	style.set_corner_radius_all(22)
 	style.shadow_color = Color(0.18, 0.28, 0.18, 0.22)
-	style.shadow_size = 4
-	style.shadow_offset = Vector2(0, 2)
-	return style
-
-
-func _make_pill_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = PANEL_BG
-	style.border_width_left = 1
-	style.border_width_top = 1
-	style.border_width_right = 1
-	style.border_width_bottom = 1
-	style.border_color = BORDER
-	style.set_corner_radius_all(10)
-	style.content_margin_left = 10.0
-	style.content_margin_right = 10.0
-	style.content_margin_top = 5.0
-	style.content_margin_bottom = 5.0
-	style.shadow_color = Color(0.22, 0.17, 0.12, 0.14)
 	style.shadow_size = 4
 	style.shadow_offset = Vector2(0, 2)
 	return style
@@ -598,42 +487,3 @@ func _apply_toggle_styles() -> void:
 		style.shadow_size = 4
 		style.shadow_offset = Vector2(-1, 1)
 		_toggle_button.add_theme_stylebox_override(state, style)
-
-
-func _make_icon_texture(kind: String, icon_size: int, color: Color) -> ImageTexture:
-	var oversample := 2
-	var s := icon_size * oversample
-	var img := Image.create_empty(s, s, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	match kind:
-		"play":
-			_fill_triangle(img, Vector2(s * 0.30, s * 0.18), Vector2(s * 0.30, s * 0.82), Vector2(s * 0.82, s * 0.50), color)
-		"exec_arrow":
-			_fill_triangle(img, Vector2(s * 0.22, s * 0.18), Vector2(s * 0.22, s * 0.82), Vector2(s * 0.84, s * 0.50), color)
-		"reset":
-			_fill_rect(img, int(s * 0.18), int(s * 0.22), int(s * 0.30), int(s * 0.78), color)
-			_fill_triangle(img, Vector2(s * 0.78, s * 0.22), Vector2(s * 0.78, s * 0.78), Vector2(s * 0.34, s * 0.50), color)
-		"step":
-			_fill_triangle(img, Vector2(s * 0.22, s * 0.22), Vector2(s * 0.22, s * 0.78), Vector2(s * 0.66, s * 0.50), color)
-			_fill_rect(img, int(s * 0.70), int(s * 0.22), int(s * 0.82), int(s * 0.78), color)
-		"stop":
-			_fill_rect(img, int(s * 0.24), int(s * 0.24), int(s * 0.76), int(s * 0.76), color)
-	img.resize(icon_size, icon_size, Image.INTERPOLATE_BILINEAR)
-	return ImageTexture.create_from_image(img)
-
-
-static func _fill_rect(img: Image, x0: int, y0: int, x1: int, y1: int, color: Color) -> void:
-	for py in range(maxi(0, y0), mini(img.get_height(), y1)):
-		for px in range(maxi(0, x0), mini(img.get_width(), x1)):
-			img.set_pixel(px, py, color)
-
-
-static func _fill_triangle(img: Image, a: Vector2, b: Vector2, c: Vector2, color: Color) -> void:
-	var min_x := maxi(0, floori(minf(a.x, minf(b.x, c.x))))
-	var max_x := mini(img.get_width() - 1, ceili(maxf(a.x, maxf(b.x, c.x))))
-	var min_y := maxi(0, floori(minf(a.y, minf(b.y, c.y))))
-	var max_y := mini(img.get_height() - 1, ceili(maxf(a.y, maxf(b.y, c.y))))
-	for py in range(min_y, max_y + 1):
-		for px in range(min_x, max_x + 1):
-			if Geometry2D.point_is_inside_triangle(Vector2(px + 0.5, py + 0.5), a, b, c):
-				img.set_pixel(px, py, color)

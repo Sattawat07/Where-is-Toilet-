@@ -1,0 +1,41 @@
+class_name IconFactory
+extends RefCounted
+
+
+static func create_icon(kind: String, icon_size: int, color: Color) -> ImageTexture:
+	var oversample := 2
+	var s := icon_size * oversample
+	var img := Image.create_empty(s, s, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	match kind:
+		"play":
+			_fill_triangle(img, Vector2(s * 0.30, s * 0.18), Vector2(s * 0.30, s * 0.82), Vector2(s * 0.82, s * 0.50), color)
+		"exec_arrow":
+			_fill_triangle(img, Vector2(s * 0.22, s * 0.18), Vector2(s * 0.22, s * 0.82), Vector2(s * 0.84, s * 0.50), color)
+		"reset":
+			_fill_rect(img, int(s * 0.18), int(s * 0.22), int(s * 0.30), int(s * 0.78), color)
+			_fill_triangle(img, Vector2(s * 0.78, s * 0.22), Vector2(s * 0.78, s * 0.78), Vector2(s * 0.34, s * 0.50), color)
+		"step":
+			_fill_triangle(img, Vector2(s * 0.22, s * 0.22), Vector2(s * 0.22, s * 0.78), Vector2(s * 0.66, s * 0.50), color)
+			_fill_rect(img, int(s * 0.70), int(s * 0.22), int(s * 0.82), int(s * 0.78), color)
+		"stop":
+			_fill_rect(img, int(s * 0.24), int(s * 0.24), int(s * 0.76), int(s * 0.76), color)
+	img.resize(icon_size, icon_size, Image.INTERPOLATE_BILINEAR)
+	return ImageTexture.create_from_image(img)
+
+
+static func _fill_rect(img: Image, x0: int, y0: int, x1: int, y1: int, color: Color) -> void:
+	for py in range(maxi(0, y0), mini(img.get_height(), y1)):
+		for px in range(maxi(0, x0), mini(img.get_width(), x1)):
+			img.set_pixel(px, py, color)
+
+
+static func _fill_triangle(img: Image, a: Vector2, b: Vector2, c: Vector2, color: Color) -> void:
+	var min_x := maxi(0, floori(minf(a.x, minf(b.x, c.x))))
+	var max_x := mini(img.get_width() - 1, ceili(maxf(a.x, maxf(b.x, c.x))))
+	var min_y := maxi(0, floori(minf(a.y, minf(b.y, c.y))))
+	var max_y := mini(img.get_height() - 1, ceili(maxf(a.y, maxf(b.y, c.y))))
+	for py in range(min_y, max_y + 1):
+		for px in range(min_x, max_x + 1):
+			if Geometry2D.point_is_inside_triangle(Vector2(px + 0.5, py + 0.5), a, b, c):
+				img.set_pixel(px, py, color)
