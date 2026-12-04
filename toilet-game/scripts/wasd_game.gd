@@ -36,7 +36,7 @@ func _ready() -> void:
 	if not _level.load_from_file(LEVEL_PATH):
 		set_process(false)
 		set_physics_process(false)
-		_panel.log_event("⚠️", "Level data could not load.")
+		_panel.set_status("⚠️ Level data could not load.", true)
 		return
 	if _spawn_marker.global_position.distance_to(_world_position(_level.start)) > 0.1:
 		push_error("PlayerSpawn does not match the level grid")
@@ -98,7 +98,7 @@ func try_step(direction: Vector2i) -> bool:
 	if _level.is_blocked(next_cell):
 		_stamina_left -= 1
 		var target_label := "B%d,%d" % [next_cell.y + 1, next_cell.x + 1] if _level.contains(next_cell) else "map edge"
-		_panel.log_event("🚫", "Blocked at %s · -1 stamina" % target_label)
+		_panel.set_status("🚫 Blocked at %s · -1 stamina" % target_label, true)
 		_panel.show_float("-1⚡", _player.global_position + Vector3.UP * 2.6, Color("d9534f"))
 		_player.play_bump()
 		_tile_inspector.flash_cell(next_cell)
@@ -109,12 +109,11 @@ func try_step(direction: Vector2i) -> bool:
 	var tile_code: String = _level.code_at(next_cell)
 	_time_left -= 1
 	_stamina_left -= 1
+	_panel.clear_status()
 	if tile_code == "~":
 		_time_left -= 2
-		_panel.log_event("💧", "Water -3s at B%d,%d" % [next_cell.y + 1, next_cell.x + 1])
 		_panel.show_float("-3s  -1⚡", _world_position(next_cell) + Vector3.UP * 2.6, Color("4687b6"))
 	else:
-		_panel.log_event("→", "Moved to B%d,%d · -1s / -1 stamina" % [next_cell.y + 1, next_cell.x + 1])
 		_panel.show_float("-1s  -1⚡", _world_position(next_cell) + Vector3.UP * 2.6, Color("f08a24"))
 	_cell = next_cell
 	_moving = true
@@ -141,8 +140,7 @@ func restart() -> void:
 	_player.global_position = _spawn_marker.global_position
 	_player.play_idle()
 	_panel.clear_highlight()
-	_panel.clear_log()
-	_panel.log_event("", "Reach the toilet.")
+	_panel.clear_status()
 	_update_stats()
 
 
@@ -159,9 +157,11 @@ func _finish(won: bool) -> void:
 	_game_over = true
 	if won:
 		_player.play_victory()
-		_panel.log_event("🏁", "Toilet reached!")
+		_panel.set_status("🏁 Toilet reached!", false)
+		_panel.show_float("🏁 Goal!", _player.global_position + Vector3.UP * 3.0, Color("3da35d"))
 	else:
-		_panel.log_event("💀", "Out of time or stamina.")
+		_panel.set_status("💀 Out of time or stamina.", true)
+		_panel.show_float("💀 Out!", _player.global_position + Vector3.UP * 3.0, Color("d9534f"))
 
 
 func _update_stats() -> void:

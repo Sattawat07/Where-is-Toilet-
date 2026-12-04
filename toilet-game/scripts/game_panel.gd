@@ -27,10 +27,8 @@ var _stamina_label: Label
 var _time_bar: ProgressBar
 var _stamina_bar: ProgressBar
 var _code_edit: CodeEdit
+var _status_label: Label
 var _speed_button: Button
-var _tabs: TabContainer
-var _log_text: RichTextLabel
-var _tile_text: Label
 var _tooltip: PanelContainer
 var _tooltip_text: Label
 var _badge: PanelContainer
@@ -39,7 +37,6 @@ var _toggle_button: Button
 var _debug_tag: Label
 var _help_backdrop: ColorRect
 var _exec_arrow_icon: ImageTexture
-var _log_entries: Array[String] = []
 var _highlighted_line := -1
 var _collapsed := false
 var _layout_tween: Tween
@@ -95,31 +92,19 @@ func set_stats(time_left: int, time_max: int, stamina_left: int, stamina_max: in
 	_set_bar_color(_stamina_bar, _resource_color(_stamina_ratio, ORANGE))
 
 
-func log_event(icon: String, message: String) -> void:
-	var entry := (icon + " " if not icon.is_empty() else "") + message
-	_log_entries.append(entry)
-	while _log_entries.size() > 4:
-		_log_entries.pop_front()
-	_refresh_log()
-	show_log()
+func set_status(message: String, is_alert := false) -> void:
+	if _status_label == null:
+		return
+	_status_label.text = message
+	_status_label.add_theme_color_override("font_color", RED if is_alert else INK)
+	_status_label.visible = not message.strip_edges().is_empty()
 
 
-func clear_log() -> void:
-	_log_entries.clear()
-	_refresh_log()
-
-
-func show_log() -> void:
-	_tabs.current_tab = 0
-
-
-func show_tile(tile_name: String, description: String, summary: String) -> void:
-	_tile_text.text = "%s\n%s\n\n%s" % [tile_name, description, summary]
-	_tabs.current_tab = 1
-
-
-func clear_tile() -> void:
-	_tile_text.text = "Click a tile or drag across the map to inspect it."
+func clear_status() -> void:
+	if _status_label == null:
+		return
+	_status_label.text = ""
+	_status_label.hide()
 
 
 func show_tile_hover(tile_name: String, description: String, screen_position: Vector2) -> void:
@@ -228,14 +213,13 @@ func _build_panel() -> void:
 	margin.add_theme_constant_override("margin_bottom", 12)
 	add_child(margin)
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 7)
+	content.add_theme_constant_override("separation", 10)
 	margin.add_child(content)
 	_build_header(content)
 	_build_stats(content)
-	_build_chips(content)
 	_build_editor(content)
+	_build_status(content)
 	_build_controls(content)
-	_build_tabs(content)
 
 
 func _build_header(content: VBoxContainer) -> void:
@@ -289,32 +273,10 @@ func _build_stats(content: VBoxContainer) -> void:
 	stamina_box.add_child(_stamina_bar)
 
 
-func _build_chips(content: VBoxContainer) -> void:
-	var chips := HFlowContainer.new()
-	chips.add_theme_constant_override("h_separation", 5)
-	chips.add_theme_constant_override("v_separation", 5)
-	chips.custom_minimum_size.y = 62
-	content.add_child(chips)
-	var snippets := {
-		"moveUp": "moveUp();",
-		"moveRight": "moveRight();",
-		"moveDown": "moveDown();",
-		"moveLeft": "moveLeft();",
-		"repeat": "repeat(3) {\n    \n}",
-		"if blocked": "if (blocked(\"up\")) {\n    \n} else {\n    \n}"
-	}
-	for label in snippets:
-		var chip := Button.new()
-		chip.text = label
-		chip.add_theme_font_size_override("font_size", 13)
-		chip.pressed.connect(_insert_snippet.bind(snippets[label]))
-		chips.add_child(chip)
-
-
 func _build_editor(content: VBoxContainer) -> void:
 	_code_edit = CodeEdit.new()
 	_code_edit.name = "CommandCodeEdit"
-	_code_edit.custom_minimum_size.y = 110
+	_code_edit.custom_minimum_size.y = 220
 	_code_edit.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_code_edit.gutters_draw_line_numbers = true
 	_code_edit.gutters_line_numbers_min_digits = 2
@@ -326,6 +288,17 @@ func _build_editor(content: VBoxContainer) -> void:
 	mono.font_names = PackedStringArray(["Cascadia Code", "Consolas", "Courier New"])
 	_code_edit.add_theme_font_override("font", mono)
 	content.add_child(_code_edit)
+
+
+func _build_status(content: VBoxContainer) -> void:
+	_status_label = Label.new()
+	_status_label.name = "StatusLabel"
+	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status_label.add_theme_font_size_override("font_size", 13)
+	_status_label.add_theme_color_override("font_color", INK)
+	_status_label.hide()
+	content.add_child(_status_label)
 
 
 func _build_controls(content: VBoxContainer) -> void:
@@ -383,58 +356,6 @@ func _add_play_button(row: HBoxContainer) -> void:
 	button.add_theme_stylebox_override("focus", focus_ring)
 	button.pressed.connect(func() -> void: run_pressed.emit())
 	row.add_child(button)
-
-
-func _build_tabs(content: VBoxContainer) -> void:
-	_tabs = TabContainer.new()
-	_tabs.custom_minimum_size.y = 148
-	content.add_child(_tabs)
-
-	var log_tab := VBoxContainer.new()
-	log_tab.name = "Log"
-	log_tab.add_theme_constant_override("separation", 4)
-	_tabs.add_child(log_tab)
-	_log_text = RichTextLabel.new()
-	_log_text.bbcode_enabled = true
-	_log_text.scroll_active = true
-	_log_text.scroll_following = true
-	_log_text.fit_content = false
-	_log_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_log_text.add_theme_color_override("default_color", INK)
-	_log_text.add_theme_font_size_override("normal_font_size", 13)
-	_log_text.add_theme_font_size_override("bold_font_size", 13)
-	log_tab.add_child(_log_text)
-	var log_footer := HBoxContainer.new()
-	log_tab.add_child(log_footer)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	log_footer.add_child(spacer)
-	var clear := Button.new()
-	clear.text = "Clear"
-	clear.add_theme_font_size_override("font_size", 12)
-	clear.custom_minimum_size = Vector2(62, 24)
-	clear.pressed.connect(clear_log)
-	log_footer.add_child(clear)
-
-	var tile_tab := ScrollContainer.new()
-	tile_tab.name = "Tile"
-	tile_tab.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_tabs.add_child(tile_tab)
-	var tile_margin := MarginContainer.new()
-	tile_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tile_margin.add_theme_constant_override("margin_left", 6)
-	tile_margin.add_theme_constant_override("margin_right", 6)
-	tile_margin.add_theme_constant_override("margin_top", 4)
-	tile_margin.add_theme_constant_override("margin_bottom", 4)
-	tile_tab.add_child(tile_margin)
-	_tile_text = Label.new()
-	_tile_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tile_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tile_text.add_theme_font_size_override("font_size", 13)
-	_tile_text.text = "Click a tile or drag across the map to inspect it."
-	tile_margin.add_child(_tile_text)
-	_tabs.current_tab = 0
 
 
 func _build_map_overlays() -> void:
@@ -516,7 +437,7 @@ func _build_help_modal() -> void:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_font_size_override("font_size", 14)
 	body.add_theme_color_override("font_color", INK)
-	body.text = "Reach the toilet before time or stamina runs out.\n\n• Hover a tile to inspect it.\n• Click or drag to inspect an area in the Tile tab.\n• Right-click clears the selection.\n• Use shortcut chips to insert commands at the cursor.\n• Reset restarts the level. Run, Step and Stop will activate once the command runner is added.\n• Debug builds also allow WASD to step and R to reset."
+	body.text = "Reach the toilet before time or stamina runs out.\n\nCommands:\n• moveUp(); moveDown(); moveLeft(); moveRight(3);\n• repeat(3) { ... }\n• if (blocked(\"up\")) { ... } else { ... }\n\nMap & Controls:\n• Hover a tile to inspect it; click or drag to count tiles.\n• Right-click clears the selection.\n• Reset restarts the level. Run, Step and Stop will activate once the command runner is added.\n• Debug builds also allow WASD to step and R to reset."
 	box.add_child(body)
 
 	var footer := HBoxContainer.new()
@@ -536,20 +457,6 @@ func _on_help_backdrop_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _insert_snippet(snippet: String) -> void:
-	var start_line := _code_edit.get_caret_line()
-	var before_caret := _code_edit.get_line(start_line).substr(0, _code_edit.get_caret_column())
-	if "\n" in snippet and not before_caret.strip_edges().is_empty():
-		_code_edit.insert_text_at_caret("\n" + snippet)
-		start_line += 1
-	else:
-		_code_edit.insert_text_at_caret(snippet)
-	_code_edit.grab_focus()
-	if "\n" in snippet:
-		_code_edit.set_caret_line(start_line + 1)
-		_code_edit.set_caret_column(4)
-
-
 func _set_bar_color(bar: ProgressBar, color: Color) -> void:
 	var base := theme.get_stylebox("fill", "ProgressBar")
 	if base == null:
@@ -567,16 +474,8 @@ func _resource_color(ratio: float, normal: Color) -> Color:
 	return normal
 
 
-func _refresh_log() -> void:
-	var lines: Array[String] = []
-	for index in range(_log_entries.size()):
-		var entry := _log_entries[index]
-		lines.append("[b]%s[/b]" % entry if index == _log_entries.size() - 1 else entry)
-	_log_text.text = "\n".join(lines)
-
-
 func _runner_placeholder() -> void:
-	log_event("", "Command runner coming soon")
+	set_status("Command runner coming soon")
 
 
 func _toggle_speed() -> void:

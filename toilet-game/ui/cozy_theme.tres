@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=15 format=3]
+[gd_resource type="Theme" load_steps=11 format=3]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
 bg_color = Color(0.984, 0.973, 0.949, 1)
@@ -121,39 +121,6 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
-[sub_resource type="StyleBoxFlat" id="TabSelected"]
-bg_color = Color(0.984, 0.973, 0.949, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_color = Color(0.86, 0.82, 0.75, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-content_margin_left = 14.0
-content_margin_top = 5.0
-content_margin_right = 14.0
-content_margin_bottom = 5.0
-
-[sub_resource type="StyleBoxFlat" id="TabUnselected"]
-bg_color = Color(0.92, 0.895, 0.85, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-content_margin_left = 14.0
-content_margin_top = 5.0
-content_margin_right = 14.0
-content_margin_bottom = 5.0
-
-[sub_resource type="StyleBoxFlat" id="TabHovered"]
-bg_color = Color(0.955, 0.935, 0.89, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-content_margin_left = 14.0
-content_margin_top = 5.0
-content_margin_right = 14.0
-content_margin_bottom = 5.0
-
-[sub_resource type="StyleBoxEmpty" id="TabFocus"]
-
 [sub_resource type="StyleBoxFlat" id="DialogPanel"]
 bg_color = Color(0.984, 0.973, 0.949, 1)
 border_width_left = 1
@@ -199,11 +166,3 @@ Panel/styles/panel = SubResource("Panel")
 PanelContainer/styles/panel = SubResource("Panel")
 ProgressBar/styles/background = SubResource("BarBackground")
 ProgressBar/styles/fill = SubResource("BarFill")
-TabContainer/colors/font_hovered_color = Color(0.231, 0.184, 0.145, 1)
-TabContainer/colors/font_selected_color = Color(0.231, 0.184, 0.145, 1)
-TabContainer/colors/font_unselected_color = Color(0.478, 0.416, 0.353, 1)
-TabContainer/styles/panel = SubResource("Inset")
-TabContainer/styles/tab_focus = SubResource("TabFocus")
-TabContainer/styles/tab_hovered = SubResource("TabHovered")
-TabContainer/styles/tab_selected = SubResource("TabSelected")
-TabContainer/styles/tab_unselected = SubResource("TabUnselected")

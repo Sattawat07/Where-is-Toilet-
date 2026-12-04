@@ -25,7 +25,6 @@ func _ready() -> void:
 	if not _level.load_from_file(LEVEL_PATH):
 		set_process(false)
 		set_process_unhandled_input(false)
-		_panel.show_tile("Map data unavailable", "", "")
 		return
 	_hover_overlay = _make_outline()
 	_hover_overlay.visible = false
@@ -33,7 +32,6 @@ func _ready() -> void:
 	_selection_overlays = Node3D.new()
 	_selection_overlays.name = "SelectedTiles"
 	add_child(_selection_overlays)
-	_panel.clear_tile()
 
 
 func _process(_delta: float) -> void:
@@ -139,20 +137,14 @@ func _update_selection() -> void:
 	var columns := last_column - first_column + 1
 	var rows := last_row - first_row + 1
 	var total := columns * rows
-	var summary := "%d tile%s (%d × %d)\n✅ %d Walkable   🚫 %d Blocked\n💧 %d Water   ⚠️ %d Traps" % [
-		total, "" if total == 1 else "s", columns, rows, walkable, blocked, water, traps
-	]
-	_panel.show_tile(_cell_name(_selection_end), _tile_description(_selection_end), summary)
 	if total > 1:
-		_selection_badge_text = "%d tiles · ✅%d 🚫%d 💧%d" % [total, walkable, blocked, water]
+		_selection_badge_text = "%d tiles (%d×%d) · ✅%d 🚫%d 💧%d" % [total, columns, rows, walkable, blocked, water]
 		if traps > 0:
 			_selection_badge_text += " ⚠️%d" % traps
-		_selection_anchor = Vector2i(last_column, first_row)
-		_panel.show_selection_badge(_selection_badge_text, _camera.unproject_position(_overlay_position(_selection_anchor, 0.3)))
 	else:
-		_selection_badge_text = ""
-		_selection_anchor = NO_CELL
-		_panel.hide_selection_badge()
+		_selection_badge_text = "%s · %s" % [_cell_name(_selection_end), _tile_description(_selection_end)]
+	_selection_anchor = Vector2i(last_column, first_row)
+	_panel.show_selection_badge(_selection_badge_text, _camera.unproject_position(_overlay_position(_selection_anchor, 0.3)))
 
 
 func _clear_selection() -> void:
@@ -164,7 +156,6 @@ func _clear_selection() -> void:
 	for overlay in _selection_overlays.get_children():
 		overlay.queue_free()
 	_panel.hide_selection_badge()
-	_panel.clear_tile()
 
 
 func flash_cell(cell: Vector2i) -> void:
