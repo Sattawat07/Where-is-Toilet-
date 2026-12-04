@@ -1,0 +1,334 @@
+[gd_scene format=3 uid="uid://8giy7guixilu"]
+
+[ext_resource type="PackedScene" uid="uid://bealm63xo5k6b" path="res://models/map/Models/Ground/Ground_Grass_A.glb" id="1_p5pve"]
+[ext_resource type="PackedScene" uid="uid://c3o7fw810m6sc" path="res://models/map/Models/Ground/Ground_Sand.glb" id="2_urblq"]
+[ext_resource type="PackedScene" uid="uid://dltp5j7nafvlq" path="res://models/map/Models/Water/Water_Full.glb" id="3_iw27f"]
+[ext_resource type="PackedScene" uid="uid://crqex7ec0gnyl" path="res://models/map/Models/Water/Water_Shore_Edge.glb" id="4_71pa8"]
+
+[node name="Node3D" type="Node3D" unique_id=1868066200]
+
+[node name="GROUND" type="Node3D" parent="." unique_id=1151194316]
+
+[node name="B1,1" parent="GROUND" unique_id=612330582 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0187302, 2, 2.0487137)
+
+[node name="B1,2" parent="GROUND" unique_id=1041326704 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.01873, 2, 2.0487137)
+
+[node name="B1,5" parent="GROUND" unique_id=1204373813 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.019, 2, 2.049)
+
+[node name="B1,6" parent="GROUND" unique_id=1761085131 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.01873, 2, 2.0487137)
+
+[node name="B1,7" parent="GROUND" unique_id=883790022 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.01873, 2, 2.0487137)
+
+[node name="B1,8" parent="GROUND" unique_id=1388026513 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.019, 2, 2.049)
+
+[node name="B1,9" parent="GROUND" unique_id=1957728686 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.019, 2, 2.049)
+
+[node name="B1,10" parent="GROUND" unique_id=1331152209 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.019, 2, 2.049)
+
+[node name="B1,12" parent="GROUND" unique_id=2022118138 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.01873, 2, 2.0487137)
+
+[node name="B2,1" parent="GROUND" unique_id=1897472923 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0187302, 2, 6.0487137)
+
+[node name="B2,5" parent="GROUND" unique_id=99074491 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.01873, 2, 6.0487137)
+
+[node name="B2,7" parent="GROUND" unique_id=785753001 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.01873, 2, 6.0487137)
+
+[node name="B2,8" parent="GROUND" unique_id=990345977 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.01873, 2, 6.0487137)
+
+[node name="B2,6" parent="GROUND" unique_id=569994287 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.01873, 2, 6.0487137)
+
+[node name="B2,9" parent="GROUND" unique_id=297769322 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.01873, 2, 6.0487137)
+
+[node name="B2,12" parent="GROUND" unique_id=1478881119 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.01873, 2, 6.0487137)
+
+[node name="B3,3" parent="GROUND" unique_id=301964132 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.01873, 2, 10.048714)
+
+[node name="B3,4" parent="GROUND" unique_id=1946968594 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.01873, 2, 10.048714)
+
+[node name="B3,5" parent="GROUND" unique_id=6941793 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.01873, 2, 10.048714)
+
+[node name="B3,7" parent="GROUND" unique_id=300304834 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.01873, 2, 10.048714)
+
+[node name="B3,8" parent="GROUND" unique_id=1944879603 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.01873, 2, 10.048714)
+
+[node name="B3,6" parent="GROUND" unique_id=866652889 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.01873, 2, 10.048714)
+
+[node name="B3,9" parent="GROUND" unique_id=1524758872 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.01873, 2, 10.048714)
+
+[node name="B3,11" parent="GROUND" unique_id=746643635 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.01873, 2, 10.048714)
+
+[node name="B3,12" parent="GROUND" unique_id=1917765628 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.01873, 2, 10.048714)
+
+[node name="B3,10" parent="GROUND" unique_id=274969773 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.01873, 2, 10.048714)
+
+[node name="B4,1" parent="GROUND" unique_id=1896122379 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0187302, 2, 14.048714)
+
+[node name="B4,3" parent="GROUND" unique_id=679717138 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.01873, 2, 14.048714)
+
+[node name="B4,4" parent="GROUND" unique_id=923816474 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.01873, 2, 14.048714)
+
+[node name="B4,2" parent="GROUND" unique_id=955913599 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.01873, 2, 14.048714)
+
+[node name="B4,5" parent="GROUND" unique_id=1660674711 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.01873, 2, 14.048714)
+
+[node name="B4,7" parent="GROUND" unique_id=998057705 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.01873, 2, 14.048714)
+
+[node name="B4,8" parent="GROUND" unique_id=1984611107 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.01873, 2, 14.048714)
+
+[node name="B4,6" parent="GROUND" unique_id=1935485301 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.01873, 2, 14.048714)
+
+[node name="B4,9" parent="GROUND" unique_id=36359660 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.01873, 2, 14.048714)
+
+[node name="B4,11" parent="GROUND" unique_id=1756247236 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.01873, 2, 14.048714)
+
+[node name="B4,12" parent="GROUND" unique_id=206323826 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.01873, 2, 14.048714)
+
+[node name="B4,10" parent="GROUND" unique_id=674166723 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.01873, 2, 14.048714)
+
+[node name="B5,1" parent="GROUND" unique_id=1413555148 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0187302, 2, 18.048714)
+
+[node name="B5,3" parent="GROUND" unique_id=1667769497 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.01873, 2, 18.048714)
+
+[node name="B5,4" parent="GROUND" unique_id=542607511 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.01873, 2, 18.048714)
+
+[node name="B5,2" parent="GROUND" unique_id=286436604 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.01873, 2, 18.048714)
+
+[node name="B5,5" parent="GROUND" unique_id=231433713 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.01873, 2, 18.048714)
+
+[node name="B5,7" parent="GROUND" unique_id=592885499 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.01873, 2, 18.048714)
+
+[node name="B5,8" parent="GROUND" unique_id=987233769 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.01873, 2, 18.048714)
+
+[node name="B5,6" parent="GROUND" unique_id=664449241 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.01873, 2, 18.048714)
+
+[node name="B5,9" parent="GROUND" unique_id=243969475 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.01873, 2, 18.048714)
+
+[node name="B5,11" parent="GROUND" unique_id=1315699211 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.01873, 2, 18.048714)
+
+[node name="B5,12" parent="GROUND" unique_id=464345256 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.01873, 2, 18.048714)
+
+[node name="B5,10" parent="GROUND" unique_id=1481324101 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.01873, 2, 18.048714)
+
+[node name="B6,1" parent="GROUND" unique_id=349965532 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0187302, 2, 22.048714)
+
+[node name="B6,3" parent="GROUND" unique_id=1392879638 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.01873, 2, 22.048714)
+
+[node name="B6,4" parent="GROUND" unique_id=2116329144 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.01873, 2, 22.048714)
+
+[node name="B6,2" parent="GROUND" unique_id=1521402577 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.01873, 2, 22.048714)
+
+[node name="B6,7" parent="GROUND" unique_id=1599814217 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.01873, 2, 22.048714)
+
+[node name="B6,8" parent="GROUND" unique_id=777916752 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.01873, 2, 22.048714)
+
+[node name="B6,6" parent="GROUND" unique_id=1403562633 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.01873, 2, 22.048714)
+
+[node name="B6,9" parent="GROUND" unique_id=1971020754 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.01873, 2, 22.048714)
+
+[node name="B6,11" parent="GROUND" unique_id=245007716 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.01873, 2, 22.048714)
+
+[node name="B6,12" parent="GROUND" unique_id=1619498947 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.01873, 2, 22.048714)
+
+[node name="B6,10" parent="GROUND" unique_id=836087050 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.01873, 2, 22.048714)
+
+[node name="B7,1" parent="GROUND" unique_id=420486519 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0187302, 2, 26.048714)
+
+[node name="B7,3" parent="GROUND" unique_id=749990044 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.01873, 2, 26.048714)
+
+[node name="B7,2" parent="GROUND" unique_id=610426610 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.01873, 2, 26.048714)
+
+[node name="B7,5" parent="GROUND" unique_id=1089127570 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.01873, 2, 26.048714)
+
+[node name="B7,7" parent="GROUND" unique_id=1599868082 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.01873, 2, 26.048714)
+
+[node name="B7,8" parent="GROUND" unique_id=1457569435 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.01873, 2, 26.048714)
+
+[node name="B7,6" parent="GROUND" unique_id=2008297557 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.01873, 2, 26.048714)
+
+[node name="B7,9" parent="GROUND" unique_id=488515909 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.01873, 2, 26.048714)
+
+[node name="B7,11" parent="GROUND" unique_id=371076182 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.01873, 2, 26.048714)
+
+[node name="B7,12" parent="GROUND" unique_id=841526985 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.01873, 2, 26.048714)
+
+[node name="B7,10" parent="GROUND" unique_id=1925125182 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.01873, 2, 26.048714)
+
+[node name="B8,1" parent="GROUND" unique_id=306123584 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0187302, 2, 30.048714)
+
+[node name="B8,3" parent="GROUND" unique_id=1323989599 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.01873, 2, 30.048714)
+
+[node name="B8,2" parent="GROUND" unique_id=709859147 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.01873, 2, 30.048714)
+
+[node name="B8,4" parent="GROUND" unique_id=776239359 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.01873, 2, 30.048714)
+
+[node name="B8,5" parent="GROUND" unique_id=1014388067 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.01873, 2, 30.048714)
+
+[node name="B8,7" parent="GROUND" unique_id=1045761946 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.01873, 2, 30.048714)
+
+[node name="B8,8" parent="GROUND" unique_id=1143539921 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.01873, 2, 30.048714)
+
+[node name="B8,6" parent="GROUND" unique_id=930392405 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.01873, 2, 30.048714)
+
+[node name="B8,9" parent="GROUND" unique_id=1545313603 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.01873, 2, 30.048714)
+
+[node name="B8,10" parent="GROUND" unique_id=1835001313 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.01873, 2, 30.048714)
+
+[node name="B9,7" parent="GROUND" unique_id=1672770360 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.01873, 2, 34.048714)
+
+[node name="B9,8" parent="GROUND" unique_id=595720304 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.01873, 2, 34.048714)
+
+[node name="B9,11" parent="GROUND" unique_id=1696447254 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.01873, 2, 34.048714)
+
+[node name="B9,1" parent="GROUND" unique_id=1535078283 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0187302, 2, 34.048714)
+
+[node name="B9,3" parent="GROUND" unique_id=1442057020 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.01873, 2, 34.048714)
+
+[node name="B9,4" parent="GROUND" unique_id=829779512 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.01873, 2, 34.048714)
+
+[node name="B9,2" parent="GROUND" unique_id=2026162980 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.01873, 2, 34.048714)
+
+[node name="B9,5" parent="GROUND" unique_id=2055839822 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.01873, 2, 34.048714)
+
+[node name="B9,6" parent="GROUND" unique_id=1311757988 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.01873, 2, 34.048714)
+
+[node name="B9,9" parent="GROUND" unique_id=1750841678 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.01873, 2, 34.048714)
+
+[node name="B9,12" parent="GROUND" unique_id=1590116392 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.01873, 2, 34.048714)
+
+[node name="B9,10" parent="GROUND" unique_id=2019906481 instance=ExtResource("1_p5pve")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.01873, 2, 34.048714)
+
+[node name="S1,4" parent="GROUND" unique_id=1568824618 instance=ExtResource("2_urblq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.019, 2, 2.049)
+
+[node name="S1,11" parent="GROUND" unique_id=589072000 instance=ExtResource("2_urblq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.019, 2, 2.049)
+
+[node name="S2,10" parent="GROUND" unique_id=397174442 instance=ExtResource("2_urblq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.019, 2, 6.049)
+
+[node name="S6,5" parent="GROUND" unique_id=980832704 instance=ExtResource("2_urblq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.019, 2, 22.049)
+
+[node name="S7,4" parent="GROUND" unique_id=1841702071 instance=ExtResource("2_urblq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.019, 2, 26.049)
+
+[node name="S2,11" parent="GROUND" unique_id=130455834 instance=ExtResource("2_urblq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.019, 2, 6.049)
+
+[node name="S8,12" parent="GROUND" unique_id=149248678 instance=ExtResource("2_urblq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.019, 2, 30.049)
+
+[node name="S2,4" parent="GROUND" unique_id=2146593397 instance=ExtResource("2_urblq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.019, 2, 6.049)
+
+[node name="S3,1" parent="GROUND" unique_id=1263061282 instance=ExtResource("2_urblq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.019, 2, 10.049)
+
+[node name="S3,2" parent="GROUND" unique_id=2056705676 instance=ExtResource("2_urblq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.019, 2, 10.049)
+
+[node name="W2,2" parent="GROUND" unique_id=1453749533 instance=ExtResource("3_iw27f")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.019, 2, 6.049)
+
+[node name="W2,3" parent="GROUND" unique_id=1331445850 instance=ExtResource("3_iw27f")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.019, 2, 6.049)
+
+[node name="W8,11" parent="GROUND" unique_id=1806592189 instance=ExtResource("3_iw27f")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.019, 2, 30.049)
+
+[node name="W1,3" parent="GROUND" unique_id=1064075999 instance=ExtResource("4_71pa8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.019, 2, 2.049)
