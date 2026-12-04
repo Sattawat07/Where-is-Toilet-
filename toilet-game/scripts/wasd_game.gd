@@ -2,6 +2,7 @@ extends Node
 
 const LevelGrid = preload("res://scripts/level_grid.gd")
 const LEVEL_PATH := "res://data/level01.txt"
+const LOBBY_PATH := "res://lobby.tscn"
 const STEP_SECONDS := 0.22
 const TILE_SIZE := 4.0
 
@@ -82,6 +83,12 @@ func _input(event: InputEvent) -> void:
 			try_step(direction)
 			_move_cooldown = STEP_SECONDS
 		get_viewport().set_input_as_handled()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		get_tree().change_scene_to_file(LOBBY_PATH)
 
 
 func try_step(direction: Vector2i) -> bool:
