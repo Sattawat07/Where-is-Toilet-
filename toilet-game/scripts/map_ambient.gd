@@ -16,7 +16,11 @@ func _ready() -> void:
 			index += 1
 	for tile in map_root.get_node("GROUND").get_children():
 		for prop in tile.get_children():
-			if prop is Node3D and prop.name.begins_with("Tree_"):
+			if prop is MeshInstance3D and prop.name.begins_with("Ground_"):
+				prop.scale = Vector3(1.001, 1.0, 1.001)
+				if prop.name == "Ground_Sand":
+					prop.position.y += 0.0005
+			elif prop is Node3D and prop.name.begins_with("Tree_"):
 				_register(prop, 0.015, index)
 				index += 1
 
