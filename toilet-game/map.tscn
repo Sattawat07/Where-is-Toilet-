@@ -82,7 +82,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.01873, 2.05, 2.048714)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.01873, 2.05, 34.048714)
 
 [node name="ToiletEntrance" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.01873, 2.05, 6.048714)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.01873, 2.05, 2.048714)
 
 [node name="Player" parent="." instance=ExtResource("32_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.01873, 2.05, 34.048714)

@@ -217,7 +217,7 @@ func _tile_description(cell: Vector2i) -> String:
 		"S":
 			return "Start"
 		"T":
-			return "Toilet entrance"
+			return "Toilet (Goal)"
 		"W", "N":
 			return "Trap"
 	return "Walkable"

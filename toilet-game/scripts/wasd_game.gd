@@ -119,8 +119,11 @@ func try_step(direction: Vector2i) -> bool:
 	_moving = true
 	_player.face_direction(direction)
 	_player.play_walk()
+	var target_position := _world_position(_cell)
+	if _cell == _level.goal:
+		target_position -= Vector3(float(direction.x), 0.0, float(direction.y)) * 1.45
 	_move_tween = create_tween()
-	_move_tween.tween_property(_player, "position", _world_position(_cell), _step_duration())
+	_move_tween.tween_property(_player, "position", target_position, _step_duration())
 	_move_tween.finished.connect(_on_step_finished)
 	_update_stats()
 	return true
