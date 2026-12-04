@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bvqur28g2260g"
-path="res://.godot/imported/Plant02_TextureColour.png-7333105a5888507405a34949eabcce12.ctex"
+uid="uid://ducikneyte5i4"
+path="res://.godot/imported/Plant02_TextureColour.png-dbe1029e7acd695650b2bdc7794e4bf6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://models/Flower/Textured/Textures/Plant02_TextureColour.png"
-dest_files=["res://.godot/imported/Plant02_TextureColour.png-7333105a5888507405a34949eabcce12.ctex"]
+source_file="res://models/Flower/Textured/textures/Plant02_TextureColour.png"
+dest_files=["res://.godot/imported/Plant02_TextureColour.png-dbe1029e7acd695650b2bdc7794e4bf6.ctex"]
 
 [params]
 
