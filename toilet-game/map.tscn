@@ -29,8 +29,88 @@
 [ext_resource type="PackedScene" uid="uid://b0ildy2qpvm6n" path="res://models/Flower/MBJ_PlantPack01_Plant05v001.fbx" id="27_epbps"]
 [ext_resource type="PackedScene" uid="uid://canudpfcfykyw" path="res://models/Flower/MBJ_PlantPack01_Plant01v001.fbx" id="28_xbf5p"]
 [ext_resource type="PackedScene" uid="uid://da48kp25e8wkk" path="res://models/Flower/MBJ_PlantPack01_Plant03v001.fbx" id="29_na5ms"]
+[ext_resource type="Shader" path="res://shaders/water_ripple.gdshader" id="30_ripple"]
+[ext_resource type="Script" path="res://scripts/map_ambient.gd" id="31_motion"]
+[ext_resource type="PackedScene" path="res://player.tscn" id="32_player"]
+[ext_resource type="Script" path="res://scripts/wasd_game.gd" id="33_game"]
+
+[sub_resource type="Environment" id="Environment_daylight"]
+background_mode = 1
+background_color = Color(0.85, 0.8, 0.71, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.79, 0.88, 1)
+ambient_light_energy = 0.45
+tonemap_mode = 2
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ripple"]
+shader = ExtResource("30_ripple")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ripple"]
+material = SubResource("ShaderMaterial_ripple")
+size = Vector2(3.9, 3.9)
 
 [node name="Node3D" type="Node3D" unique_id=1868066200]
+
+[node name="MapCamera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.81915206, 0.57357645, 0, -0.57357645, 0.81915206, 24.01873, 48.01245, 78.048714)
+projection = 1
+keep_aspect = 0
+size = 59.0
+current = true
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.61282355, 0.5839031, -0.53245145, 0, 0.6738017, 0.7389122, 0.7902198, 0.4528228, -0.41292155, -25, 70, -20)
+light_color = Color(1, 0.88, 0.72, 1)
+light_energy = 1.2
+light_angular_distance = 1.0
+shadow_enabled = true
+shadow_blur = 2.0
+directional_shadow_max_distance = 160.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_daylight")
+
+[node name="AmbientMotion" type="Node" parent="."]
+script = ExtResource("31_motion")
+
+[node name="GridOrigin" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.01873, 2.05, 2.048714)
+
+[node name="PlayerSpawn" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.01873, 2.05, 34.048714)
+
+[node name="ToiletEntrance" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.01873, 2.05, 6.048714)
+
+[node name="Player" parent="." instance=ExtResource("32_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.01873, 2.05, 34.048714)
+
+[node name="WASDGame" type="Node" parent="."]
+script = ExtResource("33_game")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Stats" type="Label" parent="HUD"]
+offset_left = 20.0
+offset_top = 18.0
+offset_right = 600.0
+offset_bottom = 55.0
+theme_override_colors/font_color = Color(0.15, 0.1, 0.07, 1)
+theme_override_colors/font_shadow_color = Color(1, 1, 1, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 26
+
+[node name="Message" type="Label" parent="HUD"]
+offset_left = 20.0
+offset_top = 55.0
+offset_right = 900.0
+offset_bottom = 90.0
+theme_override_colors/font_color = Color(0.15, 0.1, 0.07, 1)
+theme_override_colors/font_shadow_color = Color(1, 1, 1, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 18
 
 [node name="GROUND" type="Node3D" parent="." unique_id=1151194316]
 
@@ -405,14 +485,34 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.019, 2, 10.049)
 [node name="W2,2" parent="GROUND" unique_id=1453749533 instance=ExtResource("3_iw27f")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.019, 2, 6.049)
 
+[node name="Ripple" type="MeshInstance3D" parent="GROUND/W2,2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_ripple")
+
 [node name="W2,3" parent="GROUND" unique_id=1331445850 instance=ExtResource("3_iw27f")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.019, 2, 6.049)
+
+[node name="Ripple" type="MeshInstance3D" parent="GROUND/W2,3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_ripple")
 
 [node name="W8,11" parent="GROUND" unique_id=1806592189 instance=ExtResource("3_iw27f")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.019, 2, 30.049)
 
+[node name="Ripple" type="MeshInstance3D" parent="GROUND/W8,11"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_ripple")
+
 [node name="W1,3" parent="GROUND" unique_id=1064075999 instance=ExtResource("4_71pa8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.019, 2, 2.049)
+
+[node name="Ripple" type="MeshInstance3D" parent="GROUND/W1,3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_ripple")
 
 [node name="ProbGroud" type="Node3D" parent="." unique_id=320218489]
 
