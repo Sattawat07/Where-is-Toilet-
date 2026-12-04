@@ -6,6 +6,7 @@ signal step_back_pressed
 signal step_pressed
 signal stop_pressed
 signal reset_pressed
+signal lobby_pressed
 signal speed_changed(multiplier: float)
 signal panel_frame_changed(right_strip: float, collapsed: bool, safe_right_edge: float, animated: bool)
 signal ui_capture_changed(captured: bool)
@@ -198,14 +199,22 @@ func _build_panel() -> void:
 
 func _build_header(content: VBoxContainer) -> void:
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
 	content.add_child(row)
 	var title := Label.new()
 	title.text = "Where is Toilet"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_font_size_override("font_size", 23)
 	title.add_theme_color_override("font_color", INK)
 	row.add_child(title)
+	var lobby_btn := Button.new()
+	lobby_btn.text = "Lobby"
+	lobby_btn.tooltip_text = "Return to Lobby (Esc)"
+	lobby_btn.custom_minimum_size = Vector2(62, 32)
+	lobby_btn.add_theme_font_size_override("font_size", 13)
+	lobby_btn.pressed.connect(func() -> void: lobby_pressed.emit())
+	row.add_child(lobby_btn)
 	var help := Button.new()
 	help.text = "?"
 	help.tooltip_text = "How to play"
@@ -388,7 +397,7 @@ func _build_help_modal() -> void:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_font_size_override("font_size", 14)
 	body.add_theme_color_override("font_color", INK)
-	body.text = "Reach the toilet before time or stamina runs out.\n\nCommands:\n• moveUp(); moveDown(); moveLeft(); moveRight(3);\n• repeat(3) { ... }\n• if (blocked(\"up\")) { ... } else { ... }\n\nControls & Camera:\n• Step Back (|◀) undoes 1 step; Play (▶) runs; Step (▶|) advances 1 step.\n• Stop (■) pauses execution; Reset (↻) restarts from the beginning.\n• Hover to inspect; left-click or drag to count tiles; right-click to clear.\n• Right-drag (or Q / E) to rotate 360°; scroll wheel to zoom; Shift + right-drag to pan.\n• Click the compass (or Home) to reset camera view."
+	body.text = "Reach the toilet before time or stamina runs out.\n\nCommands:\n• moveUp(); moveDown(); moveLeft(); moveRight(3);\n• repeat(3) { ... }\n• if (blocked(\"up\")) { ... } else { ... }\n\nControls & Camera:\n• Step Back (|◀) undoes 1 step; Play (▶) runs; Step (▶|) advances 1 step.\n• Stop (■) pauses execution; Reset (↻) restarts from the beginning.\n• Hover to inspect; left-click or drag to count tiles; right-click to clear.\n• Right-drag (or Q / E) to rotate 360°; scroll wheel to zoom; Shift + right-drag to pan.\n• Click the compass (or Home) to reset camera view; press Esc (or Lobby) for menu."
 	box.add_child(body)
 
 	var footer := HBoxContainer.new()

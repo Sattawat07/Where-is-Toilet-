@@ -1,0 +1,493 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/lobby.gd" id="1_lobby"]
+[ext_resource type="Shader" path="res://shaders/lobby_backdrop.gdshader" id="2_backdrop"]
+[ext_resource type="Shader" path="res://shaders/lobby_title_wave.gdshader" id="3_title_wave"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_backdrop"]
+shader = ExtResource("2_backdrop")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_title_wave"]
+resource_local_to_scene = true
+shader = ExtResource("3_title_wave")
+shader_parameter/amplitude = 0.0
+
+[sub_resource type="Environment" id="Environment_preview"]
+background_mode = 1
+background_color = Color(0.65, 0.72, 0.49, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.93, 0.77, 1)
+ambient_light_energy = 0.6
+
+[sub_resource type="SystemFont" id="SystemFont_title"]
+resource_name = "Lobby Title Font"
+font_names = PackedStringArray("Avenir Next Condensed", "Franklin Gothic Heavy", "DejaVu Sans Condensed")
+font_weight = 900
+
+[sub_resource type="SystemFont" id="SystemFont_body"]
+resource_name = "Lobby Menu Font"
+font_names = PackedStringArray("Avenir Next", "Segoe UI", "DejaVu Sans")
+font_weight = 500
+
+[sub_resource type="FontVariation" id="FontVariation_title_lead"]
+base_font = SubResource("SystemFont_title")
+spacing_glyph = 4
+
+[sub_resource type="FontVariation" id="FontVariation_title_main"]
+base_font = SubResource("SystemFont_title")
+spacing_glyph = -2
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_button"]
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+bg_color = Color(0.87843, 0.91765, 0.84706, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 8
+border_color = Color(0.37, 0.47, 0.34, 1)
+shadow_color = Color(0.2, 0.28627, 0.21176, 0.32)
+shadow_size = 5
+shadow_offset = Vector2(0, 4)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_button_hover"]
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+bg_color = Color(0.73333, 0.83137, 0.65882, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 9
+border_color = Color(0.3451, 0.4549, 0.3098, 1)
+shadow_color = Color(0.21961, 0.3451, 0.20392, 0.41)
+shadow_size = 6
+shadow_offset = Vector2(0, 5)
+expand_margin_top = 1.0
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_button_pressed"]
+content_margin_left = 18.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 6.0
+bg_color = Color(0.67059, 0.76863, 0.61176, 1)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.3451, 0.4549, 0.3098, 1)
+expand_margin_top = -4.0
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_level_locked"]
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+bg_color = Color(0.925, 0.933, 0.912, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.746, 0.765, 0.72, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.27451, 0.39608, 0.2902, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+expand_margin_left = 3.0
+expand_margin_top = 3.0
+expand_margin_right = 3.0
+expand_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_start"]
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+bg_color = Color(0.14118, 0.27059, 0.20784, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 9
+border_color = Color(0.07843, 0.16863, 0.12941, 1)
+shadow_color = Color(0.13, 0.24, 0.18, 0.43)
+shadow_size = 6
+shadow_offset = Vector2(0, 5)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_start_hover"]
+content_margin_left = 18.0
+content_margin_top = 10.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+bg_color = Color(0.21176, 0.44314, 0.26667, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 10
+border_color = Color(0.12941, 0.28235, 0.19608, 1)
+shadow_color = Color(0.12157, 0.29412, 0.18824, 0.46)
+shadow_size = 7
+shadow_offset = Vector2(0, 6)
+expand_margin_top = 1.0
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_start_pressed"]
+content_margin_left = 18.0
+content_margin_top = 15.0
+content_margin_right = 18.0
+content_margin_bottom = 5.0
+bg_color = Color(0.12941, 0.31765, 0.20784, 1)
+border_width_left = 1
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.12941, 0.28235, 0.19608, 1)
+expand_margin_top = -5.0
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="Theme" id="Theme_lobby"]
+resource_name = "Lobby Theme"
+default_font = SubResource("SystemFont_body")
+default_font_size = 18
+Button/colors/font_color = Color(0.203, 0.252, 0.15, 1)
+Button/colors/font_disabled_color = Color(0.32, 0.36, 0.29, 1)
+Button/colors/font_focus_color = Color(0.203, 0.252, 0.15, 1)
+Button/colors/font_hover_color = Color(0.203, 0.252, 0.15, 1)
+Button/colors/font_hover_pressed_color = Color(0.203, 0.252, 0.15, 1)
+Button/colors/font_pressed_color = Color(0.203, 0.252, 0.15, 1)
+Button/styles/focus = SubResource("StyleBox_focus")
+Button/styles/disabled = SubResource("StyleBox_level_locked")
+Button/styles/hover = SubResource("StyleBox_button_hover")
+Button/styles/hover_pressed = SubResource("StyleBox_button_pressed")
+Button/styles/normal = SubResource("StyleBox_button")
+Button/styles/pressed = SubResource("StyleBox_button_pressed")
+CheckButton/colors/font_color = Color(0.203, 0.252, 0.15, 1)
+CheckButton/colors/font_focus_color = Color(0.203, 0.252, 0.15, 1)
+CheckButton/colors/font_hover_color = Color(0.203, 0.252, 0.15, 1)
+CheckButton/colors/font_hover_pressed_color = Color(0.203, 0.252, 0.15, 1)
+CheckButton/colors/font_pressed_color = Color(0.203, 0.252, 0.15, 1)
+CheckButton/styles/focus = SubResource("StyleBox_focus")
+HSlider/styles/focus = SubResource("StyleBox_focus")
+Label/colors/font_color = Color(0.203, 0.252, 0.15, 1)
+PrimaryButton/base_type = &"Button"
+PrimaryButton/colors/font_color = Color(1, 0.984, 0.923, 1)
+PrimaryButton/colors/font_focus_color = Color(1, 0.984, 0.923, 1)
+PrimaryButton/colors/font_hover_color = Color(1, 0.984, 0.923, 1)
+PrimaryButton/colors/font_hover_pressed_color = Color(1, 0.984, 0.923, 1)
+PrimaryButton/colors/font_pressed_color = Color(1, 0.984, 0.923, 1)
+PrimaryButton/font_sizes/font_size = 22
+PrimaryButton/fonts/font = SubResource("SystemFont_title")
+PrimaryButton/styles/hover = SubResource("StyleBox_start_hover")
+PrimaryButton/styles/hover_pressed = SubResource("StyleBox_start_pressed")
+PrimaryButton/styles/normal = SubResource("StyleBox_start")
+PrimaryButton/styles/pressed = SubResource("StyleBox_start_pressed")
+UpcomingLevelButton/base_type = &"Button"
+UpcomingLevelButton/colors/font_disabled_color = Color(0.203, 0.252, 0.15, 1)
+UpcomingLevelButton/styles/disabled = SubResource("StyleBox_button")
+
+[node name="Lobby" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Theme_lobby")
+script = ExtResource("1_lobby")
+
+[node name="MapPreview" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+
+[node name="PreviewViewport" type="SubViewport" parent="MapPreview"]
+unique_name_in_owner = true
+own_world_3d = true
+gui_disable_input = true
+render_target_update_mode = 4
+
+[node name="PreviewLighting" type="WorldEnvironment" parent="MapPreview/PreviewViewport"]
+environment = SubResource("Environment_preview")
+
+[node name="OrbitCamera" type="Camera3D" parent="MapPreview/PreviewViewport"]
+unique_name_in_owner = true
+keep_aspect = 0
+projection = 1
+current = true
+size = 28.0
+
+[node name="MenuGradient" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_backdrop")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="MenuArea" type="MarginContainer" parent="."]
+layout_mode = 1
+anchor_bottom = 1.0
+offset_right = 466.0
+mouse_filter = 2
+theme_override_constants/margin_left = 64
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 44
+theme_override_constants/margin_bottom = 28
+
+[node name="Content" type="VBoxContainer" parent="MenuArea"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Title" type="VBoxContainer" parent="MenuArea/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -12
+
+[node name="Lead" type="Label" parent="MenuArea/Content/Title"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.25, 0.32, 0.17, 1)
+theme_override_fonts/font = SubResource("FontVariation_title_lead")
+theme_override_font_sizes/font_size = 38
+text = "WHERE IS"
+
+[node name="TitleWordFrame" type="Control" parent="MenuArea/Content/Title"]
+custom_minimum_size = Vector2(0, 110)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TitleWord" type="Label" parent="MenuArea/Content/Title/TitleWordFrame"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_title_wave")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+pivot_offset = Vector2(0, 64)
+theme_override_colors/font_color = Color(0.115, 0.206, 0.122, 1)
+theme_override_colors/font_shadow_color = Color(0.60, 0.46, 0.24, 0.50)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 4
+theme_override_fonts/font = SubResource("FontVariation_title_main")
+theme_override_font_sizes/font_size = 96
+text = "TOILET?"
+
+[node name="Description" type="Label" parent="MenuArea/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.285, 0.322, 0.217, 1)
+text = "Reach the toilet before time or stamina runs out."
+autowrap_mode = 3
+
+[node name="MenuSlot" type="Control" parent="MenuArea/Content"]
+custom_minimum_size = Vector2(0, 224)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="MainMenu" type="VBoxContainer" parent="MenuArea/Content/MenuSlot"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="StartButton" type="Button" parent="MenuArea/Content/MenuSlot/MainMenu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 55)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Start"
+alignment = 0
+
+[node name="OptionsButton" type="Button" parent="MenuArea/Content/MenuSlot/MainMenu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+text = "Options"
+alignment = 0
+
+[node name="CreditsButton" type="Button" parent="MenuArea/Content/MenuSlot/MainMenu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+text = "Credits"
+alignment = 0
+
+[node name="ExitButton" type="Button" parent="MenuArea/Content/MenuSlot/MainMenu"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+text = "Exit"
+alignment = 0
+
+[node name="LevelsMenu" type="VBoxContainer" parent="MenuArea/Content/MenuSlot"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="Level1Button" type="Button" parent="MenuArea/Content/MenuSlot/LevelsMenu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 55)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Level 1  ·  Cozy Park"
+alignment = 0
+
+[node name="Level2Button" type="Button" parent="MenuArea/Content/MenuSlot/LevelsMenu"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+disabled = true
+text = "Level 2  ·  Locked"
+alignment = 0
+
+[node name="Level3Button" type="Button" parent="MenuArea/Content/MenuSlot/LevelsMenu"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+disabled = true
+text = "Level 3  ·  Locked"
+alignment = 0
+
+[node name="LevelsBack" type="Button" parent="MenuArea/Content/MenuSlot/LevelsMenu"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+text = "Back"
+alignment = 0
+
+[node name="OptionsMenu" type="VBoxContainer" parent="MenuArea/Content/MenuSlot"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
+theme_override_constants/separation = 8
+
+[node name="Heading" type="Label" parent="MenuArea/Content/MenuSlot/OptionsMenu"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("SystemFont_title")
+theme_override_font_sizes/font_size = 26
+text = "Options"
+
+[node name="VolumeRow" type="HBoxContainer" parent="MenuArea/Content/MenuSlot/OptionsMenu"]
+layout_mode = 2
+
+[node name="VolumeLabel" type="Label" parent="MenuArea/Content/MenuSlot/OptionsMenu/VolumeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Master volume"
+
+[node name="VolumeValue" type="Label" parent="MenuArea/Content/MenuSlot/OptionsMenu/VolumeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "100%"
+
+[node name="Volume" type="HSlider" parent="MenuArea/Content/MenuSlot/OptionsMenu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+value = 100.0
+accessibility_name = "Master volume"
+
+[node name="RotateMap" type="CheckButton" parent="MenuArea/Content/MenuSlot/OptionsMenu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+button_pressed = true
+text = "Rotate lobby map"
+
+[node name="OptionsBack" type="Button" parent="MenuArea/Content/MenuSlot/OptionsMenu"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+text = "Back"
+alignment = 0
+
+[node name="CreditsMenu" type="VBoxContainer" parent="MenuArea/Content/MenuSlot"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
+theme_override_constants/separation = 12
+
+[node name="Heading" type="Label" parent="MenuArea/Content/MenuSlot/CreditsMenu"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("SystemFont_title")
+theme_override_font_sizes/font_size = 26
+text = "Credits"
+
+[node name="Names" type="Label" parent="MenuArea/Content/MenuSlot/CreditsMenu"]
+layout_mode = 2
+theme_override_constants/line_spacing = 7
+text = "Developed by the Where is Toilet team.
+Made with Godot Engine."
+autowrap_mode = 3
+
+[node name="CreditsBack" type="Button" parent="MenuArea/Content/MenuSlot/CreditsMenu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+text = "Back"
+alignment = 0
+
+[connection signal="pressed" from="MenuArea/Content/MenuSlot/MainMenu/StartButton" to="." method="_show_levels"]
+[connection signal="pressed" from="MenuArea/Content/MenuSlot/MainMenu/OptionsButton" to="." method="_show_options"]
+[connection signal="pressed" from="MenuArea/Content/MenuSlot/MainMenu/CreditsButton" to="." method="_show_credits"]
+[connection signal="pressed" from="MenuArea/Content/MenuSlot/MainMenu/ExitButton" to="." method="_exit_game"]
+[connection signal="pressed" from="MenuArea/Content/MenuSlot/LevelsMenu/Level1Button" to="." method="_start_game"]
+[connection signal="pressed" from="MenuArea/Content/MenuSlot/LevelsMenu/LevelsBack" to="." method="_show_main_menu"]
+[connection signal="value_changed" from="MenuArea/Content/MenuSlot/OptionsMenu/Volume" to="." method="_apply_volume"]
+[connection signal="pressed" from="MenuArea/Content/MenuSlot/OptionsMenu/OptionsBack" to="." method="_show_main_menu"]
+[connection signal="pressed" from="MenuArea/Content/MenuSlot/CreditsMenu/CreditsBack" to="." method="_show_main_menu"]

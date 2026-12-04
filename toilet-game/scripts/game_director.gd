@@ -3,6 +3,7 @@ extends Node
 
 const STEP_SECONDS := 0.22
 const REWIND_SECONDS := 0.13
+const LOBBY_PATH := "res://lobby.tscn"
 const MEDIUM_TIME_RANGE := Vector2i(41, 49)
 const MEDIUM_STAMINA_RANGE := Vector2i(38, 46)
 const GOAL_STOP_OFFSET := 1.45
@@ -46,6 +47,30 @@ func _ready() -> void:
 	add_child(_audio)
 	_state.start_new_round(level_map.start_cell, MEDIUM_TIME_RANGE, MEDIUM_STAMINA_RANGE)
 	restart()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event.is_action_pressed(&"ui_cancel"):
+		return
+	if panel != null and panel.is_modal_open():
+		return
+	if _win_cutscene != null and _win_cutscene.is_playing():
+		_win_cutscene.cancel()
+		get_viewport().set_input_as_handled()
+		return
+	get_viewport().set_input_as_handled()
+	return_to_lobby()
+
+
+func return_to_lobby() -> void:
+	if _win_cutscene != null:
+		_win_cutscene.cancel()
+	if command_runner != null:
+		command_runner.stop_execution(false)
+	if _move_tween != null:
+		_move_tween.kill()
+		_move_tween = null
+	get_tree().change_scene_to_file(LOBBY_PATH)
 
 
 func try_step(direction: Vector2i) -> bool:
@@ -190,6 +215,7 @@ func _wire_signals() -> void:
 	if panel != null:
 		panel.step_back_pressed.connect(func() -> void: step_back())
 		panel.reset_pressed.connect(_on_manual_reset)
+		panel.lobby_pressed.connect(return_to_lobby)
 		panel.run_pressed.connect(_on_run_pressed)
 		panel.step_pressed.connect(_on_step_pressed)
 		panel.stop_pressed.connect(_on_stop_pressed)
@@ -242,6 +268,7 @@ func _on_step_finished() -> void:
 
 func _present_outcome(won: bool) -> void:
 	if won:
+		LevelProgress.complete_level_one()
 		player.play_victory()
 		_audio.play_win()
 		if panel != null:
