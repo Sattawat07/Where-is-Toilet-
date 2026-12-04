@@ -7,6 +7,9 @@ signal step_pressed
 signal stop_pressed
 signal reset_pressed
 signal lobby_pressed
+signal settings_opened
+signal new_round_requested(difficulty: GameSettings.Difficulty)
+signal ui_clicked
 signal speed_changed(multiplier: float)
 signal panel_frame_changed(right_strip: float, collapsed: bool, safe_right_edge: float, animated: bool)
 signal ui_capture_changed(captured: bool)
@@ -35,6 +38,7 @@ var _status_label: Label
 var _speed_button: Button
 var _toggle_button: Button
 var _help_backdrop: ColorRect
+var _settings_modal: SettingsModal
 var _exec_arrow_icon: ImageTexture
 var _bar_styles: Dictionary = {}
 var _highlighted_line := -1
@@ -58,7 +62,7 @@ func _attach_shell_controls() -> void:
 	var hud := get_parent()
 	if hud == null:
 		return
-	for control in [_toggle_button, _help_backdrop]:
+	for control in [_toggle_button, _help_backdrop, _settings_modal]:
 		if control != null and control.get_parent() == null:
 			hud.add_child(control)
 	_layout(false)
@@ -74,8 +78,15 @@ func _process(_delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key_event := event as InputEventKey
-	if is_modal_open() and key_event != null and key_event.pressed and key_event.keycode == KEY_ESCAPE:
+	if key_event == null or not key_event.pressed or key_event.keycode != KEY_ESCAPE:
+		return
+	if _help_backdrop != null and _help_backdrop.visible:
+		ui_clicked.emit()
 		_hide_help()
+		get_viewport().set_input_as_handled()
+	elif _settings_modal != null and _settings_modal.visible:
+		ui_clicked.emit()
+		_settings_modal.close_modal()
 		get_viewport().set_input_as_handled()
 
 
@@ -135,6 +146,20 @@ func set_editor_locked(locked: bool) -> void:
 		_code_edit.editable = not locked
 
 
+func set_code_font_size(px_size: int) -> void:
+	if _code_edit != null:
+		_code_edit.add_theme_font_size_override("font_size", clampi(px_size, 13, 22))
+
+
+func open_settings(settings: GameSettings) -> void:
+	if _settings_modal == null:
+		return
+	if _help_backdrop != null and _help_backdrop.visible:
+		_help_backdrop.hide()
+	_settings_modal.open_with_settings(settings)
+	_emit_capture_state()
+
+
 func clear_highlight() -> void:
 	if _highlighted_line >= 0 and _highlighted_line < _code_edit.get_line_count():
 		_code_edit.set_line_background_color(_highlighted_line, Color.TRANSPARENT)
@@ -147,7 +172,9 @@ func is_code_edit_focused() -> bool:
 
 
 func is_modal_open() -> bool:
-	return _help_backdrop != null and _help_backdrop.visible
+	var help_open := _help_backdrop != null and _help_backdrop.visible
+	var settings_open := _settings_modal != null and _settings_modal.visible
+	return help_open or settings_open
 
 
 func is_pointer_over_panel(screen_point: Vector2) -> bool:
@@ -208,19 +235,25 @@ func _build_header(content: VBoxContainer) -> void:
 	title.add_theme_font_size_override("font_size", 23)
 	title.add_theme_color_override("font_color", INK)
 	row.add_child(title)
-	var lobby_btn := Button.new()
-	lobby_btn.text = "Lobby"
-	lobby_btn.tooltip_text = "Return to Lobby (Esc)"
-	lobby_btn.custom_minimum_size = Vector2(62, 32)
-	lobby_btn.add_theme_font_size_override("font_size", 13)
-	lobby_btn.pressed.connect(func() -> void: lobby_pressed.emit())
-	row.add_child(lobby_btn)
+	var gear_btn := Button.new()
+	gear_btn.icon = IconFactory.create_icon("gear", 18, INK)
+	gear_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gear_btn.tooltip_text = "Settings (Esc)"
+	gear_btn.custom_minimum_size = Vector2(32, 32)
+	gear_btn.pressed.connect(func() -> void:
+		ui_clicked.emit()
+		settings_opened.emit()
+	)
+	row.add_child(gear_btn)
 	var help := Button.new()
 	help.text = "?"
 	help.tooltip_text = "How to play"
 	help.custom_minimum_size = Vector2(32, 32)
 	help.add_theme_font_size_override("font_size", 15)
-	help.pressed.connect(_show_help)
+	help.pressed.connect(func() -> void:
+		ui_clicked.emit()
+		_show_help()
+	)
 	row.add_child(help)
 
 
@@ -317,7 +350,10 @@ func _add_icon_button(row: HBoxContainer, icon_kind: String, hint: String, color
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.tooltip_text = hint
 	button.custom_minimum_size = min_size
-	button.pressed.connect(callback)
+	button.pressed.connect(func() -> void:
+		ui_clicked.emit()
+		callback.call()
+	)
 	row.add_child(button)
 	return button
 
@@ -341,7 +377,10 @@ func _add_play_button(row: HBoxContainer) -> void:
 	focus_ring.border_color = Color(0.91, 0.66, 0.35, 0.75)
 	focus_ring.set_corner_radius_all(22)
 	button.add_theme_stylebox_override("focus", focus_ring)
-	button.pressed.connect(func() -> void: run_pressed.emit())
+	button.pressed.connect(func() -> void:
+		ui_clicked.emit()
+		run_pressed.emit()
+	)
 	row.add_child(button)
 
 
@@ -353,8 +392,22 @@ func _build_shell_controls() -> void:
 	_toggle_button.custom_minimum_size = Vector2(26, 52)
 	_toggle_button.add_theme_font_size_override("font_size", 13)
 	_apply_toggle_styles()
-	_toggle_button.pressed.connect(_toggle_panel)
+	_toggle_button.pressed.connect(func() -> void:
+		ui_clicked.emit()
+		_toggle_panel()
+	)
 	_build_help_modal()
+	_build_settings_modal()
+
+
+func _build_settings_modal() -> void:
+	_settings_modal = SettingsModal.new()
+	_settings_modal.theme = theme
+	_settings_modal.closed.connect(_emit_capture_state)
+	_settings_modal.new_round_requested.connect(func(diff: GameSettings.Difficulty) -> void: new_round_requested.emit(diff))
+	_settings_modal.code_font_size_changed.connect(set_code_font_size)
+	_settings_modal.return_to_lobby_requested.connect(func() -> void: lobby_pressed.emit())
+	_settings_modal.ui_clicked.connect(func() -> void: ui_clicked.emit())
 
 
 func _build_help_modal() -> void:
@@ -397,7 +450,7 @@ func _build_help_modal() -> void:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_font_size_override("font_size", 14)
 	body.add_theme_color_override("font_color", INK)
-	body.text = "Reach the toilet before time or stamina runs out.\n\nCommands:\n• moveUp(); moveDown(); moveLeft(); moveRight(3);\n• repeat(3) { ... }\n• if (blocked(\"up\")) { ... } else { ... }\n\nControls & Camera:\n• Step Back (|◀) undoes 1 step; Play (▶) runs; Step (▶|) advances 1 step.\n• Stop (■) pauses execution; Reset (↻) restarts from the beginning.\n• Hover to inspect; left-click or drag to count tiles; right-click to clear.\n• Right-drag (or Q / E) to rotate 360°; scroll wheel to zoom; Shift + right-drag to pan.\n• Click the compass (or Home) to reset camera view; press Esc (or Lobby) for menu."
+	body.text = "Reach the toilet before time or stamina runs out.\n\nCommands:\n• moveUp(); moveDown(); moveLeft(); moveRight(3);\n• repeat(3) { ... }\n• if (blocked(\"up\")) { ... } else { ... }\n\nControls & Camera:\n• Step Back (|◀) undoes 1 step; Play (▶) runs; Step (▶|) advances 1 step.\n• Stop (■) pauses execution; Reset (↻) restarts from the beginning.\n• Hover to inspect; left-click or drag to count tiles; right-click to clear.\n• Right-drag (or Q / E) to rotate 360°; scroll wheel to zoom; Shift + right-drag to pan.\n• Click the compass (or Home) to reset camera view; press Settings (⚙ or Esc) for audio, difficulty, and menu."
 	box.add_child(body)
 
 	var footer := HBoxContainer.new()
@@ -407,12 +460,16 @@ func _build_help_modal() -> void:
 	close_btn.text = "Got it"
 	close_btn.custom_minimum_size = Vector2(90, 34)
 	close_btn.add_theme_font_size_override("font_size", 14)
-	close_btn.pressed.connect(_hide_help)
+	close_btn.pressed.connect(func() -> void:
+		ui_clicked.emit()
+		_hide_help()
+	)
 	footer.add_child(close_btn)
 
 
 func _on_help_backdrop_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
+		ui_clicked.emit()
 		_hide_help()
 		get_viewport().set_input_as_handled()
 
@@ -438,6 +495,7 @@ func _make_syntax_highlighter() -> CodeHighlighter:
 
 
 func _toggle_speed() -> void:
+	ui_clicked.emit()
 	_speed_fast = not _speed_fast
 	if _speed_button != null:
 		_speed_button.button_pressed = _speed_fast

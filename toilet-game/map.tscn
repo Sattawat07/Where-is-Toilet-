@@ -147,7 +147,7 @@ overlay_ui = NodePath("../HUD/MapOverlayUI")
 panel = NodePath("../HUD/GamePanel")
 compass_widget = NodePath("../HUD/CompassWidget")
 
-[node name="GameDirector" type="Node" parent="." node_paths=PackedStringArray("level_map", "player", "panel", "overlay_ui", "tile_inspector", "camera_framer", "command_runner", "goal_toilet", "hud")]
+[node name="GameDirector" type="Node" parent="." node_paths=PackedStringArray("level_map", "player", "panel", "overlay_ui", "tile_inspector", "camera_framer", "command_runner", "compass_widget", "goal_toilet", "hud")]
 script = ExtResource("33_director")
 level_map = NodePath("../LevelMap")
 player = NodePath("../Player")
@@ -156,6 +156,7 @@ overlay_ui = NodePath("../HUD/MapOverlayUI")
 tile_inspector = NodePath("../TileInspector")
 camera_framer = NodePath("../CameraFramer")
 command_runner = NodePath("../CommandRunner")
+compass_widget = NodePath("../HUD/CompassWidget")
 goal_toilet = NodePath("../GROUND/B1,12/toilet2")
 hud = NodePath("../HUD")
 

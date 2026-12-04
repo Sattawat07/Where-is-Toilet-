@@ -8,8 +8,10 @@ const WATER_SOUND := "res://audio/sfx/Swim 2.mp3"
 const BUMP_SOUND := "res://audio/sfx/bumping-into-obstacles.mp3"
 const LOSS_SOUND := "res://audio/sfx/Game over 3.mp3"
 const WIN_SOUND := "res://audio/sfx/win.mp3"
-const MUSIC_VOLUME_DB := -16.0
+const CLICK_SOUND := "res://audio/sfx/click.mp3"
+const MUSIC_VOLUME_DB := -14.0
 const EFFECT_VOLUME_DB := -8.0
+const CLICK_VOLUME_DB := -5.0
 const END_VOLUME_DB := -5.0
 const FADE_SECONDS := 0.65
 const URGENT_THRESHOLD := 0.3
@@ -21,23 +23,26 @@ var _water: AudioStreamPlayer
 var _bump: AudioStreamPlayer
 var _win: AudioStreamPlayer
 var _loss: AudioStreamPlayer
+var _click: AudioStreamPlayer
 var _current_music: AudioStreamPlayer
 var _music_tween: Tween
 
 
 func _ready() -> void:
-	_normal = _make_player("NormalMusic", NORMAL_MUSIC, MUSIC_VOLUME_DB, true)
-	_urgent = _make_player("UrgentMusic", URGENT_MUSIC, MUSIC_VOLUME_DB, true)
-	_walk = _make_player("WalkSound", WALK_SOUND, EFFECT_VOLUME_DB)
-	_water = _make_player("WaterSound", WATER_SOUND, EFFECT_VOLUME_DB)
-	_bump = _make_player("BumpSound", BUMP_SOUND, EFFECT_VOLUME_DB)
-	_win = _make_player("WinSound", WIN_SOUND, END_VOLUME_DB)
-	_loss = _make_player("LossSound", LOSS_SOUND, END_VOLUME_DB)
+	GameSettings.ensure_audio_buses()
+	_normal = _make_player("NormalMusic", NORMAL_MUSIC, MUSIC_VOLUME_DB, GameSettings.BUS_MUSIC, true)
+	_urgent = _make_player("UrgentMusic", URGENT_MUSIC, MUSIC_VOLUME_DB, GameSettings.BUS_MUSIC, true)
+	_walk = _make_player("WalkSound", WALK_SOUND, EFFECT_VOLUME_DB, GameSettings.BUS_SFX)
+	_water = _make_player("WaterSound", WATER_SOUND, EFFECT_VOLUME_DB, GameSettings.BUS_SFX)
+	_bump = _make_player("BumpSound", BUMP_SOUND, EFFECT_VOLUME_DB, GameSettings.BUS_SFX)
+	_win = _make_player("WinSound", WIN_SOUND, END_VOLUME_DB, GameSettings.BUS_SFX)
+	_loss = _make_player("LossSound", LOSS_SOUND, END_VOLUME_DB, GameSettings.BUS_SFX)
+	_click = _make_player("ClickSound", CLICK_SOUND, CLICK_VOLUME_DB, GameSettings.BUS_SFX)
 
 
 func _exit_tree() -> void:
 	_stop_music_tween()
-	for player in [_normal, _urgent, _walk, _water, _bump, _win, _loss]:
+	for player in [_normal, _urgent, _walk, _water, _bump, _win, _loss, _click]:
 		if player != null:
 			player.stop()
 			player.stream = null
@@ -64,6 +69,11 @@ func update_resources(time_left: int, time_max: int, stamina_left: int, stamina_
 	_switch_music(_urgent if minf(time_ratio, stamina_ratio) < URGENT_THRESHOLD else _normal)
 
 
+func play_click() -> void:
+	if _click != null and _click.stream != null:
+		_click.play()
+
+
 func play_walk() -> void:
 	_play_if_idle(_walk)
 
@@ -88,10 +98,11 @@ func play_loss() -> void:
 		_loss.play()
 
 
-func _make_player(node_name: String, path: String, volume: float, looped := false) -> AudioStreamPlayer:
+func _make_player(node_name: String, path: String, volume: float, bus_name: StringName, looped := false) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
 	player.name = node_name
 	player.volume_db = volume
+	player.bus = bus_name
 	add_child(player)
 	if not ResourceLoader.exists(path):
 		push_warning("Audio file missing: " + path)

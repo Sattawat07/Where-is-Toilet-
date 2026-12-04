@@ -23,6 +23,8 @@ static func create_icon(kind: String, icon_size: int, color: Color) -> ImageText
 		"reset":
 			_fill_ring_arc(img, Vector2(s * 0.50, s * 0.52), s * 0.21, s * 0.32, deg_to_rad(-55.0), deg_to_rad(235.0), color)
 			_fill_triangle(img, Vector2(s * 0.50, s * 0.10), Vector2(s * 0.50, s * 0.40), Vector2(s * 0.78, s * 0.25), color)
+		"gear":
+			_fill_gear(img, Vector2(s * 0.50, s * 0.50), s * 0.15, s * 0.31, s * 0.42, 8, color)
 	img.resize(icon_size, icon_size, Image.INTERPOLATE_BILINEAR)
 	return ImageTexture.create_from_image(img)
 
@@ -62,4 +64,29 @@ static func _fill_ring_arc(
 				continue
 			var ang := wrapf(rel.angle() - start_rad, 0.0, TAU)
 			if ang <= span:
+				img.set_pixel(px, py, color)
+
+
+static func _fill_gear(
+	img: Image,
+	center: Vector2,
+	hole_r: float,
+	body_r: float,
+	tooth_r: float,
+	teeth: int,
+	color: Color
+) -> void:
+	var step_ang := TAU / float(teeth)
+	var half_tooth := step_ang * 0.24
+	for py in range(img.get_height()):
+		for px in range(img.get_width()):
+			var rel := Vector2(px + 0.5, py + 0.5) - center
+			var dist := rel.length()
+			if dist < hole_r or dist > tooth_r:
+				continue
+			if dist <= body_r:
+				img.set_pixel(px, py, color)
+				continue
+			var wrapped := fposmod(rel.angle() + half_tooth, step_ang) - half_tooth
+			if absf(wrapped) <= half_tooth:
 				img.set_pixel(px, py, color)

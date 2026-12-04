@@ -4,8 +4,6 @@ extends Node
 const STEP_SECONDS := 0.22
 const REWIND_SECONDS := 0.13
 const LOBBY_PATH := "res://lobby.tscn"
-const MEDIUM_TIME_RANGE := Vector2i(41, 49)
-const MEDIUM_STAMINA_RANGE := Vector2i(38, 46)
 const GOAL_STOP_OFFSET := 1.45
 const UNDO_COLOR := Color("3a8d7a")
 
@@ -16,9 +14,11 @@ const UNDO_COLOR := Color("3a8d7a")
 @export var tile_inspector: TileInspector
 @export var camera_framer: CameraFramer
 @export var command_runner: CommandRunner
+@export var compass_widget: CompassWidget
 @export var goal_toilet: Node3D
 @export var hud: CanvasLayer
 
+var _settings: GameSettings
 var _state := GameState.new()
 var _history: Array[TurnSnapshot] = []
 var _moving := false
@@ -31,6 +31,9 @@ var _audio: GameAudio
 
 
 func _ready() -> void:
+	_settings = GameSettings.load_or_default()
+	if panel != null:
+		panel.set_code_font_size(_settings.code_font_size)
 	if command_runner != null:
 		command_runner.configure(level_map, _state, panel)
 	_wire_signals()
@@ -45,7 +48,7 @@ func _ready() -> void:
 	_audio = GameAudio.new()
 	_audio.name = "GameAudio"
 	add_child(_audio)
-	_state.start_new_round(level_map.start_cell, MEDIUM_TIME_RANGE, MEDIUM_STAMINA_RANGE)
+	_state.start_new_round(level_map.start_cell, _settings.get_time_range(), _settings.get_stamina_range())
 	restart()
 
 
@@ -58,8 +61,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_win_cutscene.cancel()
 		get_viewport().set_input_as_handled()
 		return
+	if _audio != null:
+		_audio.play_click()
+	_open_settings_menu()
 	get_viewport().set_input_as_handled()
-	return_to_lobby()
 
 
 func return_to_lobby() -> void:
@@ -216,17 +221,45 @@ func _wire_signals() -> void:
 		panel.step_back_pressed.connect(func() -> void: step_back())
 		panel.reset_pressed.connect(_on_manual_reset)
 		panel.lobby_pressed.connect(return_to_lobby)
+		panel.settings_opened.connect(_open_settings_menu)
+		panel.new_round_requested.connect(_on_new_round_requested)
+		panel.ui_clicked.connect(_on_ui_clicked)
 		panel.run_pressed.connect(_on_run_pressed)
 		panel.step_pressed.connect(_on_step_pressed)
 		panel.stop_pressed.connect(_on_stop_pressed)
 		panel.speed_changed.connect(_on_speed_changed)
 		panel.panel_frame_changed.connect(_on_panel_frame_changed)
 		panel.ui_capture_changed.connect(_on_ui_capture_changed)
+	if compass_widget != null:
+		compass_widget.reset_requested.connect(_on_ui_clicked)
 	if camera_framer != null and tile_inspector != null:
 		camera_framer.camera_framed.connect(tile_inspector.refresh_selection_badge)
 	if command_runner != null:
 		command_runner.step_requested.connect(func(dir: Vector2i) -> void: try_step(dir))
 		command_runner.reset_requested.connect(restart)
+
+
+func _on_ui_clicked() -> void:
+	if _audio != null:
+		_audio.play_click()
+
+
+func _open_settings_menu() -> void:
+	if command_runner != null and command_runner.is_running():
+		command_runner.stop_execution(true)
+	if panel != null and not panel.is_modal_open():
+		panel.open_settings(_settings)
+
+
+func _on_new_round_requested(_diff: GameSettings.Difficulty) -> void:
+	if command_runner != null:
+		command_runner.stop_execution(false)
+	_state.start_new_round(level_map.start_cell, _settings.get_time_range(), _settings.get_stamina_range())
+	restart()
+	if panel != null:
+		panel.set_status(
+			"New %s round · Time %d, Stamina %d" % [_settings.get_difficulty_name(), _state.starting_time, _state.starting_stamina]
+		)
 
 
 func _on_run_pressed() -> void:
