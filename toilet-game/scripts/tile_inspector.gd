@@ -1,14 +1,14 @@
 extends Node3D
 
 const LevelGrid = preload("res://scripts/level_grid.gd")
+const OUTLINE_SHADER = preload("res://ui/tile_outline.gdshader")
 const LEVEL_PATH := "res://data/level01.txt"
 const TILE_SIZE := 4.0
 const NO_CELL := Vector2i(-1, -1)
 
 @onready var _camera: Camera3D = $"../MapCamera"
 @onready var _grid_origin: Marker3D = $"../GridOrigin"
-@onready var _tile_info: Label = $"../HUD/TileInfo"
-@onready var _selection_info: Label = $"../HUD/SelectionInfo"
+@onready var _panel = $"../HUD/GamePanel"
 
 var _level = LevelGrid.new()
 var _hover_cell := NO_CELL
@@ -23,53 +23,61 @@ func _ready() -> void:
 	if not _level.load_from_file(LEVEL_PATH):
 		set_process(false)
 		set_process_unhandled_input(false)
-		_tile_info.text = "Map data unavailable"
+		_panel.show_tile("Map data unavailable", "", "")
 		return
-	_hover_overlay = _make_overlay(Color(0.2, 0.7, 1.0, 0.42))
+	_hover_overlay = _make_outline()
 	_hover_overlay.visible = false
 	add_child(_hover_overlay)
 	_selection_overlays = Node3D.new()
 	_selection_overlays.name = "SelectedTiles"
 	add_child(_selection_overlays)
-	_tile_info.text = "Hover over a tile to inspect it"
-	_selection_info.text = "Selected: 0 tiles"
+	_panel.clear_tile()
 
 
 func _process(_delta: float) -> void:
-	var cell := _cell_at_screen(get_viewport().get_mouse_position())
+	var mouse_position := get_viewport().get_mouse_position()
+	var cell := _cell_at_screen(mouse_position)
 	if cell != _hover_cell:
 		_set_hover(cell)
+	if cell != NO_CELL:
+		_panel.show_tile_hover(_cell_name(cell), _tile_description(cell), mouse_position)
 	if _dragging and cell != NO_CELL and cell != _selection_end:
 		_selection_end = cell
 		_update_selection()
 
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and _dragging:
+		_dragging = false
+		var release_cell := _cell_at_screen(event.position)
+		if release_cell != NO_CELL and release_cell != _selection_end:
+			_selection_end = release_cell
+			_update_selection()
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventMouseButton:
+		return
+	if _panel.is_pointer_over_panel(event.position):
 		return
 	if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		_clear_selection()
 		get_viewport().set_input_as_handled()
-	elif event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			var cell := _cell_at_screen(event.position)
-			if cell == NO_CELL:
-				return
-			_dragging = true
-			_selection_start = cell
-			_selection_end = cell
-			_update_selection()
-			get_viewport().set_input_as_handled()
-		elif _dragging:
-			_dragging = false
-			var cell := _cell_at_screen(event.position)
-			if cell != NO_CELL and cell != _selection_end:
-				_selection_end = cell
-				_update_selection()
-			get_viewport().set_input_as_handled()
+	elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		var cell := _cell_at_screen(event.position)
+		if cell == NO_CELL:
+			return
+		_dragging = true
+		_selection_start = cell
+		_selection_end = cell
+		_update_selection()
+		get_viewport().set_input_as_handled()
 
 
 func _cell_at_screen(screen_point: Vector2) -> Vector2i:
+	if _panel.is_pointer_over_panel(screen_point):
+		return NO_CELL
 	var ray_origin := _camera.project_ray_origin(screen_point)
 	var ray_normal := _camera.project_ray_normal(screen_point)
 	var ground := Plane(Vector3.UP, _grid_origin.global_position.y)
@@ -89,10 +97,9 @@ func _set_hover(cell: Vector2i) -> void:
 	_hover_cell = cell
 	_hover_overlay.visible = cell != NO_CELL
 	if cell == NO_CELL:
-		_tile_info.text = "Hover over a tile to inspect it"
+		_panel.hide_tile_hover()
 		return
 	_hover_overlay.global_position = _overlay_position(cell, 0.16)
-	_tile_info.text = "%s  •  %s" % [_cell_name(cell), _tile_description(_level.code_at(cell))]
 
 
 func _update_selection() -> void:
@@ -123,7 +130,10 @@ func _update_selection() -> void:
 					walkable += 1
 	var columns := last_column - first_column + 1
 	var rows := last_row - first_row + 1
-	_selection_info.text = "Selected: %d tiles (%d x %d)\nWalkable %d  Blocked %d\nWater %d  Traps %d" % [columns * rows, columns, rows, walkable, blocked, water, traps]
+	var summary := "%d tiles (%d x %d)\nWalkable %d  Blocked %d\nWater %d  Traps %d" % [columns * rows, columns, rows, walkable, blocked, water, traps]
+	_panel.show_tile(_cell_name(_selection_end), _tile_description(_selection_end), summary)
+	var badge_text := "%d tiles · ✓%d 🚫%d 💧%d" % [columns * rows, walkable, blocked, water]
+	_panel.show_selection_badge(badge_text, _camera.unproject_position(_overlay_position(_selection_end, 0.3)))
 
 
 func _clear_selection() -> void:
@@ -132,7 +142,31 @@ func _clear_selection() -> void:
 	_selection_end = NO_CELL
 	for overlay in _selection_overlays.get_children():
 		overlay.queue_free()
-	_selection_info.text = "Selected: 0 tiles"
+	_panel.hide_selection_badge()
+	_panel.clear_tile()
+
+
+func flash_cell(cell: Vector2i) -> void:
+	if not _level.contains(cell):
+		return
+	var flash := _make_overlay(Color(0.95, 0.2, 0.17, 0.7))
+	add_child(flash)
+	flash.global_position = _overlay_position(cell, 0.2)
+	var tween := create_tween()
+	tween.tween_property(flash, "transparency", 1.0, 0.45)
+	tween.tween_callback(flash.queue_free)
+
+
+func _make_outline() -> MeshInstance3D:
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(TILE_SIZE - 0.08, TILE_SIZE - 0.08)
+	var material := ShaderMaterial.new()
+	material.shader = OUTLINE_SHADER
+	var overlay := MeshInstance3D.new()
+	overlay.mesh = mesh
+	overlay.material_override = material
+	overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return overlay
 
 
 func _make_overlay(color: Color) -> MeshInstance3D:
@@ -162,10 +196,10 @@ func _cell_name(cell: Vector2i) -> String:
 	return suffix
 
 
-func _tile_description(code: String) -> String:
-	match code:
+func _tile_description(cell: Vector2i) -> String:
+	match _level.code_at(cell):
 		"#":
-			return "Blocked: -1 stamina if hit"
+			return "%s — blocked" % _obstacle_name(cell)
 		"~":
 			return "Water: +2 time to enter"
 		"S":
@@ -175,3 +209,22 @@ func _tile_description(code: String) -> String:
 		"W", "N":
 			return "Trap"
 	return "Walkable"
+
+
+func _obstacle_name(cell: Vector2i) -> String:
+	var tile := get_node_or_null("../GROUND/" + _cell_name(cell))
+	if tile == null:
+		return "Obstacle"
+	for object in tile.get_children():
+		var object_name := String(object.name)
+		if object_name.begins_with("Tree"):
+			return "Tree"
+		if object_name.begins_with("Rock"):
+			return "Rock"
+		if object_name.begins_with("Prop_Cone"):
+			return "Cone"
+		if object_name.begins_with("Prop_Barrier"):
+			return "Barrier"
+		if object_name.begins_with("Prop_Bench"):
+			return "Bench"
+	return "Obstacle"
