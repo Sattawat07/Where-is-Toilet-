@@ -41,6 +41,7 @@
 [ext_resource type="Theme" path="res://ui/cozy_theme.tres" id="40_cozy_theme"]
 [ext_resource type="Script" path="res://scripts/ui/compass_widget.gd" id="41_compass"]
 [ext_resource type="Script" path="res://scripts/commands/command_runner.gd" id="42_cmd_runner"]
+[ext_resource type="Script" path="res://scripts/ui/path_trail_visualizer.gd" id="43_path_trail"]
 
 [sub_resource type="Environment" id="Environment_daylight"]
 background_mode = 1
@@ -590,6 +591,10 @@ camera_framer = NodePath("../../CameraFramer")
 [node name="CommandRunner" type="Node" parent="."]
 script = ExtResource("42_cmd_runner")
 
+[node name="PathTrail" type="Node3D" parent="." node_paths=PackedStringArray("level_map")]
+script = ExtResource("43_path_trail")
+level_map = NodePath("../LevelMap")
+
 [node name="TileInspector" type="Node3D" parent="." unique_id=1516258169 node_paths=PackedStringArray("level_map", "camera", "camera_framer", "overlay_ui", "panel", "compass_widget")]
 script = ExtResource("34_inspector")
 level_map = NodePath("../LevelMap")
@@ -599,13 +604,14 @@ overlay_ui = NodePath("../HUD/MapOverlayUI")
 panel = NodePath("../HUD/GamePanel")
 compass_widget = NodePath("../HUD/CompassWidget")
 
-[node name="GameDirector" type="Node" parent="." node_paths=PackedStringArray("level_map", "player", "panel", "overlay_ui", "tile_inspector", "camera_framer", "command_runner", "compass_widget", "goal_toilet", "hud")]
+[node name="GameDirector" type="Node" parent="." node_paths=PackedStringArray("level_map", "player", "panel", "overlay_ui", "tile_inspector", "path_trail", "camera_framer", "command_runner", "compass_widget", "goal_toilet", "hud")]
 script = ExtResource("33_director")
 level_map = NodePath("../LevelMap")
 player = NodePath("../Player")
 panel = NodePath("../HUD/GamePanel")
 overlay_ui = NodePath("../HUD/MapOverlayUI")
 tile_inspector = NodePath("../TileInspector")
+path_trail = NodePath("../PathTrail")
 camera_framer = NodePath("../CameraFramer")
 command_runner = NodePath("../CommandRunner")
 compass_widget = NodePath("../HUD/CompassWidget")

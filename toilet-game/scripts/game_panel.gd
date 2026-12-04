@@ -20,6 +20,9 @@ const GREEN := Color("4caf50")
 const PLAY_GREEN := Color("3da35d")
 const PLAY_GREEN_HOVER := Color("46b569")
 const PLAY_GREEN_PRESSED := Color("318a4e")
+const STOP_RED := Color("d9534f")
+const STOP_RED_HOVER := Color("e46460")
+const STOP_RED_PRESSED := Color("b93f3b")
 const ORANGE := Color("f08a24")
 const YELLOW := Color("e8b931")
 const RED := Color("d9534f")
@@ -35,14 +38,20 @@ var _time_bar: ProgressBar
 var _stamina_bar: ProgressBar
 var _code_edit: CodeEdit
 var _status_label: Label
+var _play_button: Button
 var _speed_button: Button
 var _toggle_button: Button
 var _help_backdrop: ColorRect
 var _settings_modal: SettingsModal
 var _exec_arrow_icon: ImageTexture
+var _play_icon: ImageTexture
+var _stop_icon: ImageTexture
+var _play_styles: Dictionary = {}
+var _stop_styles: Dictionary = {}
 var _bar_styles: Dictionary = {}
 var _highlighted_line := -1
 var _collapsed := false
+var _is_running := false
 var _layout_tween: Tween
 var _speed_fast := false
 var _time_ratio := 1.0
@@ -51,7 +60,10 @@ var _stamina_ratio := 1.0
 
 func _ready() -> void:
 	_exec_arrow_icon = IconFactory.create_icon("exec_arrow", 14, ORANGE)
+	_play_icon = IconFactory.create_icon("play", 20, Color.WHITE)
+	_stop_icon = IconFactory.create_icon("stop", 18, Color.WHITE)
 	_prepare_bar_styles()
+	_prepare_action_styles()
 	_build_panel()
 	_build_shell_controls()
 	get_viewport().size_changed.connect(_on_viewport_resized)
@@ -146,6 +158,18 @@ func set_editor_locked(locked: bool) -> void:
 		_code_edit.editable = not locked
 
 
+func set_running_state(running: bool) -> void:
+	_is_running = running
+	if _play_button == null:
+		return
+	var styles := _stop_styles if running else _play_styles
+	_play_button.icon = _stop_icon if running else _play_icon
+	_play_button.tooltip_text = "Stop" if running else "Run"
+	_play_button.add_theme_stylebox_override("normal", styles["normal"] as StyleBoxFlat)
+	_play_button.add_theme_stylebox_override("hover", styles["hover"] as StyleBoxFlat)
+	_play_button.add_theme_stylebox_override("pressed", styles["pressed"] as StyleBoxFlat)
+
+
 func set_code_font_size(px_size: int) -> void:
 	if _code_edit != null:
 		_code_edit.add_theme_font_size_override("font_size", clampi(px_size, 13, 22))
@@ -197,6 +221,19 @@ func _prepare_bar_styles() -> void:
 		var fill := (base.duplicate() as StyleBoxFlat) if base is StyleBoxFlat else StyleBoxFlat.new()
 		fill.bg_color = colors[key]
 		_bar_styles[key] = fill
+
+
+func _prepare_action_styles() -> void:
+	_play_styles = {
+		"normal": _make_circle_style(PLAY_GREEN, Color("2f8249")),
+		"hover": _make_circle_style(PLAY_GREEN_HOVER, Color("2f8249")),
+		"pressed": _make_circle_style(PLAY_GREEN_PRESSED, Color("246839")),
+	}
+	_stop_styles = {
+		"normal": _make_circle_style(STOP_RED, Color("a63734")),
+		"hover": _make_circle_style(STOP_RED_HOVER, Color("a63734")),
+		"pressed": _make_circle_style(STOP_RED_PRESSED, Color("8d2d2a")),
+	}
 
 
 func _pick_bar_style(ratio: float, normal_key: String) -> StyleBoxFlat:
@@ -326,19 +363,18 @@ func _build_status(content: VBoxContainer) -> void:
 func _build_controls(content: VBoxContainer) -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 6)
+	row.add_theme_constant_override("separation", 8)
 	content.add_child(row)
-	_add_icon_button(row, "step_back", "Step Back (undo 1 step)", INK, Vector2(35, 35), func() -> void: step_back_pressed.emit())
+	_add_icon_button(row, "step_back", "Step Back (undo 1 step)", INK, Vector2(36, 36), func() -> void: step_back_pressed.emit())
 	_add_play_button(row)
-	_add_icon_button(row, "step", "Step Forward (1 step)", INK, Vector2(35, 35), func() -> void: step_pressed.emit())
-	_add_icon_button(row, "stop", "Stop", INK, Vector2(35, 35), func() -> void: stop_pressed.emit())
-	_add_icon_button(row, "reset", "Reset to start", INK, Vector2(35, 35), func() -> void: reset_pressed.emit())
+	_add_icon_button(row, "step", "Step Forward (1 step)", INK, Vector2(36, 36), func() -> void: step_pressed.emit())
+	_add_icon_button(row, "reset", "Reset to start", INK, Vector2(36, 36), func() -> void: reset_pressed.emit())
 	_speed_button = Button.new()
 	_speed_button.name = "SpeedButton"
 	_speed_button.text = "1x"
 	_speed_button.tooltip_text = "Toggle walk speed (Normal 1x / Fast 2x)"
 	_speed_button.toggle_mode = true
-	_speed_button.custom_minimum_size = Vector2(54, 35)
+	_speed_button.custom_minimum_size = Vector2(58, 36)
 	_speed_button.add_theme_font_size_override("font_size", 14)
 	_speed_button.pressed.connect(_toggle_speed)
 	row.add_child(_speed_button)
@@ -359,15 +395,10 @@ func _add_icon_button(row: HBoxContainer, icon_kind: String, hint: String, color
 
 
 func _add_play_button(row: HBoxContainer) -> void:
-	var button := Button.new()
-	button.name = "PlayButton"
-	button.icon = IconFactory.create_icon("play", 20, Color.WHITE)
-	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	button.tooltip_text = "Run"
-	button.custom_minimum_size = Vector2(44, 44)
-	button.add_theme_stylebox_override("normal", _make_circle_style(PLAY_GREEN, Color("2f8249")))
-	button.add_theme_stylebox_override("hover", _make_circle_style(PLAY_GREEN_HOVER, Color("2f8249")))
-	button.add_theme_stylebox_override("pressed", _make_circle_style(PLAY_GREEN_PRESSED, Color("246839")))
+	_play_button = Button.new()
+	_play_button.name = "PlayButton"
+	_play_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_play_button.custom_minimum_size = Vector2(44, 44)
 	var focus_ring := StyleBoxFlat.new()
 	focus_ring.draw_center = false
 	focus_ring.border_width_left = 2
@@ -376,12 +407,16 @@ func _add_play_button(row: HBoxContainer) -> void:
 	focus_ring.border_width_bottom = 2
 	focus_ring.border_color = Color(0.91, 0.66, 0.35, 0.75)
 	focus_ring.set_corner_radius_all(22)
-	button.add_theme_stylebox_override("focus", focus_ring)
-	button.pressed.connect(func() -> void:
+	_play_button.add_theme_stylebox_override("focus", focus_ring)
+	_play_button.pressed.connect(func() -> void:
 		ui_clicked.emit()
-		run_pressed.emit()
+		if _is_running:
+			stop_pressed.emit()
+		else:
+			run_pressed.emit()
 	)
-	row.add_child(button)
+	row.add_child(_play_button)
+	set_running_state(false)
 
 
 func _build_shell_controls() -> void:
@@ -450,7 +485,7 @@ func _build_help_modal() -> void:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_font_size_override("font_size", 14)
 	body.add_theme_color_override("font_color", INK)
-	body.text = "Reach the toilet before time or stamina runs out.\n\nCommands:\n• moveUp(); moveDown(); moveLeft(); moveRight(3);\n• repeat(3) { ... }\n• if (blocked(\"up\")) { ... } else { ... }\n\nControls & Camera:\n• Step Back (|◀) undoes 1 step; Play (▶) runs; Step (▶|) advances 1 step.\n• Stop (■) pauses execution; Reset (↻) restarts from the beginning.\n• Hover to inspect; left-click or drag to count tiles; right-click to clear.\n• Right-drag (or Q / E) to rotate 360°; scroll wheel to zoom; Shift + right-drag to pan.\n• Click the compass (or Home) to reset camera view; press Settings (⚙ or Esc) for audio, difficulty, and menu."
+	body.text = "Reach the toilet before time or stamina runs out.\n\nCommands:\n• moveUp(); moveDown(); moveLeft(); moveRight(3);\n• repeat(3) { ... }\n• if (blocked(\"up\")) { ... } else { ... }\n\nControls & Camera:\n• Step Back (|◀) undoes 1 step; Run/Stop (▶/■) runs or pauses; Step (▶|) advances 1 step; Reset (↻) restarts.\n• Hover to inspect; left-click or drag to count tiles; right-click to clear.\n• Right-drag (or Q / E) to rotate 360°; scroll wheel to zoom; Shift + right-drag to pan.\n• Click the compass (or Home) to reset camera view; press Settings (⚙ or Esc) for audio, difficulty, and menu."
 	box.add_child(body)
 
 	var footer := HBoxContainer.new()

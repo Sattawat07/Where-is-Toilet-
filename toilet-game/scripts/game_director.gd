@@ -12,6 +12,7 @@ const UNDO_COLOR := Color("3a8d7a")
 @export var panel: GamePanel
 @export var overlay_ui: MapOverlayUI
 @export var tile_inspector: TileInspector
+@export var path_trail: PathTrailVisualizer
 @export var camera_framer: CameraFramer
 @export var command_runner: CommandRunner
 @export var compass_widget: CompassWidget
@@ -103,7 +104,10 @@ func try_step(direction: Vector2i) -> bool:
 			command_runner.on_step_completed(false, _state.is_over, _state.cell)
 		return false
 
+	var from_cell := _state.cell
 	var move_result := effect.apply_on_enter(_state, next_cell, cell_label)
+	if path_trail != null:
+		path_trail.record_step(from_cell, next_cell)
 	if effect.get_category() == TileEffect.Category.WATER or effect is WetFloorTrapEffect:
 		_audio.play_water()
 	else:
@@ -143,12 +147,15 @@ func step_back() -> bool:
 		return false
 
 	var snap: TurnSnapshot = _history.pop_back()
+	var cell_before_undo := _state.cell
 	var refund_time := snap.time_left - _state.time_left
 	var refund_stamina := snap.stamina_left - _state.stamina_left
 	_state.restore_state(snap.cell, snap.time_left, snap.stamina_left, snap.outcome)
 	if returning_from_result:
 		_audio.start_round()
 	level_map.restore_effect_states(snap.effect_states)
+	if path_trail != null and snap.cell != cell_before_undo:
+		path_trail.undo_step(cell_before_undo, not _history_has_move(), level_map.start_cell)
 
 	player.rotation.y = snap.player_rotation_y
 	player.play_idle()
@@ -188,7 +195,10 @@ func restart() -> void:
 	_audio.start_round()
 	player.global_position = level_map.cell_to_world(level_map.start_cell)
 	player.play_idle()
+	if path_trail != null:
+		path_trail.clear_trail()
 	if panel != null:
+		panel.set_running_state(false)
 		panel.clear_highlight()
 		panel.clear_status()
 	if tile_inspector != null:
@@ -237,6 +247,7 @@ func _wire_signals() -> void:
 	if command_runner != null:
 		command_runner.step_requested.connect(func(dir: Vector2i) -> void: try_step(dir))
 		command_runner.reset_requested.connect(restart)
+		command_runner.execution_state_changed.connect(_on_runner_state_changed)
 
 
 func _on_ui_clicked() -> void:
@@ -275,6 +286,19 @@ func _on_step_pressed() -> void:
 func _on_stop_pressed() -> void:
 	if command_runner != null:
 		command_runner.stop_execution(true)
+
+
+func _on_runner_state_changed(running: bool) -> void:
+	if panel != null:
+		panel.set_running_state(running)
+
+
+func _history_has_move() -> bool:
+	var prev := level_map.start_cell
+	for item in _history:
+		if item.cell != prev:
+			return true
+	return not _history.is_empty() and _state.cell != level_map.start_cell
 
 
 func _present_step_result(result: StepResult, popup_world_pos: Vector3) -> void:
