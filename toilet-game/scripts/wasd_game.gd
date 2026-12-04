@@ -15,6 +15,8 @@ const TILE_SIZE := 4.0
 @onready var _goal_marker: Marker3D = $"../ToiletEntrance"
 @onready var _stats: Label = $"../HUD/Stats"
 @onready var _message: Label = $"../HUD/Message"
+@onready var _time_bar: ProgressBar = $"../HUD/TimeBar"
+@onready var _stamina_bar: ProgressBar = $"../HUD/StaminaBar"
 
 var _level = LevelGrid.new()
 var _cell := Vector2i.ZERO
@@ -154,6 +156,10 @@ func _finish(won: bool) -> void:
 
 func _update_stats() -> void:
 	_stats.text = "Time: %d    Stamina: %d" % [_time_left, _stamina_left]
+	_time_bar.max_value = _starting_time
+	_time_bar.value = max(0, _time_left)
+	_stamina_bar.max_value = _starting_stamina
+	_stamina_bar.value = max(0, _stamina_left)
 
 
 func _world_position(cell: Vector2i) -> Vector3:
