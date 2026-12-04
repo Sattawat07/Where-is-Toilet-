@@ -149,7 +149,7 @@ func _setup_interactive_buttons() -> void:
 
 
 func _on_button_hover(btn: Button, entered: bool) -> void:
-	var existing: Tween = _button_tweens.get(btn, null)
+	var existing := _button_tweens.get(btn, null) as Tween
 	if existing != null and existing.is_running():
 		existing.kill()
 
@@ -192,7 +192,7 @@ func _on_locked_level_input(event: InputEvent, btn: Button) -> void:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and btn.disabled:
 			_play_click(0.68)
-			var existing: Tween = _button_tweens.get(btn, null)
+			var existing := _button_tweens.get(btn, null) as Tween
 			if existing != null and existing.is_running():
 				existing.kill()
 			var base_y := btn.size.y * 0.5
@@ -202,7 +202,7 @@ func _on_locked_level_input(event: InputEvent, btn: Button) -> void:
 			shake.tween_property(btn, "pivot_offset", Vector2(8.0, base_y), 0.055)
 			shake.tween_property(btn, "pivot_offset", Vector2(-4.0, base_y), 0.045)
 			shake.tween_property(btn, "pivot_offset", Vector2(0.0, base_y), 0.045)
-			accept_event()
+			btn.accept_event()
 
 
 func _animate_menu_items(menu: VBoxContainer) -> void:

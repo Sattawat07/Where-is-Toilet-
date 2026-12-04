@@ -70,13 +70,15 @@ func is_blocked(cell: Vector2i) -> bool:
 
 
 func reset_effects() -> void:
-	for effect: TileEffect in _effects.values():
-		effect.reset()
+	for effect_val in _effects.values():
+		var effect := effect_val as TileEffect
+		if effect != null:
+			effect.reset()
 
 
 func capture_effect_states() -> Dictionary:
 	var snapshot: Dictionary = {}
-	for cell: Vector2i in _effects:
+	for cell in _effects.keys():
 		var effect := _effects[cell] as TileEffect
 		var data: Variant = effect.save_state()
 		if data != null:
@@ -85,7 +87,7 @@ func capture_effect_states() -> Dictionary:
 
 
 func restore_effect_states(snapshot: Dictionary) -> void:
-	for cell: Vector2i in _effects:
+	for cell in _effects.keys():
 		var effect := _effects[cell] as TileEffect
 		if snapshot.has(cell):
 			effect.load_state(snapshot[cell])
@@ -147,9 +149,10 @@ func _detect_obstacle_name(cell: Vector2i) -> String:
 		return "Obstacle"
 	for child in tile.get_children():
 		var child_name := String(child.name)
-		for prefix: String in OBSTACLE_PREFIXES:
+		for prefix_key in OBSTACLE_PREFIXES.keys():
+			var prefix := String(prefix_key)
 			if child_name.begins_with(prefix):
-				return OBSTACLE_PREFIXES[prefix]
+				return String(OBSTACLE_PREFIXES[prefix])
 	return "Obstacle"
 
 

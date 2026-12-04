@@ -8,7 +8,7 @@ signal stop_pressed
 signal reset_pressed
 signal lobby_pressed
 signal settings_opened
-signal new_round_requested(difficulty: GameSettings.Difficulty)
+signal new_round_requested
 signal ui_clicked
 signal speed_changed(multiplier: float)
 signal panel_frame_changed(right_strip: float, collapsed: bool, safe_right_edge: float, animated: bool)
@@ -193,7 +193,7 @@ func _prepare_bar_styles() -> void:
 		"yellow": YELLOW,
 		"red": RED,
 	}
-	for key: String in colors:
+	for key in colors.keys():
 		var fill := (base.duplicate() as StyleBoxFlat) if base is StyleBoxFlat else StyleBoxFlat.new()
 		fill.bg_color = colors[key]
 		_bar_styles[key] = fill
@@ -404,7 +404,7 @@ func _build_settings_modal() -> void:
 	_settings_modal = SettingsModal.new()
 	_settings_modal.theme = theme
 	_settings_modal.closed.connect(_emit_capture_state)
-	_settings_modal.new_round_requested.connect(func(diff: GameSettings.Difficulty) -> void: new_round_requested.emit(diff))
+	_settings_modal.new_round_requested.connect(func() -> void: new_round_requested.emit())
 	_settings_modal.code_font_size_changed.connect(set_code_font_size)
 	_settings_modal.return_to_lobby_requested.connect(func() -> void: lobby_pressed.emit())
 	_settings_modal.ui_clicked.connect(func() -> void: ui_clicked.emit())

@@ -251,7 +251,7 @@ func _open_settings_menu() -> void:
 		panel.open_settings(_settings)
 
 
-func _on_new_round_requested(_diff: GameSettings.Difficulty) -> void:
+func _on_new_round_requested() -> void:
 	if command_runner != null:
 		command_runner.stop_execution(false)
 	_state.start_new_round(level_map.start_cell, _settings.get_time_range(), _settings.get_stamina_range())

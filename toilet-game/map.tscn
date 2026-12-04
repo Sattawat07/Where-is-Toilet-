@@ -94,72 +94,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.01873, 2.05, 2.048714)
 [node name="Player" parent="." unique_id=278934271 instance=ExtResource("32_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.01873, 2.05, 34.048714)
 
-[node name="LevelMap" type="Node3D" parent="." node_paths=PackedStringArray("grid_origin", "ground_root", "spawn_marker", "goal_marker")]
-script = ExtResource("36_level_map")
-grid_origin = NodePath("../GridOrigin")
-ground_root = NodePath("../GROUND")
-spawn_marker = NodePath("../PlayerSpawn")
-goal_marker = NodePath("../ToiletEntrance")
-
-[node name="CameraFramer" type="Node" parent="." node_paths=PackedStringArray("camera", "panel")]
-script = ExtResource("38_camera_framer")
-camera = NodePath("../MapCamera")
-panel = NodePath("../HUD/GamePanel")
-
-[node name="HUD" type="CanvasLayer" parent="." unique_id=279549336]
-
-[node name="MapOverlayUI" type="Control" parent="HUD" node_paths=PackedStringArray("camera")]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-theme = ExtResource("40_cozy_theme")
-script = ExtResource("37_overlay_ui")
-camera = NodePath("../../MapCamera")
-
-[node name="CompassWidget" type="Control" parent="HUD" node_paths=PackedStringArray("camera", "camera_framer")]
-layout_mode = 3
-anchors_preset = 0
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 76.0
-offset_bottom = 76.0
-theme = ExtResource("40_cozy_theme")
-script = ExtResource("41_compass")
-camera = NodePath("../../MapCamera")
-camera_framer = NodePath("../../CameraFramer")
-
-[node name="GamePanel" parent="HUD" unique_id=446049522 instance=ExtResource("35_panel")]
-anchors_preset = 11
-
-[node name="CommandRunner" type="Node" parent="."]
-script = ExtResource("42_cmd_runner")
-
-[node name="TileInspector" type="Node3D" parent="." unique_id=1516258169 node_paths=PackedStringArray("level_map", "camera", "camera_framer", "overlay_ui", "panel", "compass_widget")]
-script = ExtResource("34_inspector")
-level_map = NodePath("../LevelMap")
-camera = NodePath("../MapCamera")
-camera_framer = NodePath("../CameraFramer")
-overlay_ui = NodePath("../HUD/MapOverlayUI")
-panel = NodePath("../HUD/GamePanel")
-compass_widget = NodePath("../HUD/CompassWidget")
-
-[node name="GameDirector" type="Node" parent="." node_paths=PackedStringArray("level_map", "player", "panel", "overlay_ui", "tile_inspector", "camera_framer", "command_runner", "compass_widget", "goal_toilet", "hud")]
-script = ExtResource("33_director")
-level_map = NodePath("../LevelMap")
-player = NodePath("../Player")
-panel = NodePath("../HUD/GamePanel")
-overlay_ui = NodePath("../HUD/MapOverlayUI")
-tile_inspector = NodePath("../TileInspector")
-camera_framer = NodePath("../CameraFramer")
-command_runner = NodePath("../CommandRunner")
-compass_widget = NodePath("../HUD/CompassWidget")
-goal_toilet = NodePath("../GROUND/B1,12/toilet2")
-hud = NodePath("../HUD")
-
 [node name="GROUND" type="Node3D" parent="." unique_id=1151194316]
 
 [node name="B1,1" parent="GROUND" unique_id=612330582 instance=ExtResource("1_p5pve")]
@@ -611,3 +545,69 @@ transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 38.42819, 1, 23.488617)
 
 [node name="MBJ_PlantPack01_Plant03v003" parent="ProbGroud" unique_id=1577793524 instance=ExtResource("29_na5ms")]
 transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 31.126072, 1, 5.0003395)
+
+[node name="LevelMap" type="Node3D" parent="." node_paths=PackedStringArray("grid_origin", "ground_root", "spawn_marker", "goal_marker")]
+script = ExtResource("36_level_map")
+grid_origin = NodePath("../GridOrigin")
+ground_root = NodePath("../GROUND")
+spawn_marker = NodePath("../PlayerSpawn")
+goal_marker = NodePath("../ToiletEntrance")
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=279549336]
+
+[node name="MapOverlayUI" type="Control" parent="HUD" node_paths=PackedStringArray("camera")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("40_cozy_theme")
+script = ExtResource("37_overlay_ui")
+camera = NodePath("../../MapCamera")
+
+[node name="GamePanel" parent="HUD" unique_id=446049522 instance=ExtResource("35_panel")]
+anchors_preset = 11
+
+[node name="CameraFramer" type="Node" parent="." node_paths=PackedStringArray("camera", "panel")]
+script = ExtResource("38_camera_framer")
+camera = NodePath("../MapCamera")
+panel = NodePath("../HUD/GamePanel")
+
+[node name="CompassWidget" type="Control" parent="HUD" node_paths=PackedStringArray("camera", "camera_framer")]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 76.0
+offset_bottom = 76.0
+theme = ExtResource("40_cozy_theme")
+script = ExtResource("41_compass")
+camera = NodePath("../../MapCamera")
+camera_framer = NodePath("../../CameraFramer")
+
+[node name="CommandRunner" type="Node" parent="."]
+script = ExtResource("42_cmd_runner")
+
+[node name="TileInspector" type="Node3D" parent="." unique_id=1516258169 node_paths=PackedStringArray("level_map", "camera", "camera_framer", "overlay_ui", "panel", "compass_widget")]
+script = ExtResource("34_inspector")
+level_map = NodePath("../LevelMap")
+camera = NodePath("../MapCamera")
+camera_framer = NodePath("../CameraFramer")
+overlay_ui = NodePath("../HUD/MapOverlayUI")
+panel = NodePath("../HUD/GamePanel")
+compass_widget = NodePath("../HUD/CompassWidget")
+
+[node name="GameDirector" type="Node" parent="." node_paths=PackedStringArray("level_map", "player", "panel", "overlay_ui", "tile_inspector", "camera_framer", "command_runner", "compass_widget", "goal_toilet", "hud")]
+script = ExtResource("33_director")
+level_map = NodePath("../LevelMap")
+player = NodePath("../Player")
+panel = NodePath("../HUD/GamePanel")
+overlay_ui = NodePath("../HUD/MapOverlayUI")
+tile_inspector = NodePath("../TileInspector")
+camera_framer = NodePath("../CameraFramer")
+command_runner = NodePath("../CommandRunner")
+compass_widget = NodePath("../HUD/CompassWidget")
+goal_toilet = NodePath("../GROUND/B1,12/toilet2")
+hud = NodePath("../HUD")

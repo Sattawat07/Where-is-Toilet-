@@ -12,27 +12,6 @@ const BUS_MASTER := &"Master"
 const BUS_MUSIC := &"Music"
 const BUS_SFX := &"SFX"
 
-const DIFFICULTY_RANGES := {
-	Difficulty.EASY: {
-		"name": "Easy",
-		"time": Vector2i(55, 65),
-		"stamina": Vector2i(50, 60),
-		"summary": "55–65s · 50–60⚡",
-	},
-	Difficulty.MEDIUM: {
-		"name": "Medium",
-		"time": Vector2i(41, 49),
-		"stamina": Vector2i(38, 46),
-		"summary": "41–49s · 38–46⚡",
-	},
-	Difficulty.HARD: {
-		"name": "Hard",
-		"time": Vector2i(31, 37),
-		"stamina": Vector2i(29, 35),
-		"summary": "31–37s · 29–35⚡",
-	},
-}
-
 static var _cached: ConfigFile
 
 var master_volume := 100.0
@@ -53,11 +32,31 @@ static func load_or_default() -> GameSettings:
 	settings.sfx_volume = clampf(float(cfg.get_value("audio", "sfx_volume", 100.0)), 0.0, 100.0)
 	settings.muted = bool(cfg.get_value("audio", "muted", false))
 	settings.rotate_lobby_map = bool(cfg.get_value("lobby", "rotate_map", true))
-	var diff_val := clampi(int(cfg.get_value("gameplay", "difficulty", int(Difficulty.MEDIUM))), 0, 2)
-	settings.difficulty = diff_val as Difficulty
+	var diff_val := clampi(int(cfg.get_value("gameplay", "difficulty", 1)), 0, 2)
+	settings.difficulty = difficulty_from_int(diff_val)
 	settings.code_font_size = clampi(int(cfg.get_value("gameplay", "code_font_size", 16)), 13, 22)
 	settings.apply_audio()
 	return settings
+
+
+static func difficulty_from_int(val: int) -> Difficulty:
+	match val:
+		0:
+			return Difficulty.EASY
+		2:
+			return Difficulty.HARD
+		_:
+			return Difficulty.MEDIUM
+
+
+static func difficulty_label(diff: Difficulty) -> String:
+	match diff:
+		Difficulty.EASY:
+			return "Easy"
+		Difficulty.HARD:
+			return "Hard"
+		_:
+			return "Medium"
 
 
 func save() -> void:
@@ -93,19 +92,37 @@ func apply_audio() -> void:
 
 
 func get_time_range() -> Vector2i:
-	return DIFFICULTY_RANGES[difficulty]["time"] as Vector2i
+	match difficulty:
+		Difficulty.EASY:
+			return Vector2i(55, 65)
+		Difficulty.HARD:
+			return Vector2i(31, 37)
+		_:
+			return Vector2i(41, 49)
 
 
 func get_stamina_range() -> Vector2i:
-	return DIFFICULTY_RANGES[difficulty]["stamina"] as Vector2i
+	match difficulty:
+		Difficulty.EASY:
+			return Vector2i(50, 60)
+		Difficulty.HARD:
+			return Vector2i(29, 35)
+		_:
+			return Vector2i(38, 46)
 
 
 func get_difficulty_summary() -> String:
-	return String(DIFFICULTY_RANGES[difficulty]["summary"])
+	match difficulty:
+		Difficulty.EASY:
+			return "55–65s · 50–60⚡"
+		Difficulty.HARD:
+			return "31–37s · 29–35⚡"
+		_:
+			return "41–49s · 38–46⚡"
 
 
 func get_difficulty_name() -> String:
-	return String(DIFFICULTY_RANGES[difficulty]["name"])
+	return difficulty_label(difficulty)
 
 
 static func ensure_audio_buses() -> void:

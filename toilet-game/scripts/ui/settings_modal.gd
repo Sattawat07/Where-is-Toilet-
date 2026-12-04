@@ -2,7 +2,7 @@ class_name SettingsModal
 extends ColorRect
 
 signal closed
-signal new_round_requested(difficulty: GameSettings.Difficulty)
+signal new_round_requested
 signal code_font_size_changed(font_size: int)
 signal return_to_lobby_requested
 signal ui_clicked
@@ -124,15 +124,16 @@ func _build_card() -> void:
 	var diff_row := HBoxContainer.new()
 	diff_row.add_theme_constant_override("separation", 8)
 	box.add_child(diff_row)
-	for diff_key in [GameSettings.Difficulty.EASY, GameSettings.Difficulty.MEDIUM, GameSettings.Difficulty.HARD]:
+	for diff_id in [0, 1, 2]:
+		var diff_enum := GameSettings.difficulty_from_int(diff_id)
 		var btn := Button.new()
-		btn.text = String(GameSettings.DIFFICULTY_RANGES[diff_key]["name"])
+		btn.text = GameSettings.difficulty_label(diff_enum)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size.y = 34
 		btn.add_theme_font_size_override("font_size", 14)
-		btn.pressed.connect(_on_difficulty_selected.bind(diff_key))
+		btn.pressed.connect(_on_difficulty_selected.bind(diff_id))
 		diff_row.add_child(btn)
-		_diff_buttons[diff_key] = btn
+		_diff_buttons[diff_id] = btn
 
 	var reroll_btn := Button.new()
 	reroll_btn.text = "New Round (Re-roll Time & Stamina)"
@@ -153,10 +154,10 @@ func _build_card() -> void:
 	font_label.add_theme_color_override("font_color", INK)
 	font_row.add_child(font_label)
 
-	var sizes := {14: "S", 16: "M", 19: "L"}
-	for px_size: int in sizes:
+	var size_labels := {14: "S", 16: "M", 19: "L"}
+	for px_size in [14, 16, 19]:
 		var fbtn := Button.new()
-		fbtn.text = sizes[px_size]
+		fbtn.text = String(size_labels[px_size])
 		fbtn.custom_minimum_size = Vector2(42, 32)
 		fbtn.add_theme_font_size_override("font_size", 13)
 		fbtn.pressed.connect(_on_font_size_selected.bind(px_size))
@@ -253,18 +254,18 @@ func _refresh_difficulty_buttons() -> void:
 	if _settings == null:
 		return
 	_diff_summary.text = _settings.get_difficulty_summary()
-	for diff_key in _diff_buttons:
+	for diff_key in _diff_buttons.keys():
 		var btn := _diff_buttons[diff_key] as Button
-		var active := (diff_key == _settings.difficulty)
+		var active := (int(diff_key) == int(_settings.difficulty))
 		_style_segmented_button(btn, active)
 
 
 func _refresh_font_buttons() -> void:
 	if _settings == null:
 		return
-	for px_size: int in _font_buttons:
-		var btn := _font_buttons[px_size] as Button
-		var active := (px_size == _settings.code_font_size)
+	for key in _font_buttons.keys():
+		var btn := _font_buttons[key] as Button
+		var active := (int(key) == _settings.code_font_size)
 		_style_segmented_button(btn, active)
 
 
@@ -316,14 +317,14 @@ func _on_sfx_changed(val: float) -> void:
 		_settings.apply_audio()
 
 
-func _on_difficulty_selected(diff: GameSettings.Difficulty) -> void:
+func _on_difficulty_selected(diff_id: int) -> void:
 	if _settings == null:
 		return
 	ui_clicked.emit()
-	_settings.difficulty = diff
+	_settings.difficulty = GameSettings.difficulty_from_int(diff_id)
 	_settings.save()
 	_refresh_difficulty_buttons()
-	new_round_requested.emit(diff)
+	new_round_requested.emit()
 
 
 func _on_reroll_pressed() -> void:
@@ -331,7 +332,7 @@ func _on_reroll_pressed() -> void:
 		return
 	ui_clicked.emit()
 	_settings.save()
-	new_round_requested.emit(_settings.difficulty)
+	new_round_requested.emit()
 	close_modal()
 
 
