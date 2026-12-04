@@ -1,6 +1,7 @@
 extends Node
 
 const LevelGrid = preload("res://scripts/level_grid.gd")
+const LevelProgress = preload("res://scripts/level_progress.gd")
 const LEVEL_PATH := "res://data/level01.txt"
 const LOBBY_PATH := "res://lobby.tscn"
 const STEP_SECONDS := 0.22
@@ -166,6 +167,7 @@ func _on_step_finished() -> void:
 func _finish(won: bool) -> void:
 	_game_over = true
 	if won:
+		LevelProgress.complete_level_one()
 		_player.play_victory()
 		_panel.set_status("🏁 Toilet reached!", false)
 		_panel.show_float("🏁 Goal!", _player.global_position + Vector3.UP * 3.0, Color("3da35d"))
