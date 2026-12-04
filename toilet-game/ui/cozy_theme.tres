@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=10 format=3]
+[gd_resource type="Theme" load_steps=15 format=3]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
 bg_color = Color(0.984, 0.973, 0.949, 1)
@@ -13,6 +13,7 @@ corner_radius_bottom_right = 18
 corner_radius_bottom_left = 18
 shadow_color = Color(0.22, 0.17, 0.12, 0.14)
 shadow_size = 8
+shadow_offset = Vector2(0, 2)
 
 [sub_resource type="StyleBoxFlat" id="ButtonNormal"]
 bg_color = Color(0.946, 0.925, 0.888, 1)
@@ -26,9 +27,9 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 content_margin_left = 10.0
+content_margin_top = 5.0
 content_margin_right = 10.0
-content_margin_top = 6.0
-content_margin_bottom = 6.0
+content_margin_bottom = 5.0
 
 [sub_resource type="StyleBoxFlat" id="ButtonHover"]
 bg_color = Color(0.99, 0.95, 0.84, 1)
@@ -42,20 +43,53 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 content_margin_left = 10.0
+content_margin_top = 5.0
 content_margin_right = 10.0
-content_margin_top = 6.0
-content_margin_bottom = 6.0
+content_margin_bottom = 5.0
 
 [sub_resource type="StyleBoxFlat" id="ButtonPressed"]
 bg_color = Color(0.91, 0.86, 0.75, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.79, 0.72, 0.61, 1)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 content_margin_left = 10.0
+content_margin_top = 5.0
 content_margin_right = 10.0
-content_margin_top = 6.0
-content_margin_bottom = 6.0
+content_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxFlat" id="ButtonFocus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.91, 0.66, 0.35, 0.65)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="ButtonDisabled"]
+bg_color = Color(0.925, 0.905, 0.865, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.86, 0.82, 0.76, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 10.0
+content_margin_top = 5.0
+content_margin_right = 10.0
+content_margin_bottom = 5.0
 
 [sub_resource type="StyleBoxFlat" id="Inset"]
 bg_color = Color(0.962, 0.945, 0.913, 1)
@@ -69,8 +103,8 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 content_margin_left = 8.0
-content_margin_right = 8.0
 content_margin_top = 8.0
+content_margin_right = 8.0
 content_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxFlat" id="BarBackground"]
@@ -89,11 +123,15 @@ corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="TabSelected"]
 bg_color = Color(0.984, 0.973, 0.949, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_color = Color(0.86, 0.82, 0.75, 1)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 content_margin_left = 14.0
-content_margin_right = 14.0
 content_margin_top = 5.0
+content_margin_right = 14.0
 content_margin_bottom = 5.0
 
 [sub_resource type="StyleBoxFlat" id="TabUnselected"]
@@ -101,28 +139,71 @@ bg_color = Color(0.92, 0.895, 0.85, 1)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 content_margin_left = 14.0
-content_margin_right = 14.0
 content_margin_top = 5.0
+content_margin_right = 14.0
 content_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxFlat" id="TabHovered"]
+bg_color = Color(0.955, 0.935, 0.89, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+content_margin_left = 14.0
+content_margin_top = 5.0
+content_margin_right = 14.0
+content_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxEmpty" id="TabFocus"]
+
+[sub_resource type="StyleBoxFlat" id="DialogPanel"]
+bg_color = Color(0.984, 0.973, 0.949, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.894, 0.863, 0.808, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 16.0
+content_margin_top = 14.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
 
 [resource]
 default_font_size = 17
-Label/colors/font_color = Color(0.231, 0.184, 0.145, 1)
+AcceptDialog/styles/panel = SubResource("DialogPanel")
 Button/colors/font_color = Color(0.231, 0.184, 0.145, 1)
+Button/colors/font_disabled_color = Color(0.478, 0.416, 0.353, 0.6)
+Button/colors/font_focus_color = Color(0.231, 0.184, 0.145, 1)
 Button/colors/font_hover_color = Color(0.231, 0.184, 0.145, 1)
 Button/colors/font_pressed_color = Color(0.231, 0.184, 0.145, 1)
-Button/styles/normal = SubResource("ButtonNormal")
+Button/styles/disabled = SubResource("ButtonDisabled")
+Button/styles/focus = SubResource("ButtonFocus")
 Button/styles/hover = SubResource("ButtonHover")
+Button/styles/normal = SubResource("ButtonNormal")
 Button/styles/pressed = SubResource("ButtonPressed")
-Button/styles/focus = SubResource("ButtonHover")
+CodeEdit/colors/background_color = Color(0, 0, 0, 0)
+CodeEdit/colors/caret_color = Color(0.231, 0.184, 0.145, 1)
+CodeEdit/colors/current_line_color = Color(0.91, 0.88, 0.81, 0.45)
+CodeEdit/colors/font_color = Color(0.231, 0.184, 0.145, 1)
+CodeEdit/colors/font_readonly_color = Color(0.478, 0.416, 0.353, 1)
+CodeEdit/colors/font_selected_color = Color(0.231, 0.184, 0.145, 1)
+CodeEdit/colors/line_number_color = Color(0.478, 0.416, 0.353, 0.85)
+CodeEdit/colors/selection_color = Color(0.941, 0.541, 0.141, 0.25)
+CodeEdit/styles/focus = SubResource("Inset")
+CodeEdit/styles/normal = SubResource("Inset")
+CodeEdit/styles/read_only = SubResource("Inset")
+Label/colors/font_color = Color(0.231, 0.184, 0.145, 1)
+Panel/styles/panel = SubResource("Panel")
 PanelContainer/styles/panel = SubResource("Panel")
-TabContainer/styles/panel = SubResource("Inset")
-TabContainer/styles/tab_selected = SubResource("TabSelected")
-TabContainer/styles/tab_unselected = SubResource("TabUnselected")
-TabContainer/colors/font_selected_color = Color(0.231, 0.184, 0.145, 1)
-TabContainer/colors/font_unselected_color = Color(0.478, 0.416, 0.353, 1)
 ProgressBar/styles/background = SubResource("BarBackground")
 ProgressBar/styles/fill = SubResource("BarFill")
-CodeEdit/styles/normal = SubResource("Inset")
-CodeEdit/styles/focus = SubResource("Inset")
-CodeEdit/colors/font_color = Color(0.231, 0.184, 0.145, 1)
+TabContainer/colors/font_hovered_color = Color(0.231, 0.184, 0.145, 1)
+TabContainer/colors/font_selected_color = Color(0.231, 0.184, 0.145, 1)
+TabContainer/colors/font_unselected_color = Color(0.478, 0.416, 0.353, 1)
+TabContainer/styles/panel = SubResource("Inset")
+TabContainer/styles/tab_focus = SubResource("TabFocus")
+TabContainer/styles/tab_hovered = SubResource("TabHovered")
+TabContainer/styles/tab_selected = SubResource("TabSelected")
+TabContainer/styles/tab_unselected = SubResource("TabUnselected")
