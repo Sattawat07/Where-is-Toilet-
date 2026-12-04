@@ -14,6 +14,8 @@ var _level = LevelGrid.new()
 var _hover_cell := NO_CELL
 var _selection_start := NO_CELL
 var _selection_end := NO_CELL
+var _selection_anchor := NO_CELL
+var _selection_badge_text := ""
 var _dragging := false
 var _hover_overlay: MeshInstance3D
 var _selection_overlays: Node3D
@@ -39,11 +41,17 @@ func _process(_delta: float) -> void:
 	var cell := _cell_at_screen(mouse_position)
 	if cell != _hover_cell:
 		_set_hover(cell)
-	if cell != NO_CELL:
+	if _dragging and _selection_start != _selection_end:
+		_panel.hide_tile_hover()
+	elif cell != NO_CELL:
 		_panel.show_tile_hover(_cell_name(cell), _tile_description(cell), mouse_position)
 	if _dragging and cell != NO_CELL and cell != _selection_end:
 		_selection_end = cell
 		_update_selection()
+	if not _selection_badge_text.is_empty() and _selection_anchor != NO_CELL and not _panel.is_modal_open():
+		_panel.show_selection_badge(_selection_badge_text, _camera.unproject_position(_overlay_position(_selection_anchor, 0.3)))
+	elif _panel.is_modal_open():
+		_panel.hide_selection_badge()
 
 
 func _input(event: InputEvent) -> void:
@@ -130,16 +138,29 @@ func _update_selection() -> void:
 					walkable += 1
 	var columns := last_column - first_column + 1
 	var rows := last_row - first_row + 1
-	var summary := "%d tiles (%d x %d)\nWalkable %d  Blocked %d\nWater %d  Traps %d" % [columns * rows, columns, rows, walkable, blocked, water, traps]
+	var total := columns * rows
+	var summary := "%d tile%s (%d × %d)\n✅ %d Walkable   🚫 %d Blocked\n💧 %d Water   ⚠️ %d Traps" % [
+		total, "" if total == 1 else "s", columns, rows, walkable, blocked, water, traps
+	]
 	_panel.show_tile(_cell_name(_selection_end), _tile_description(_selection_end), summary)
-	var badge_text := "%d tiles · ✓%d 🚫%d 💧%d" % [columns * rows, walkable, blocked, water]
-	_panel.show_selection_badge(badge_text, _camera.unproject_position(_overlay_position(_selection_end, 0.3)))
+	if total > 1:
+		_selection_badge_text = "%d tiles · ✅%d 🚫%d 💧%d" % [total, walkable, blocked, water]
+		if traps > 0:
+			_selection_badge_text += " ⚠️%d" % traps
+		_selection_anchor = Vector2i(last_column, first_row)
+		_panel.show_selection_badge(_selection_badge_text, _camera.unproject_position(_overlay_position(_selection_anchor, 0.3)))
+	else:
+		_selection_badge_text = ""
+		_selection_anchor = NO_CELL
+		_panel.hide_selection_badge()
 
 
 func _clear_selection() -> void:
 	_dragging = false
 	_selection_start = NO_CELL
 	_selection_end = NO_CELL
+	_selection_anchor = NO_CELL
+	_selection_badge_text = ""
 	for overlay in _selection_overlays.get_children():
 		overlay.queue_free()
 	_panel.hide_selection_badge()
@@ -201,7 +222,7 @@ func _tile_description(cell: Vector2i) -> String:
 		"#":
 			return "%s — blocked" % _obstacle_name(cell)
 		"~":
-			return "Water: +2 time to enter"
+			return "Water (+2s extra)"
 		"S":
 			return "Start"
 		"T":
@@ -215,16 +236,28 @@ func _obstacle_name(cell: Vector2i) -> String:
 	var tile := get_node_or_null("../GROUND/" + _cell_name(cell))
 	if tile == null:
 		return "Obstacle"
-	for object in tile.get_children():
-		var object_name := String(object.name)
-		if object_name.begins_with("Tree"):
+	for child in tile.get_children():
+		var child_name := String(child.name)
+		if child_name.begins_with("Tree"):
 			return "Tree"
-		if object_name.begins_with("Rock"):
+		if child_name.begins_with("Rock"):
 			return "Rock"
-		if object_name.begins_with("Prop_Cone"):
+		if child_name.begins_with("Prop_Cone"):
 			return "Cone"
-		if object_name.begins_with("Prop_Barrier"):
+		if child_name.begins_with("Prop_Barrier"):
 			return "Barrier"
-		if object_name.begins_with("Prop_Bench"):
+		if child_name.begins_with("Prop_Bench"):
 			return "Bench"
+		if child_name.begins_with("Prop_NewsBoxes"):
+			return "News boxes"
+		if child_name.begins_with("Prop_Bollard"):
+			return "Bollard"
+		if child_name.begins_with("Prop_Hydrant"):
+			return "Hydrant"
+		if child_name.begins_with("Prop_Dumpster"):
+			return "Dumpster"
+		if child_name.begins_with("Prop_Mailbox"):
+			return "Mailbox"
+		if child_name.to_lower().begins_with("toilet"):
+			return "Toilet"
 	return "Obstacle"

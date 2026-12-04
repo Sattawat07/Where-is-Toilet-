@@ -26,14 +26,17 @@ var _move_cooldown := 0.0
 var _held_keys: Dictionary = {}
 var _moving := false
 var _game_over := false
+var _speed_multiplier := 1.0
 var _move_tween: Tween
 
 
 func _ready() -> void:
+	_panel.reset_pressed.connect(restart)
+	_panel.speed_changed.connect(_on_speed_changed)
 	if not _level.load_from_file(LEVEL_PATH):
 		set_process(false)
 		set_physics_process(false)
-		_panel.log_event("⚠", "Level data could not load.")
+		_panel.log_event("⚠️", "Level data could not load.")
 		return
 	if _spawn_marker.global_position.distance_to(_world_position(_level.start)) > 0.1:
 		push_error("PlayerSpawn does not match the level grid")
@@ -47,7 +50,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not _wasd_test_enabled():
 		return
-	if _panel.is_code_edit_focused():
+	if _panel.is_code_edit_focused() or _panel.is_modal_open():
 		_held_keys.clear()
 		return
 	_move_cooldown = maxf(0.0, _move_cooldown - delta)
@@ -56,7 +59,7 @@ func _physics_process(delta: float) -> void:
 	var direction := _held_direction()
 	if direction != Vector2i.ZERO:
 		try_step(direction)
-		_move_cooldown = STEP_SECONDS
+		_move_cooldown = _step_duration()
 
 
 func _input(event: InputEvent) -> void:
@@ -64,7 +67,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if not event is InputEventKey:
 		return
-	if _panel.is_code_edit_focused():
+	if _panel.is_code_edit_focused() or _panel.is_modal_open():
 		_held_keys.clear()
 		return
 	var key: Key = event.keycode
@@ -84,7 +87,7 @@ func _input(event: InputEvent) -> void:
 	if direction != Vector2i.ZERO:
 		if not _moving and not _game_over and _move_cooldown <= 0.0:
 			try_step(direction)
-			_move_cooldown = STEP_SECONDS
+			_move_cooldown = _step_duration()
 		get_viewport().set_input_as_handled()
 
 
@@ -94,8 +97,9 @@ func try_step(direction: Vector2i) -> bool:
 	var next_cell := _cell + direction
 	if _level.is_blocked(next_cell):
 		_stamina_left -= 1
-		_panel.log_event("🚫", "Blocked at B%d,%d · -1 stamina" % [next_cell.y + 1, next_cell.x + 1])
-		_panel.show_float("-1 ⚡", _player.global_position + Vector3.UP * 2.6, Color("d9534f"))
+		var target_label := "B%d,%d" % [next_cell.y + 1, next_cell.x + 1] if _level.contains(next_cell) else "map edge"
+		_panel.log_event("🚫", "Blocked at %s · -1 stamina" % target_label)
+		_panel.show_float("-1⚡", _player.global_position + Vector3.UP * 2.6, Color("d9534f"))
 		_player.play_bump()
 		_tile_inspector.flash_cell(next_cell)
 		_update_stats()
@@ -117,7 +121,7 @@ func try_step(direction: Vector2i) -> bool:
 	_player.face_direction(direction)
 	_player.play_walk()
 	_move_tween = create_tween()
-	_move_tween.tween_property(_player, "position", _world_position(_cell), STEP_SECONDS)
+	_move_tween.tween_property(_player, "position", _world_position(_cell), _step_duration())
 	_move_tween.finished.connect(_on_step_finished)
 	_update_stats()
 	return true
@@ -136,6 +140,7 @@ func restart() -> void:
 	_game_over = false
 	_player.global_position = _spawn_marker.global_position
 	_player.play_idle()
+	_panel.clear_highlight()
 	_panel.clear_log()
 	_panel.log_event("", "Reach the toilet.")
 	_update_stats()
@@ -193,6 +198,14 @@ func _direction_for_key(key: Key) -> Vector2i:
 		KEY_D:
 			return Vector2i.RIGHT
 	return Vector2i.ZERO
+
+
+func _on_speed_changed(multiplier: float) -> void:
+	_speed_multiplier = maxf(0.25, multiplier)
+
+
+func _step_duration() -> float:
+	return STEP_SECONDS / _speed_multiplier
 
 
 func _wasd_test_enabled() -> bool:
