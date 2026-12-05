@@ -31,6 +31,12 @@ repeat(3) {
 }
 ```
 
+## ส่งโปรเจกต์ให้คนอื่นเล่น
+
+ดาวน์โหลดโปรเจกต์จาก GitHub ด้วย **Code → Download ZIP** แล้วแตกไฟล์ เปิด `toilet-game/project.godot` ด้วย **Godot 4.7.2** รอให้ Godot import โมเดลและเสียงครั้งแรก จากนั้นกด **F5** เพื่อเริ่มเกม ผู้รับไม่ต้องติดตั้ง export template หรือ build เกมใหม่
+
+โปรเจกต์ใช้ไฟล์ต้นฉบับทั้งหมดจาก repo โดยไม่ต้องส่งโฟลเดอร์ `.godot` หรือไฟล์ `.import` ที่ Godot สร้างใหม่ได้
+
 ## เปิดโปรเจกต์
 
 เปิด [project.godot](toilet-game/project.godot) ด้วย **Godot 4.7.2** แล้วกด **F5** เพื่อเริ่มจากหน้า Home (`lobby.tscn`) ด่านหลักอยู่ใน [map.tscn](toilet-game/map.tscn) และข้อมูลช่องอยู่ใน [level01.txt](toilet-game/data/level01.txt) จุดเริ่มคือ `B9,1` จุดหมายคือ `B1,12`
