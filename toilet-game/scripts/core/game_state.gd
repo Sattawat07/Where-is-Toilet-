@@ -47,6 +47,10 @@ var has_won: bool:
 	get:
 		return _outcome == Outcome.WON
 
+var has_lost: bool:
+	get:
+		return _outcome == Outcome.LOST
+
 
 func start_new_round(start_cell: Vector2i, time_range: Vector2i, stamina_range: Vector2i) -> void:
 	_start_cell = start_cell

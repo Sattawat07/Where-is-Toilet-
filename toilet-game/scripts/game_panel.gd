@@ -81,6 +81,7 @@ func _attach_shell_controls() -> void:
 		if control != null and control.get_parent() == null:
 			hud.add_child(control)
 	_layout(false)
+	_emit_capture_state()
 
 
 func _process(_delta: float) -> void:
@@ -258,9 +259,9 @@ func is_code_edit_focused() -> bool:
 
 
 func is_modal_open() -> bool:
-	var help_open := _help_backdrop != null and _help_backdrop.visible
-	var settings_open := _settings_modal != null and _settings_modal.visible
-	var result_open := _result_modal != null and _result_modal.visible
+	var help_open := _help_backdrop != null and _help_backdrop.is_inside_tree() and _help_backdrop.visible
+	var settings_open := _settings_modal != null and _settings_modal.is_inside_tree() and _settings_modal.visible
+	var result_open := _result_modal != null and _result_modal.is_inside_tree() and _result_modal.visible
 	return help_open or settings_open or result_open
 
 
@@ -520,6 +521,7 @@ func _build_shell_controls() -> void:
 func _build_result_modal() -> void:
 	_result_modal = ResultModal.new()
 	_result_modal.theme = theme
+	_result_modal.hide()
 	_result_modal.retry_requested.connect(func() -> void:
 		reset_pressed.emit()
 		_emit_capture_state()
@@ -536,6 +538,7 @@ func _build_result_modal() -> void:
 func _build_settings_modal() -> void:
 	_settings_modal = SettingsModal.new()
 	_settings_modal.theme = theme
+	_settings_modal.hide()
 	_settings_modal.closed.connect(_emit_capture_state)
 	_settings_modal.new_round_requested.connect(func() -> void: new_round_requested.emit())
 	_settings_modal.code_font_size_changed.connect(set_code_font_size)
