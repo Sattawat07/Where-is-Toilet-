@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b1a0s1jilb4hm"
 path.s3tc="res://.godot/imported/Prop_Mailbox_T_DS_Palette_E.png-855a74e125bf37cd65a56baf1c204bad.s3tc.ctex"
+path.etc2="res://.godot/imported/Prop_Mailbox_T_DS_Palette_E.png-855a74e125bf37cd65a56baf1c204bad.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://models/Street Props/Prop_Mailbox_T_DS_Palette_E.png"
-dest_files=["res://.godot/imported/Prop_Mailbox_T_DS_Palette_E.png-855a74e125bf37cd65a56baf1c204bad.s3tc.ctex"]
+dest_files=["res://.godot/imported/Prop_Mailbox_T_DS_Palette_E.png-855a74e125bf37cd65a56baf1c204bad.s3tc.ctex", "res://.godot/imported/Prop_Mailbox_T_DS_Palette_E.png-855a74e125bf37cd65a56baf1c204bad.etc2.ctex"]
 
 [params]
 

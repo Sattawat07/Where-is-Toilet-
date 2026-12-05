@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://br4oci842ymy1"
 path.s3tc="res://.godot/imported/Prop_Bench_T_DS_Palette.png-fe729052ac6f4d9f60763199d6df2392.s3tc.ctex"
+path.etc2="res://.godot/imported/Prop_Bench_T_DS_Palette.png-fe729052ac6f4d9f60763199d6df2392.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://models/Street Props/Prop_Bench_T_DS_Palette.png"
-dest_files=["res://.godot/imported/Prop_Bench_T_DS_Palette.png-fe729052ac6f4d9f60763199d6df2392.s3tc.ctex"]
+dest_files=["res://.godot/imported/Prop_Bench_T_DS_Palette.png-fe729052ac6f4d9f60763199d6df2392.s3tc.ctex", "res://.godot/imported/Prop_Bench_T_DS_Palette.png-fe729052ac6f4d9f60763199d6df2392.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bvg2qd53q8fr3"
 path.s3tc="res://.godot/imported/Water_Full_props_palette.png-4f2324eb18ec813f24634bdb9b032097.s3tc.ctex"
+path.etc2="res://.godot/imported/Water_Full_props_palette.png-4f2324eb18ec813f24634bdb9b032097.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://models/Map/Models/Water/Water_Full_props_palette.png"
-dest_files=["res://.godot/imported/Water_Full_props_palette.png-4f2324eb18ec813f24634bdb9b032097.s3tc.ctex"]
+dest_files=["res://.godot/imported/Water_Full_props_palette.png-4f2324eb18ec813f24634bdb9b032097.s3tc.ctex", "res://.godot/imported/Water_Full_props_palette.png-4f2324eb18ec813f24634bdb9b032097.etc2.ctex"]
 
 [params]
 

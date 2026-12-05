@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvf0uiflqbnxe"
 path.s3tc="res://.godot/imported/Ground_Sand_props_palette.png-d98343b46a49df11dd95fcb99b1ff6b6.s3tc.ctex"
+path.etc2="res://.godot/imported/Ground_Sand_props_palette.png-d98343b46a49df11dd95fcb99b1ff6b6.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://models/Map/Models/Ground/Ground_Sand_props_palette.png"
-dest_files=["res://.godot/imported/Ground_Sand_props_palette.png-d98343b46a49df11dd95fcb99b1ff6b6.s3tc.ctex"]
+dest_files=["res://.godot/imported/Ground_Sand_props_palette.png-d98343b46a49df11dd95fcb99b1ff6b6.s3tc.ctex", "res://.godot/imported/Ground_Sand_props_palette.png-d98343b46a49df11dd95fcb99b1ff6b6.etc2.ctex"]
 
 [params]
 

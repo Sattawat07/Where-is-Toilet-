@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvta4sdgxdxrv"
 path.s3tc="res://.godot/imported/Ground_Grass_B_props_palette.png-46e8f014b7ea20258c7f960b665e6679.s3tc.ctex"
+path.etc2="res://.godot/imported/Ground_Grass_B_props_palette.png-46e8f014b7ea20258c7f960b665e6679.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://models/Map/Models/Ground/Ground_Grass_B_props_palette.png"
-dest_files=["res://.godot/imported/Ground_Grass_B_props_palette.png-46e8f014b7ea20258c7f960b665e6679.s3tc.ctex"]
+dest_files=["res://.godot/imported/Ground_Grass_B_props_palette.png-46e8f014b7ea20258c7f960b665e6679.s3tc.ctex", "res://.godot/imported/Ground_Grass_B_props_palette.png-46e8f014b7ea20258c7f960b665e6679.etc2.ctex"]
 
 [params]
 

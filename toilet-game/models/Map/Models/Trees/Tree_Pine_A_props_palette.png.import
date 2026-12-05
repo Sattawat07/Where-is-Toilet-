@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cmmo4accgmhlx"
 path.s3tc="res://.godot/imported/Tree_Pine_A_props_palette.png-8f22174fe3720309e752a22bce7121da.s3tc.ctex"
+path.etc2="res://.godot/imported/Tree_Pine_A_props_palette.png-8f22174fe3720309e752a22bce7121da.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://models/Map/Models/Trees/Tree_Pine_A_props_palette.png"
-dest_files=["res://.godot/imported/Tree_Pine_A_props_palette.png-8f22174fe3720309e752a22bce7121da.s3tc.ctex"]
+dest_files=["res://.godot/imported/Tree_Pine_A_props_palette.png-8f22174fe3720309e752a22bce7121da.s3tc.ctex", "res://.godot/imported/Tree_Pine_A_props_palette.png-8f22174fe3720309e752a22bce7121da.etc2.ctex"]
 
 [params]
 

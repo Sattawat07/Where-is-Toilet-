@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dyxm0450drraf"
 path.s3tc="res://.godot/imported/Campfire_props_palette.png-8bb1c30d38949efca8b14b2e62ad9b91.s3tc.ctex"
+path.etc2="res://.godot/imported/Campfire_props_palette.png-8bb1c30d38949efca8b14b2e62ad9b91.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://models/Map/Models/Props/Campfire_props_palette.png"
-dest_files=["res://.godot/imported/Campfire_props_palette.png-8bb1c30d38949efca8b14b2e62ad9b91.s3tc.ctex"]
+dest_files=["res://.godot/imported/Campfire_props_palette.png-8bb1c30d38949efca8b14b2e62ad9b91.s3tc.ctex", "res://.godot/imported/Campfire_props_palette.png-8bb1c30d38949efca8b14b2e62ad9b91.etc2.ctex"]
 
 [params]
 

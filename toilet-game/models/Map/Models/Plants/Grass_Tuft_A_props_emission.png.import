@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dt1iay88lcd1d"
 path.s3tc="res://.godot/imported/Grass_Tuft_A_props_emission.png-b61325a3ed17faf6d24b85fd6bf8c158.s3tc.ctex"
+path.etc2="res://.godot/imported/Grass_Tuft_A_props_emission.png-b61325a3ed17faf6d24b85fd6bf8c158.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://models/Map/Models/Plants/Grass_Tuft_A_props_emission.png"
-dest_files=["res://.godot/imported/Grass_Tuft_A_props_emission.png-b61325a3ed17faf6d24b85fd6bf8c158.s3tc.ctex"]
+dest_files=["res://.godot/imported/Grass_Tuft_A_props_emission.png-b61325a3ed17faf6d24b85fd6bf8c158.s3tc.ctex", "res://.godot/imported/Grass_Tuft_A_props_emission.png-b61325a3ed17faf6d24b85fd6bf8c158.etc2.ctex"]
 
 [params]
 

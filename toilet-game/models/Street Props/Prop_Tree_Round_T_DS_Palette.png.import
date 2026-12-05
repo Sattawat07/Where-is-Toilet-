@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ct3xue30xj7f"
 path.s3tc="res://.godot/imported/Prop_Tree_Round_T_DS_Palette.png-4236a829164a6bcbc2e69c8f1a1fd7d1.s3tc.ctex"
+path.etc2="res://.godot/imported/Prop_Tree_Round_T_DS_Palette.png-4236a829164a6bcbc2e69c8f1a1fd7d1.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://models/Street Props/Prop_Tree_Round_T_DS_Palette.png"
-dest_files=["res://.godot/imported/Prop_Tree_Round_T_DS_Palette.png-4236a829164a6bcbc2e69c8f1a1fd7d1.s3tc.ctex"]
+dest_files=["res://.godot/imported/Prop_Tree_Round_T_DS_Palette.png-4236a829164a6bcbc2e69c8f1a1fd7d1.s3tc.ctex", "res://.godot/imported/Prop_Tree_Round_T_DS_Palette.png-4236a829164a6bcbc2e69c8f1a1fd7d1.etc2.ctex"]
 
 [params]
 

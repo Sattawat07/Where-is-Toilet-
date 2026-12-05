@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctkkkxl1nb28n"
 path.s3tc="res://.godot/imported/River_Bend_props_palette.png-598f9135bad907f2fcea2f184f6fe3df.s3tc.ctex"
+path.etc2="res://.godot/imported/River_Bend_props_palette.png-598f9135bad907f2fcea2f184f6fe3df.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://models/Map/Models/Rivers/River_Bend_props_palette.png"
-dest_files=["res://.godot/imported/River_Bend_props_palette.png-598f9135bad907f2fcea2f184f6fe3df.s3tc.ctex"]
+dest_files=["res://.godot/imported/River_Bend_props_palette.png-598f9135bad907f2fcea2f184f6fe3df.s3tc.ctex", "res://.godot/imported/River_Bend_props_palette.png-598f9135bad907f2fcea2f184f6fe3df.etc2.ctex"]
 
 [params]
 
