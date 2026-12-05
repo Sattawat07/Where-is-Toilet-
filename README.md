@@ -56,7 +56,7 @@ godot --headless --path toilet-game --script res://tests/hover_tip_regression.gd
 
 โปรเจกต์ยังมี [export presets](toilet-game/export_presets.cfg) สำหรับ Windows และ macOS แต่ไม่ได้เก็บไฟล์เกมที่ export แล้วไว้ใน repo หากต้องการเล่นตอนนี้ ให้เปิดโปรเจกต์ใน Godot ตามขั้นตอนด้านบน
 
-Godot ส่งออกเป็นเว็บได้ แต่โปรเจกต์นี้ยังใช้ Forward+ renderer ซึ่งเว็บไม่รองรับ ก่อนสร้าง Web export ต้องเปลี่ยนเป็น Compatibility renderer แล้วทดสอบภาพ แสง เสียง UI และการเล่นอีกครั้ง เว็บที่ export จะได้ไฟล์ HTML, JavaScript, WebAssembly และ PCK ซึ่งต้องเปิดผ่านเว็บเซิร์ฟเวอร์ ไม่ใช่ดับเบิลคลิก HTML จากโฟลเดอร์โดยตรง ดู [คู่มือ Web export ของ Godot](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html)
+Godot ส่งออกเป็นเว็บได้ โดยเว็บใช้ Compatibility renderer ผ่านการตั้งค่าแยกของแพลตฟอร์ม ส่วนเดสก์ท็อปยังใช้ Forward+ ได้ แต่ต้องทดสอบภาพ แสง เสียง UI และการเล่นบนเว็บจริงก่อนเผยแพร่ เว็บที่ export จะได้ไฟล์ HTML, JavaScript, WebAssembly และ PCK ซึ่งต้องเปิดผ่านเว็บเซิร์ฟเวอร์ ไม่ใช่ดับเบิลคลิก HTML จากโฟลเดอร์โดยตรง ดู [คู่มือ Web export ของ Godot](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html)
 
 ## Credits
 
