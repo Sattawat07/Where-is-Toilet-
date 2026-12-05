@@ -1,33 +1,50 @@
 # Where is Toilet
 
-เกม offline หนึ่งด่านที่ผู้เล่นเขียนคำสั่งให้ตัวละครเดินไปห้องน้ำ โปรเจกต์ Godot อยู่ในโฟลเดอร์ [toilet-game](toilet-game/) ใช้โมเดล 3D กล้องหมุนดูแมพได้ และมีระบบเดิน เวลา stamina กับผลแพ้ชนะแล้ว
+เกมออฟไลน์ที่ให้ผู้เล่น **เขียนคำสั่งพาตัวละครไปห้องน้ำ** ก่อนเวลาและ stamina หมด สร้างด้วย Godot 4.7 และ GDScript ใช้แมพ 3D มุมเฉียงหนึ่งด่าน พร้อม Tutorial สามบท
 
-## Credits
+## วิธีเล่น
 
-- SATTAWAT BOONTEM — NO. 423
-- RONNAKON THANETTHAMMAKHUN — NO. 442
-- RADTAPOL AIAMAUEAYUT — NO. 444
+1. เปิดเกม เลือก **Tutorial** เพื่อฝึกคำสั่ง หรือเลือก **Level 1 → Easy / Medium / Hard** เพื่อเล่นด่านหลัก
+2. มองเส้นทางบนแมพ แล้วพิมพ์คำสั่งในแผงด้านขวา เช่น `moveRight(3);` กด **Run** เพื่อดูตัวละครเดิน หรือ **Step** เพื่อดูทีละก้าว
+3. ใช้ `repeat(...)` วนคำสั่ง และ `if (blocked("up")) { ... } else { ... }` เพื่อตรวจทางก่อนเดิน แก้โค้ดแล้วลองใหม่ได้
+4. เดินถึงโถสุขภัณฑ์โดยให้เวลาและ stamina เหลือมากกว่า 0 หากเดินชนสิ่งกีดขวางจะเสีย stamina และหยุดรัน น้ำเดินผ่านได้แต่ใช้เวลาเพิ่ม
 
-เปิดโปรเจกต์ใน Godot โดยเลือก [project.godot](toilet-game/project.godot) แล้วเปิดฉาก [map.tscn](toilet-game/map.tscn) ชื่อไฟล์และตำแหน่งนี้อ้างจากงานเพื่อนที่รวมเข้า `main` แล้ว
+เวลาในเกมลดตามการเดิน ไม่ลดระหว่างพิมพ์โค้ด ปุ่ม **Step Back** คืนก้าวล่าสุด, **Reset** ลองใหม่ด้วยค่าทรัพยากรเดิม และ **New Round** สุ่มค่าเริ่มต้นใหม่ แผงเกมมีปุ่มเฉลยโค้ดซึ่งจำกัดผลชนะไว้ที่ 1 ดาว
 
-## Project Documents
+## หน้าจอและการควบคุม
 
-- [แนวคิดเกม](GAME_DESIGN.md)
-- [ฟีเจอร์ กติกา และภาษาคำสั่ง](feature.md)
-- [สิ่งที่ต้องเตรียมและส่งต่องานแมพใน Godot](ASSET_PREPARATION.md)
+- หน้า **Home** มีเลือกด่านและความยาก, Tutorial, Options และ Credits ระดับ 2–3 ยังเล่นไม่ได้
+- หน้า **Game** แสดงเวลา stamina ช่องเขียนโค้ด ผลการรัน และปุ่มควบคุม แผงด้านขวาพับเพื่อดูแมพได้ เมื่อชนะมีคัทซีนและหน้าสรุปดาว เมื่อแพ้มีหน้าสรุปสาเหตุ
+- ชี้เมาส์บนแมพเพื่อดูข้อมูลช่อง คลิกเพื่อเลือก หรือลากครอบหลายช่องเพื่อดูจำนวนช่องแต่ละประเภท
+- ลากคลิกขวาหรือปุ่มกลางเพื่อหมุนกล้อง, `Shift` + ลากเพื่อเลื่อนแมพ, ลูกกลิ้งเพื่อซูม, `Q`/`E` เพื่อหมุน และ `Home` หรือคลิกเข็มทิศเพื่อคืนมุมกล้อง
+- หน้า **Options** ปรับเสียงเพลง เอฟเฟกต์ เสียงรวม และขนาดตัวอักษรโค้ดได้ เกมบันทึกการตั้งค่าไว้ในเครื่อง
 
-ข้อมูลช่องสำหรับกติกาอยู่ที่ [level01.txt](toilet-game/data/level01.txt): เริ่มที่ `B9,1` ชนะเมื่อเดินเข้าช่องโถ `B1,12` น้ำเดินผ่านได้แต่เสียเวลาเพิ่ม และช่องที่มีวัตถุชิ้นใหญ่ขวางทางเดินไม่ได้
+ตัวอย่างโค้ด:
 
-## Code and Tests
+```text
+repeat(3) {
+    if (blocked("up")) {
+        moveRight();
+    } else {
+        moveUp();
+    }
+}
+```
 
-`CommandRunner` รับข้อความคำสั่งและส่งผลผ่าน signal ส่วน `GameDirector` เชื่อมผลเข้ากับ `GamePanel` จึงทดสอบตัวรันโดยไม่ต้องเปิด UI ได้
+## เปิดโปรเจกต์
 
-รันการตรวจหลักและการเชื่อมปุ่มกับฉากแมพด้วย Godot 4.7:
+เปิด [project.godot](toilet-game/project.godot) ด้วย **Godot 4.7.2** แล้วกด **F5** เพื่อเริ่มจากหน้า Home (`lobby.tscn`) ด่านหลักอยู่ใน [map.tscn](toilet-game/map.tscn) และข้อมูลช่องอยู่ใน [level01.txt](toilet-game/data/level01.txt) จุดเริ่มคือ `B9,1` จุดหมายคือ `B1,12`
+
+โครงสร้างหลัก: `toilet-game/scripts/commands/` แปลและรันคำสั่ง, `scripts/core/` เก็บสถานะและประวัติก้าว, `scripts/tiles/` คิดผลของช่อง, `scripts/game_director.gd` เชื่อมระบบเกมกับ UI รายละเอียดกติกา ช่วงค่าความยาก และโครงสร้างโปรแกรมอยู่ใน [GAME_DESIGN.md](GAME_DESIGN.md)
+
+## ทดสอบ
+
+จากโฟลเดอร์รากของ repo รันด้วย Godot 4.7.2 (หากเครื่องใช้ชื่อคำสั่งอื่น ให้แทน `godot` ด้วย path ของ Godot):
 
 ```sh
 godot --headless --path toilet-game --script res://tests/core_regression.gd
-godot --headless --path toilet-game --script res://tests/runner_ui_regression.gd
 godot --headless --path toilet-game --script res://tests/game_flow_regression.gd
+godot --headless --path toilet-game --script res://tests/runner_ui_regression.gd
 godot --headless --path toilet-game --script res://tests/balance_regression.gd
 godot --headless --path toilet-game --script res://tests/tutorial_regression.gd
 godot --headless --path toilet-game --script res://tests/release_flow_regression.gd
@@ -35,6 +52,15 @@ godot --headless --path toilet-game --script res://tests/loading_transition_regr
 godot --headless --path toilet-game --script res://tests/hover_tip_regression.gd
 ```
 
-## Export
+## ไฟล์เกมสำหรับผู้เล่น
 
-Install the Godot 4.7.2 Windows x86_64 and macOS export templates, then use **Project → Export**. The presets in `toilet-game/export_presets.cfg` include `data/*.txt`, which the game reads at runtime. The playable archives are `dist/Where-is-Toilet-Windows.zip` and `dist/Where-is-Toilet-macOS.zip`. Loose export files under `dist/windows/` and `dist/macos/` stay out of Git. The macOS build must be tested on a Mac.
+- [Windows ZIP](dist/Where-is-Toilet-Windows.zip): แตกไฟล์แล้วเปิด `Where-is-Toilet.exe` โดยวางไฟล์ `.pck` ไว้ข้างกัน
+- [macOS ZIP](dist/Where-is-Toilet-macOS.zip): แตกไฟล์แล้วเปิดแอปใน ZIP ตัว build นี้ยังต้องทดลองบนเครื่อง Mac จริง
+
+หาก export ใหม่ ให้ติดตั้ง Godot 4.7.2 export templates ของ Windows x86_64 และ macOS แล้วใช้ **Project → Export** ค่าใน [export_presets.cfg](toilet-game/export_presets.cfg) รวม `data/*.txt` ซึ่งเกมอ่านตอนรัน ไฟล์ build ที่แตกไว้ใต้ `dist/windows/` และ `dist/macos/` ไม่เก็บใน Git
+
+## Credits
+
+- SATTAWAT BOONTEM — NO. 423
+- RONNAKON THANETTHAMMAKHUN — NO. 442
+- RADTAPOL AIAMAUEAYUT — NO. 444
