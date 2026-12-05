@@ -10,6 +10,7 @@ signal replay_tutorial_requested
 signal ui_clicked
 
 const COZY_THEME := preload("res://ui/cozy_theme.tres")
+const HOVER_TIPS := preload("res://scripts/ui/hover_tips.gd")
 const INK := Color("3b2f25")
 const MUTED := Color("7a6a5a")
 const PRIMARY_GREEN := Color("3da35d")
@@ -294,7 +295,7 @@ func _build_coach_card() -> void:
 	_lesson_toggle = Button.new()
 	_lesson_toggle.theme = COZY_THEME
 	_lesson_toggle.text = "◀"
-	_lesson_toggle.tooltip_text = "Hide lesson"
+	HOVER_TIPS.set_tip(_lesson_toggle, "Hide lesson")
 	_lesson_toggle.custom_minimum_size = Vector2(26.0, 52.0)
 	_lesson_toggle.add_theme_font_size_override("font_size", 13)
 	_lesson_toggle.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -342,7 +343,7 @@ func _build_coach_card() -> void:
 
 	_map_button = Button.new()
 	_map_button.text = "Map"
-	_map_button.tooltip_text = "Show map controls in this panel"
+	HOVER_TIPS.set_tip(_map_button, "Show map controls in this panel")
 	_map_button.custom_minimum_size = Vector2(58, 26)
 	_map_button.add_theme_font_size_override("font_size", 12)
 	_map_button.pressed.connect(func() -> void:
@@ -531,7 +532,7 @@ func _show_map_page() -> void:
 	_lesson_content.hide()
 	_map_content.show()
 	_map_button.text = "Lesson"
-	_map_button.tooltip_text = "Return to the current lesson"
+	HOVER_TIPS.set_tip(_map_button, "Return to the current lesson")
 	_schedule_lesson_fit()
 
 
@@ -541,7 +542,7 @@ func _show_lesson_page() -> void:
 	_map_content.hide()
 	_lesson_content.show()
 	_map_button.text = "Map"
-	_map_button.tooltip_text = "Show map controls in this panel"
+	HOVER_TIPS.set_tip(_map_button, "Show map controls in this panel")
 	_schedule_lesson_fit()
 
 
@@ -550,7 +551,7 @@ func _show_lesson_page() -> void:
 func _toggle_lesson_panel() -> void:
 	_lesson_collapsed = not _lesson_collapsed
 	_lesson_toggle.text = "▶" if _lesson_collapsed else "◀"
-	_lesson_toggle.tooltip_text = "Show lesson" if _lesson_collapsed else "Hide lesson"
+	HOVER_TIPS.set_tip(_lesson_toggle, "Show lesson" if _lesson_collapsed else "Hide lesson")
 	_layout_lesson_panel(true)
 
 
