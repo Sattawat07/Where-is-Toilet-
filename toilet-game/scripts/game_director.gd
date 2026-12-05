@@ -38,7 +38,7 @@ func _ready() -> void:
 	if panel != null:
 		panel.set_code_font_size(_settings.code_font_size)
 	if command_runner != null:
-		command_runner.configure(level_map, _state, panel)
+		command_runner.configure(level_map, _state)
 	_wire_signals()
 	if level_map == null or not level_map.ensure_loaded():
 		if panel != null:
@@ -275,6 +275,11 @@ func _wire_signals() -> void:
 		command_runner.step_requested.connect(func(dir: Vector2i) -> void: try_step(dir))
 		command_runner.reset_requested.connect(restart)
 		command_runner.execution_state_changed.connect(_on_runner_state_changed)
+		if panel != null:
+			panel.code_modified.connect(command_runner.on_source_modified)
+			command_runner.highlight_clear_requested.connect(panel.clear_highlight)
+			command_runner.status_requested.connect(panel.set_status)
+			command_runner.line_highlight_requested.connect(_on_runner_line_highlight_requested)
 
 
 func _on_ui_clicked() -> void:
@@ -302,12 +307,14 @@ func _on_new_round_requested() -> void:
 
 func _on_run_pressed() -> void:
 	if command_runner != null:
-		command_runner.start_auto_run(_moving, _state.is_over)
+		get_viewport().gui_release_focus()
+		command_runner.start_auto_run(panel.get_code_text() if panel != null else "", _moving, _state.is_over)
 
 
 func _on_step_pressed() -> void:
 	if command_runner != null:
-		command_runner.step_once(_moving, _state.is_over)
+		get_viewport().gui_release_focus()
+		command_runner.step_once(panel.get_code_text() if panel != null else "", _moving, _state.is_over)
 
 
 func _on_stop_pressed() -> void:
@@ -318,6 +325,16 @@ func _on_stop_pressed() -> void:
 func _on_runner_state_changed(running: bool) -> void:
 	if panel != null:
 		panel.set_running_state(running)
+		panel.set_editor_locked(running)
+
+
+func _on_runner_line_highlight_requested(line: int, is_error: bool) -> void:
+	if panel == null:
+		return
+	if is_error:
+		panel.highlight_error_line(line)
+	else:
+		panel.highlight_line(line)
 
 
 func _history_has_move() -> bool:

@@ -1,7 +1,12 @@
 class_name CommandRunner
-extends StepInputSource
+extends Node
 
+signal step_requested(direction: Vector2i)
+signal reset_requested
 signal execution_state_changed(running: bool)
+signal line_highlight_requested(line: int, is_error: bool)
+signal highlight_clear_requested
+signal status_requested(message: String, is_alert: bool)
 
 enum Mode {
 	IDLE,
@@ -15,7 +20,6 @@ const BETWEEN_STEP_PAUSE := 0.04
 
 var _parser := CommandParser.new()
 var _level_map: LevelMap
-var _panel: GamePanel
 var _context: CommandContext
 var _stack: Array[Dictionary] = []
 var _mode := Mode.IDLE
@@ -24,17 +28,15 @@ var _last_executed_line := 0
 var _awaiting_step := false
 var _code_dirty := true
 var _source_revision := 0
+var _loaded_source := ""
 var _speed_multiplier := 1.0
 var _pending_pre_step_snapshot: Dictionary = {}
 var _delay_tween: Tween
 
 
-func configure(level_map: LevelMap, state: GameState, panel: GamePanel) -> void:
+func configure(level_map: LevelMap, state: GameState) -> void:
 	_level_map = level_map
-	_panel = panel
 	_context = CommandContext.new(level_map, state)
-	if _panel != null and not _panel.code_modified.is_connected(_on_code_modified):
-		_panel.code_modified.connect(_on_code_modified)
 
 
 func is_running() -> bool:
@@ -60,8 +62,6 @@ func pause_for_step_back() -> void:
 	_awaiting_step = false
 	if _mode == Mode.AUTO_RUN:
 		_mode = Mode.STEP_PAUSED
-		if _panel != null:
-			_panel.set_editor_locked(false)
 		execution_state_changed.emit(false)
 
 
@@ -77,66 +77,58 @@ func restore_snapshot(snap: Dictionary) -> bool:
 	_last_executed_line = int(snap["last_line"])
 	_code_dirty = bool(snap.get("code_dirty", false))
 	_mode = Mode.STEP_PAUSED
-	if _panel != null:
-		_panel.set_editor_locked(false)
-		if _last_executed_line > 0:
-			_panel.highlight_line(_last_executed_line)
-		else:
-			_panel.clear_highlight()
+	if _last_executed_line > 0:
+		line_highlight_requested.emit(_last_executed_line, false)
+	else:
+		highlight_clear_requested.emit()
 	execution_state_changed.emit(false)
 	return true
 
 
-func start_auto_run(is_director_busy: bool, is_game_over: bool) -> bool:
-	if is_director_busy or _panel == null:
+func start_auto_run(source: String, is_director_busy: bool, is_game_over: bool) -> bool:
+	if is_director_busy:
 		return false
-	get_viewport().gui_release_focus()
-	if _mode == Mode.STEP_PAUSED and not _code_dirty and not is_game_over and not _stack.is_empty():
+	if _can_resume(source, is_game_over):
 		_mode = Mode.AUTO_RUN
-		_panel.set_editor_locked(true)
 		execution_state_changed.emit(true)
 		_dispatch_next_step()
 		return true
 
-	var parsed := _validate_panel_code()
+	var parsed := _validate_code(source)
 	if parsed == null:
 		return false
 	_kill_delay()
 	_awaiting_step = false
 	reset_requested.emit()
-	_load_program(parsed.commands)
+	_load_program(parsed.commands, source)
 	_mode = Mode.AUTO_RUN
-	_panel.set_editor_locked(true)
 	execution_state_changed.emit(true)
 	_dispatch_next_step()
 	return true
 
 
-func step_once(is_director_busy: bool, is_game_over: bool) -> bool:
-	if is_director_busy or _panel == null:
+func step_once(source: String, is_director_busy: bool, is_game_over: bool) -> bool:
+	if is_director_busy:
 		return false
-	get_viewport().gui_release_focus()
 	if _mode == Mode.AUTO_RUN:
 		_kill_delay()
 		_mode = Mode.STEP_PAUSED
-		_panel.set_editor_locked(false)
-		_panel.set_status("Paused at step %d — click Step, Step Back, or Run." % _attempted_steps)
+		status_requested.emit("Paused at step %d — click Step, Step Back, or Run." % _attempted_steps, false)
 		execution_state_changed.emit(false)
 		return true
 
-	if _mode == Mode.STEP_PAUSED and not _code_dirty and not is_game_over and not _stack.is_empty():
+	if _can_resume(source, is_game_over):
 		_dispatch_next_step()
 		return true
 
-	var parsed := _validate_panel_code()
+	var parsed := _validate_code(source)
 	if parsed == null:
 		return false
 	_kill_delay()
 	_awaiting_step = false
 	reset_requested.emit()
-	_load_program(parsed.commands)
+	_load_program(parsed.commands, source)
 	_mode = Mode.STEP_PAUSED
-	_panel.set_editor_locked(false)
 	_dispatch_next_step()
 	return true
 
@@ -146,9 +138,7 @@ func stop_execution(show_message: bool) -> void:
 	if show_message and _mode == Mode.AUTO_RUN:
 		_mode = Mode.STEP_PAUSED
 		_awaiting_step = false
-		if _panel != null:
-			_panel.set_editor_locked(false)
-			_panel.set_status("Paused at step %d — Step Back, Step, Run, or Reset." % _attempted_steps)
+		status_requested.emit("Paused at step %d — Step Back, Step, Run, or Reset." % _attempted_steps, false)
 		execution_state_changed.emit(false)
 		return
 
@@ -157,11 +147,9 @@ func stop_execution(show_message: bool) -> void:
 	_awaiting_step = false
 	_pending_pre_step_snapshot = {}
 	_stack.clear()
-	if _panel != null:
-		_panel.set_editor_locked(false)
-		_panel.clear_highlight()
-		if show_message and was_active:
-			_panel.set_status("Execution stopped.")
+	highlight_clear_requested.emit()
+	if show_message and was_active:
+		status_requested.emit("Execution stopped.", false)
 	if was_active:
 		execution_state_changed.emit(false)
 
@@ -175,19 +163,15 @@ func on_step_completed(moved: bool, is_game_over: bool, current_cell: Vector2i) 
 		var failed_line := _last_executed_line
 		_mode = Mode.IDLE
 		_stack.clear()
-		if _panel != null:
-			_panel.set_editor_locked(false)
-			if failed_line > 0:
-				_panel.highlight_error_line(failed_line)
+		if failed_line > 0:
+			line_highlight_requested.emit(failed_line, true)
 		execution_state_changed.emit(false)
 		return
 
 	if is_game_over:
 		_mode = Mode.IDLE
 		_stack.clear()
-		if _panel != null:
-			_panel.set_editor_locked(false)
-			_panel.clear_highlight()
+		highlight_clear_requested.emit()
 		execution_state_changed.emit(false)
 		return
 
@@ -200,30 +184,33 @@ func on_step_completed(moved: bool, is_game_over: bool, current_cell: Vector2i) 
 		_delay_tween = create_tween()
 		_delay_tween.tween_interval(wait_time)
 		_delay_tween.tween_callback(_dispatch_next_step)
-	elif _mode == Mode.STEP_PAUSED and _panel != null:
-		_panel.set_status("Step %d done — click Step or Step Back." % _attempted_steps)
+	elif _mode == Mode.STEP_PAUSED:
+		status_requested.emit("Step %d done — click Step or Step Back." % _attempted_steps, false)
 
 
-func _validate_panel_code() -> ParseResult:
-	var raw := _panel.get_code_text()
-	if raw.strip_edges().is_empty():
+func _validate_code(source: String) -> ParseResult:
+	if source.strip_edges().is_empty():
 		stop_execution(false)
-		_panel.set_status("Write at least one command before running.", true)
+		status_requested.emit("Write at least one command before running.", true)
 		return null
-	var result := _parser.parse(raw)
+	var result := _parser.parse(source)
 	if not result.ok:
 		stop_execution(false)
-		_panel.highlight_error_line(result.error_line)
-		_panel.set_status("Line %d: %s" % [result.error_line, result.error_message], true)
+		line_highlight_requested.emit(result.error_line, true)
+		status_requested.emit("Line %d: %s" % [result.error_line, result.error_message], true)
 		return null
 	if result.commands.is_empty():
 		stop_execution(false)
-		_panel.set_status("Write at least one command before running.", true)
+		status_requested.emit("Write at least one command before running.", true)
 		return null
 	return result
 
 
-func _load_program(commands: Array[CommandNode]) -> void:
+func _can_resume(source: String, is_game_over: bool) -> bool:
+	return _mode == Mode.STEP_PAUSED and not _code_dirty and source == _loaded_source and not is_game_over and not _stack.is_empty()
+
+
+func _load_program(commands: Array[CommandNode], source: String) -> void:
 	_stack.clear()
 	for idx in range(commands.size() - 1, -1, -1):
 		_stack.push_back({"node": commands[idx]})
@@ -231,6 +218,7 @@ func _load_program(commands: Array[CommandNode]) -> void:
 	_last_executed_line = 0
 	_pending_pre_step_snapshot = {}
 	_code_dirty = false
+	_loaded_source = source
 
 
 func _dispatch_next_step() -> void:
@@ -258,8 +246,7 @@ func _dispatch_next_step() -> void:
 			_attempted_steps += 1
 			_last_executed_line = action.source_line
 			_pending_pre_step_snapshot = pre_snapshot
-			if _panel != null:
-				_panel.highlight_line(action.source_line)
+			line_highlight_requested.emit(action.source_line, false)
 			_awaiting_step = true
 			step_requested.emit(action.direction)
 			return
@@ -282,10 +269,8 @@ func _halt_with_error(line: int, message: String) -> void:
 	_awaiting_step = false
 	_pending_pre_step_snapshot = {}
 	_stack.clear()
-	if _panel != null:
-		_panel.set_editor_locked(false)
-		_panel.highlight_error_line(line)
-		_panel.set_status(message, true)
+	line_highlight_requested.emit(line, true)
+	status_requested.emit(message, true)
 	execution_state_changed.emit(false)
 
 
@@ -295,15 +280,13 @@ func _finish_without_goal(current_cell: Vector2i) -> void:
 	_awaiting_step = false
 	_pending_pre_step_snapshot = {}
 	_stack.clear()
-	if _panel != null:
-		_panel.set_editor_locked(false)
-		_panel.clear_highlight()
-		var where := _level_map.cell_name(current_cell) if _level_map != null and _level_map.contains(current_cell) else "map"
-		_panel.set_status("Commands finished at %s — haven't reached the toilet yet." % where)
+	highlight_clear_requested.emit()
+	var where := _level_map.cell_name(current_cell) if _level_map != null and _level_map.contains(current_cell) else "map"
+	status_requested.emit("Commands finished at %s — haven't reached the toilet yet." % where, false)
 	execution_state_changed.emit(false)
 
 
-func _on_code_modified() -> void:
+func on_source_modified() -> void:
 	_source_revision += 1
 	_code_dirty = true
 	if _mode == Mode.STEP_PAUSED:

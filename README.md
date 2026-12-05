@@ -1,6 +1,6 @@
 # Where is Toilet
 
-เกม offline หนึ่งด่านที่ผู้เล่นเขียนคำสั่งให้ตัวละครเดินไปห้องน้ำ โปรเจกต์ Godot และฉากแมพจากเพื่อนอยู่ในโฟลเดอร์ [toilet-game](toilet-game/) แล้ว ใช้โมเดล 3D และกำลังเตรียมระบบกล้อง การเดิน และกติกา
+เกม offline หนึ่งด่านที่ผู้เล่นเขียนคำสั่งให้ตัวละครเดินไปห้องน้ำ โปรเจกต์ Godot อยู่ในโฟลเดอร์ [toilet-game](toilet-game/) ใช้โมเดล 3D กล้องหมุนดูแมพได้ และมีระบบเดิน เวลา stamina กับผลแพ้ชนะแล้ว
 
 เปิดโปรเจกต์ใน Godot โดยเลือก [project.godot](toilet-game/project.godot) แล้วเปิดฉาก [map.tscn](toilet-game/map.tscn) ชื่อไฟล์และตำแหน่งนี้อ้างจากงานเพื่อนที่รวมเข้า `main` แล้ว
 
@@ -11,3 +11,14 @@
 - [สิ่งที่ต้องเตรียมและส่งต่องานแมพใน Godot](ASSET_PREPARATION.md)
 
 ข้อมูลช่องสำหรับกติกาอยู่ที่ [level01.txt](toilet-game/data/level01.txt): เริ่มที่ `B9,1` ชนะเมื่อเดินเข้าช่องโถ `B1,12` น้ำเดินผ่านได้แต่เสียเวลาเพิ่ม และช่องที่มีวัตถุชิ้นใหญ่ขวางทางเดินไม่ได้
+
+## Code and Tests
+
+`CommandRunner` รับข้อความคำสั่งและส่งผลผ่าน signal ส่วน `GameDirector` เชื่อมผลเข้ากับ `GamePanel` จึงทดสอบตัวรันโดยไม่ต้องเปิด UI ได้
+
+รันการตรวจหลักและการเชื่อมปุ่มกับฉากแมพด้วย Godot 4.7:
+
+```sh
+godot --headless --path toilet-game --script res://tests/core_regression.gd
+godot --headless --path toilet-game --script res://tests/runner_ui_regression.gd
+```
