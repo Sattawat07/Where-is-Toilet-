@@ -4,6 +4,7 @@ extends Node
 const STEP_SECONDS := 0.22
 const REWIND_SECONDS := 0.13
 const LOBBY_PATH := "res://lobby.tscn"
+const LEVEL_LOADING := preload("res://loading/level_loading.gd")
 const LEVEL_LOADING_PATH := "res://loading/level_loading.tscn"
 const GOAL_STOP_OFFSET := 1.25
 const UNDO_COLOR := Color("3a8d7a")
@@ -81,7 +82,9 @@ func return_to_lobby() -> void:
 	if _move_tween != null:
 		_move_tween.kill()
 		_move_tween = null
-	get_tree().change_scene_to_file(LOBBY_PATH)
+	var result := LEVEL_LOADING.open_scene(get_tree(), LOBBY_PATH)
+	if result != OK:
+		push_error("Could not open the home loading screen: %s" % error_string(result))
 
 
 func start_level_one() -> void:

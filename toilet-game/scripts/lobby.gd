@@ -1,6 +1,7 @@
 extends Control
 
 const MAP_SCENE := preload("res://map.tscn")
+const LEVEL_LOADING := preload("res://loading/level_loading.gd")
 const GRASS_TILE := preload("res://models/Map/Models/Ground/Ground_Grass_A.glb")
 const INTRO_MUSIC_PATH := "res://audio/music/intro-home.mp3"
 const CLICK_SFX_PATH := "res://audio/sfx/click.mp3"
@@ -368,7 +369,7 @@ func _start_game_with_difficulty(diff: GameSettings.Difficulty) -> void:
 		_game_settings = GameSettings.load_or_default()
 	_game_settings.difficulty = diff
 	_game_settings.save()
-	var result := get_tree().change_scene_to_file("res://loading/level_loading.tscn")
+	var result := LEVEL_LOADING.open_scene(get_tree(), "res://map.tscn")
 	if result != OK:
 		push_error("Could not open the loading screen: %s" % error_string(result))
 
@@ -439,9 +440,9 @@ func _show_options() -> void:
 
 
 func _start_tutorial() -> void:
-	var result := get_tree().change_scene_to_file("res://tutorial.tscn")
+	var result := LEVEL_LOADING.open_scene(get_tree(), "res://tutorial.tscn")
 	if result != OK:
-		push_error("Could not open tutorial scene: %s" % error_string(result))
+		push_error("Could not open the tutorial loading screen: %s" % error_string(result))
 
 
 func _show_credits() -> void:
