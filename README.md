@@ -59,6 +59,18 @@ godot --headless --path toilet-game --script res://tests/hover_tip_regression.gd
 
 หาก export ใหม่ ให้ติดตั้ง Godot 4.7.2 export templates ของ Windows x86_64 และ macOS แล้วใช้ **Project → Export** ค่าใน [export_presets.cfg](toilet-game/export_presets.cfg) รวม `data/*.txt` ซึ่งเกมอ่านตอนรัน ไฟล์ build ที่แตกไว้ใต้ `dist/windows/` และ `dist/macos/` ไม่เก็บใน Git
 
+### เซ็นไฟล์ Windows สำหรับแจก
+
+ไฟล์ Windows ZIP ข้างต้น **ยังไม่ได้เซ็นลายเซ็นดิจิทัล** จึงอาจถูก Windows Smart App Control บล็อก แม้เกมจะ export สำเร็จ การแจกให้เครื่องที่เปิดระบบนี้อยู่ต้องใช้ใบรับรอง **Code Signing จากผู้ให้บริการที่ Windows เชื่อถือ** ซึ่งมี private key ที่ใช้เซ็นได้ ใบรับรองที่สร้างและเซ็นเองไม่เพียงพอ ดู [ข้อกำหนดของ Microsoft](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/code-signing-for-smart-app-control) และ [ตัวเลือกการขอใบรับรอง](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options)
+
+หลังได้ใบรับรอง ให้ติดตั้ง Windows SDK เพื่อใช้ SignTool, ทำ Windows export ใหม่ และติดตั้งใบรับรองไว้ใน `Cert:\CurrentUser\My` หรือ `Cert:\LocalMachine\My` จากนั้นรัน [สคริปต์เซ็นและตรวจลายเซ็น](tools/sign-windows-release.ps1) ใน PowerShell โดยระบุ thumbprint และ path ของ SignTool:
+
+```powershell
+.\tools\sign-windows-release.ps1 -CertificateThumbprint '<THUMBPRINT_40_HEX>' -SignToolPath 'C:\Program Files (x86)\Windows Kits\10\bin\<SDK_VERSION>\x64\signtool.exe'
+```
+
+สคริปต์จะเซ็นสำเนา `.exe` ตรวจว่าลายเซ็นใช้ได้ แล้วสร้าง `dist/Where-is-Toilet-Windows-Signed.zip` โดยใส่ `.pck` คู่กัน ห้ามเผยแพร่ไฟล์ใบรับรอง private key หรือรหัสผ่านใน repo ไฟล์ ZIP เดิมยังเป็น build ที่ **ไม่ได้เซ็น** จนกว่าจะทำขั้นตอนนี้และทดสอบกับเครื่องที่เปิด Smart App Control จริง
+
 ## Credits
 
 - SATTAWAT BOONTEM — NO. 423
