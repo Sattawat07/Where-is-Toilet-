@@ -52,12 +52,11 @@ godot --headless --path toilet-game --script res://tests/loading_transition_regr
 godot --headless --path toilet-game --script res://tests/hover_tip_regression.gd
 ```
 
-## ไฟล์เกมสำหรับผู้เล่น
+## การส่งออกเกม
 
-- [Windows ZIP](dist/Where-is-Toilet-Windows.zip): แตกไฟล์แล้วเปิด `Where-is-Toilet.exe` โดยวางไฟล์ `.pck` ไว้ข้างกัน
-- [macOS ZIP](dist/Where-is-Toilet-macOS.zip): แตกไฟล์แล้วเปิดแอปใน ZIP ตัว build นี้ยังต้องทดลองบนเครื่อง Mac จริง
+โปรเจกต์ยังมี [export presets](toilet-game/export_presets.cfg) สำหรับ Windows และ macOS แต่ไม่ได้เก็บไฟล์เกมที่ export แล้วไว้ใน repo หากต้องการเล่นตอนนี้ ให้เปิดโปรเจกต์ใน Godot ตามขั้นตอนด้านบน
 
-หาก export ใหม่ ให้ติดตั้ง Godot 4.7.2 export templates ของ Windows x86_64 และ macOS แล้วใช้ **Project → Export** ค่าใน [export_presets.cfg](toilet-game/export_presets.cfg) รวม `data/*.txt` ซึ่งเกมอ่านตอนรัน ไฟล์ build ที่แตกไว้ใต้ `dist/windows/` และ `dist/macos/` ไม่เก็บใน Git
+Godot ส่งออกเป็นเว็บได้ แต่โปรเจกต์นี้ยังใช้ Forward+ renderer ซึ่งเว็บไม่รองรับ ก่อนสร้าง Web export ต้องเปลี่ยนเป็น Compatibility renderer แล้วทดสอบภาพ แสง เสียง UI และการเล่นอีกครั้ง เว็บที่ export จะได้ไฟล์ HTML, JavaScript, WebAssembly และ PCK ซึ่งต้องเปิดผ่านเว็บเซิร์ฟเวอร์ ไม่ใช่ดับเบิลคลิก HTML จากโฟลเดอร์โดยตรง ดู [คู่มือ Web export ของ Godot](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html)
 
 ## Credits
 
