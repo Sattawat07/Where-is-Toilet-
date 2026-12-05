@@ -1,2 +1,4 @@
 dist/windows/
 dist/macos/
+dist/web/
+dist/*.zip

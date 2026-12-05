@@ -33,7 +33,7 @@ repeat(3) {
 
 ## ส่งโปรเจกต์ให้คนอื่นเล่น
 
-ดาวน์โหลดโปรเจกต์จาก GitHub ด้วย **Code → Download ZIP** แล้วแตกไฟล์ เปิด `toilet-game/project.godot` ด้วย **Godot 4.7.2** รอให้ Godot import โมเดลและเสียงครั้งแรก จากนั้นกด **F5** เพื่อเริ่มเกม ผู้รับไม่ต้องติดตั้ง export template หรือ build เกมใหม่
+ดาวน์โหลด [ไฟล์โปรเจกต์ Godot](https://sattawat07.github.io/Where-is-Toilet-/Where-is-Toilet-Godot-Project.zip) แล้วแตก ZIP เปิด `toilet-game/project.godot` ด้วย **Godot 4.7.2** รอให้ Godot import โมเดลและเสียงครั้งแรก จากนั้นกด **F5** เพื่อเริ่มเกม ผู้รับไม่ต้องติดตั้ง export template หรือ build เกมใหม่
 
 โปรเจกต์ใช้ไฟล์ต้นฉบับทั้งหมดจาก repo โดยไม่ต้องส่งโฟลเดอร์ `.godot` หรือไฟล์ `.import` ที่ Godot สร้างใหม่ได้
 
@@ -60,9 +60,11 @@ godot --headless --path toilet-game --script res://tests/hover_tip_regression.gd
 
 ## การส่งออกเกม
 
-โปรเจกต์ยังมี [export presets](toilet-game/export_presets.cfg) สำหรับ Windows และ macOS แต่ไม่ได้เก็บไฟล์เกมที่ export แล้วไว้ใน repo หากต้องการเล่นตอนนี้ ให้เปิดโปรเจกต์ใน Godot ตามขั้นตอนด้านบน
+**เล่นทันทีบนเว็บ:** [Where is Toilet](https://sattawat07.github.io/Where-is-Toilet-/) เปิดด้วยเบราว์เซอร์ที่รองรับ WebGL 2 โดยไม่ต้องติดตั้ง Godot
 
-Godot ส่งออกเป็นเว็บได้ โดยเว็บใช้ Compatibility renderer ผ่านการตั้งค่าแยกของแพลตฟอร์ม ส่วนเดสก์ท็อปยังใช้ Forward+ ได้ แต่ต้องทดสอบภาพ แสง เสียง UI และการเล่นบนเว็บจริงก่อนเผยแพร่ เว็บที่ export จะได้ไฟล์ HTML, JavaScript, WebAssembly และ PCK ซึ่งต้องเปิดผ่านเว็บเซิร์ฟเวอร์ ไม่ใช่ดับเบิลคลิก HTML จากโฟลเดอร์โดยตรง ดู [คู่มือ Web export ของ Godot](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html)
+[Export presets](toilet-game/export_presets.cfg) มี Windows, macOS และ Web ถ้าจะ export เว็บใหม่ ให้ติดตั้ง **Web Single-Threaded templates** ของ Godot 4.7.2 แล้วเลือก preset **Web** ไฟล์ที่ได้อยู่ใน `dist/web/` และเผยแพร่ผ่าน branch `gh-pages` เว็บใช้ Compatibility renderer ส่วนเกมบนเดสก์ท็อปยังใช้ Forward+
+
+ไฟล์เว็บต้องเปิดผ่านเว็บเซิร์ฟเวอร์หรือ GitHub Pages หากดับเบิลคลิก `index.html` จากโฟลเดอร์ เกมจะโหลดไม่ได้ ดู [คู่มือ Web export ของ Godot](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html)
 
 ## Credits
 
