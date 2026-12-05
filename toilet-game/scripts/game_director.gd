@@ -5,6 +5,7 @@ const STEP_SECONDS := 0.22
 const REWIND_SECONDS := 0.13
 const LOBBY_PATH := "res://lobby.tscn"
 const LEVEL_LOADING := preload("res://loading/level_loading.gd")
+const WEB_RENDER_PROFILE := preload("res://scripts/web_render_profile.gd")
 const GOAL_STOP_OFFSET := 1.45
 const UNDO_COLOR := Color("3a8d7a")
 
@@ -39,6 +40,7 @@ var _applying_solution_code := false
 
 
 func _ready() -> void:
+	WEB_RENDER_PROFILE.apply(get_parent())
 	_settings = GameSettings.load_or_default()
 	_turn_session = TurnSession.new(level_map, _state, command_runner, _history)
 	if panel != null:

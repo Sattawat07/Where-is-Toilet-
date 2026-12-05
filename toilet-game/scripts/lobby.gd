@@ -1,6 +1,7 @@
 extends Control
 
 const MAP_SCENE := preload("res://map.tscn")
+const WEB_RENDER_PROFILE := preload("res://scripts/web_render_profile.gd")
 const LEVEL_LOADING := preload("res://loading/level_loading.gd")
 const GRASS_TILE := preload("res://models/Map/Models/Ground/Ground_Grass_A.glb")
 const INTRO_MUSIC_PATH := "res://audio/music/intro-home.mp3"
@@ -65,6 +66,10 @@ func _ready() -> void:
 		if child.name not in MAP_PREVIEW_NODES:
 			child.free()
 	_add_grass_border(preview_map.get_node("GROUND"))
+	WEB_RENDER_PROFILE.apply(preview_map, $MapPreview/PreviewViewport/PreviewLighting, true)
+	if OS.has_feature("web"):
+		$MapPreview.stretch_shrink = 2
+		$MapPreview.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_preview.add_child(preview_map)
 	_preview.size_changed.connect(_fit_camera)
 	_fit_camera()
