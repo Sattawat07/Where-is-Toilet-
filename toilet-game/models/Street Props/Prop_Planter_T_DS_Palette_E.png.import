@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvt4b64lt3n7x"
 path.s3tc="res://.godot/imported/Prop_Planter_T_DS_Palette_E.png-7ea9f3422c1a9e958b9827e60c64cabc.s3tc.ctex"
+path.etc2="res://.godot/imported/Prop_Planter_T_DS_Palette_E.png-7ea9f3422c1a9e958b9827e60c64cabc.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://models/Street Props/Prop_Planter_T_DS_Palette_E.png"
-dest_files=["res://.godot/imported/Prop_Planter_T_DS_Palette_E.png-7ea9f3422c1a9e958b9827e60c64cabc.s3tc.ctex"]
+dest_files=["res://.godot/imported/Prop_Planter_T_DS_Palette_E.png-7ea9f3422c1a9e958b9827e60c64cabc.s3tc.ctex", "res://.godot/imported/Prop_Planter_T_DS_Palette_E.png-7ea9f3422c1a9e958b9827e60c64cabc.etc2.ctex"]
 
 [params]
 

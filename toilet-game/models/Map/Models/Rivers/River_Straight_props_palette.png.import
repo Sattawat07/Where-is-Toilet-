@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://y0n55ovnp18u"
 path.s3tc="res://.godot/imported/River_Straight_props_palette.png-c9ced77ace863feac8b10fe685c76005.s3tc.ctex"
+path.etc2="res://.godot/imported/River_Straight_props_palette.png-c9ced77ace863feac8b10fe685c76005.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://models/Map/Models/Rivers/River_Straight_props_palette.png"
-dest_files=["res://.godot/imported/River_Straight_props_palette.png-c9ced77ace863feac8b10fe685c76005.s3tc.ctex"]
+dest_files=["res://.godot/imported/River_Straight_props_palette.png-c9ced77ace863feac8b10fe685c76005.s3tc.ctex", "res://.godot/imported/River_Straight_props_palette.png-c9ced77ace863feac8b10fe685c76005.etc2.ctex"]
 
 [params]
 

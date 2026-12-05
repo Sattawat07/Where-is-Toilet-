@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bp2iw2x8c84xa"
 path.s3tc="res://.godot/imported/Tree_Birch_A_props_palette.png-0457dc9b723d8201096b687e325def30.s3tc.ctex"
+path.etc2="res://.godot/imported/Tree_Birch_A_props_palette.png-0457dc9b723d8201096b687e325def30.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://models/Map/Models/Trees/Tree_Birch_A_props_palette.png"
-dest_files=["res://.godot/imported/Tree_Birch_A_props_palette.png-0457dc9b723d8201096b687e325def30.s3tc.ctex"]
+dest_files=["res://.godot/imported/Tree_Birch_A_props_palette.png-0457dc9b723d8201096b687e325def30.s3tc.ctex", "res://.godot/imported/Tree_Birch_A_props_palette.png-0457dc9b723d8201096b687e325def30.etc2.ctex"]
 
 [params]
 

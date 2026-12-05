@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctbh8fl4iqxn7"
 path.s3tc="res://.godot/imported/Rock_A_props_palette.png-050703e1f3928c95c3180687b30f22ba.s3tc.ctex"
+path.etc2="res://.godot/imported/Rock_A_props_palette.png-050703e1f3928c95c3180687b30f22ba.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://models/Map/Models/Rocks/Rock_A_props_palette.png"
-dest_files=["res://.godot/imported/Rock_A_props_palette.png-050703e1f3928c95c3180687b30f22ba.s3tc.ctex"]
+dest_files=["res://.godot/imported/Rock_A_props_palette.png-050703e1f3928c95c3180687b30f22ba.s3tc.ctex", "res://.godot/imported/Rock_A_props_palette.png-050703e1f3928c95c3180687b30f22ba.etc2.ctex"]
 
 [params]
 

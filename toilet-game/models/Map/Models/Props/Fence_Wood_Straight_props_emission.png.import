@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://sxmlae2fp0f1"
 path.s3tc="res://.godot/imported/Fence_Wood_Straight_props_emission.png-6f15cbfb442045a74ede52524fb18329.s3tc.ctex"
+path.etc2="res://.godot/imported/Fence_Wood_Straight_props_emission.png-6f15cbfb442045a74ede52524fb18329.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://models/Map/Models/Props/Fence_Wood_Straight_props_emission.png"
-dest_files=["res://.godot/imported/Fence_Wood_Straight_props_emission.png-6f15cbfb442045a74ede52524fb18329.s3tc.ctex"]
+dest_files=["res://.godot/imported/Fence_Wood_Straight_props_emission.png-6f15cbfb442045a74ede52524fb18329.s3tc.ctex", "res://.godot/imported/Fence_Wood_Straight_props_emission.png-6f15cbfb442045a74ede52524fb18329.etc2.ctex"]
 
 [params]
 

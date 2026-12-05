@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://comr7ou6ltmks"
 path.s3tc="res://.godot/imported/Bush_A_props_palette.png-9a63363708e6501df6fb0166a5778627.s3tc.ctex"
+path.etc2="res://.godot/imported/Bush_A_props_palette.png-9a63363708e6501df6fb0166a5778627.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://models/Map/Models/Plants/Bush_A_props_palette.png"
-dest_files=["res://.godot/imported/Bush_A_props_palette.png-9a63363708e6501df6fb0166a5778627.s3tc.ctex"]
+dest_files=["res://.godot/imported/Bush_A_props_palette.png-9a63363708e6501df6fb0166a5778627.s3tc.ctex", "res://.godot/imported/Bush_A_props_palette.png-9a63363708e6501df6fb0166a5778627.etc2.ctex"]
 
 [params]
 

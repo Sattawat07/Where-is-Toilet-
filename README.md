@@ -34,3 +34,7 @@ godot --headless --path toilet-game --script res://tests/release_flow_regression
 godot --headless --path toilet-game --script res://tests/loading_transition_regression.gd
 godot --headless --path toilet-game --script res://tests/hover_tip_regression.gd
 ```
+
+## Export
+
+Install the Godot 4.7.2 Windows x86_64 and macOS export templates, then use **Project → Export**. The presets in `toilet-game/export_presets.cfg` include `data/*.txt`, which the game reads at runtime. Export Windows as an `.exe` with its matching `.pck`, or macOS as a `.zip`. Put both Windows files in one ZIP when sharing. Build files go in `dist/` and are excluded from Git. The macOS build must be tested on a Mac.
