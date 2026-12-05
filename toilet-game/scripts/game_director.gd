@@ -29,6 +29,7 @@ var _speed_multiplier := 1.0
 var _move_tween: Tween
 var _loss_popup_tween: Tween
 var _win_cutscene: WinCutscene
+var _low_resource_fx: LowResourceFx
 var _audio: GameAudio
 
 
@@ -44,6 +45,11 @@ func _ready() -> void:
 			panel.set_status("Level data could not load.", true)
 		return
 	var hud_layer := hud if hud != null else get_node_or_null("../HUD") as CanvasLayer
+	if hud_layer != null and camera_framer != null:
+		_low_resource_fx = LowResourceFx.new()
+		_low_resource_fx.configure(player, camera_framer.camera)
+		hud_layer.add_child(_low_resource_fx)
+		hud_layer.move_child(_low_resource_fx, 0)
 	_win_cutscene = WinCutscene.new()
 	_win_cutscene.configure(player, goal_toilet, camera_framer.camera, camera_framer, hud_layer)
 	_win_cutscene.finished.connect(_show_win_popup)
@@ -72,6 +78,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func return_to_lobby() -> void:
 	_cancel_loss_popup_tween()
+	if _low_resource_fx != null:
+		_low_resource_fx.clear_all()
 	if _win_cutscene != null:
 		_win_cutscene.cancel()
 	if command_runner != null:
@@ -101,6 +109,7 @@ func try_step(direction: Vector2i) -> bool:
 			tile_inspector.flash_cell(next_cell)
 		_present_step_result(blocked_result, player.global_position + Vector3.UP * 2.6)
 		_sync_stats()
+		_maybe_spawn_sweat()
 		if _state.resolve_step(false) == GameState.Outcome.LOST:
 			_present_outcome(false)
 		if command_runner != null:
@@ -129,6 +138,8 @@ func try_step(direction: Vector2i) -> bool:
 	_move_tween.tween_property(player, "position", target_position, _step_duration())
 	_move_tween.finished.connect(_on_step_finished)
 	_sync_stats()
+	if not _reached_goal_pending:
+		_maybe_spawn_sweat()
 	return true
 
 
@@ -189,6 +200,8 @@ func step_back() -> bool:
 
 func restart() -> void:
 	_cancel_loss_popup_tween()
+	if _low_resource_fx != null:
+		_low_resource_fx.clear_all()
 	if _win_cutscene != null:
 		_win_cutscene.cancel()
 	if panel != null:
@@ -339,6 +352,8 @@ func _on_step_finished() -> void:
 
 func _present_outcome(won: bool) -> void:
 	_cancel_loss_popup_tween()
+	if _low_resource_fx != null:
+		_low_resource_fx.clear_all()
 	if won:
 		LevelProgress.complete_level_one()
 		player.play_victory()
@@ -410,8 +425,19 @@ func _cancel_loss_popup_tween() -> void:
 func _sync_stats() -> void:
 	if panel != null:
 		panel.set_stats(_state.time_left, _state.starting_time, _state.stamina_left, _state.starting_stamina)
+	if _low_resource_fx != null:
+		_low_resource_fx.update_levels(_state.time_left, _state.starting_time, _state.stamina_left, _state.starting_stamina, _state.is_over)
 	if _audio != null and not _state.is_over:
 		_audio.update_resources(_state.time_left, _state.starting_time, _state.stamina_left, _state.starting_stamina)
+
+
+func _maybe_spawn_sweat() -> void:
+	if _low_resource_fx == null or _state.is_over:
+		return
+	var t_ratio := float(_state.time_left) / float(maxi(1, _state.starting_time))
+	var s_ratio := float(_state.stamina_left) / float(maxi(1, _state.starting_stamina))
+	if minf(t_ratio, s_ratio) < 0.30 or _state.time_left <= 5 or _state.stamina_left <= 5:
+		_low_resource_fx.spawn_sweat_burst(_state.time_left <= 5 or _state.stamina_left <= 5)
 
 
 func _on_speed_changed(multiplier: float) -> void:
@@ -430,6 +456,8 @@ func _on_panel_frame_changed(right_strip: float, collapsed: bool, safe_right_edg
 
 func _on_ui_capture_changed(captured: bool) -> void:
 	_ui_captured = captured
+	if _low_resource_fx != null:
+		_low_resource_fx.set_suppressed(panel != null and panel.is_modal_open())
 	_sync_input_locks()
 	if tile_inspector != null:
 		tile_inspector.refresh_selection_badge()

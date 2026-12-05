@@ -26,6 +26,7 @@ const STOP_RED := Color("d9534f")
 const STOP_RED_HOVER := Color("e46460")
 const STOP_RED_PRESSED := Color("b93f3b")
 const ORANGE := Color("f08a24")
+const WARN_TEXT := Color("c96a16")
 const YELLOW := Color("e8b931")
 const RED := Color("d9534f")
 const HIGHLIGHT_BG := Color("eef0b8")
@@ -34,6 +35,10 @@ const PANEL_BG := Color("fbf8f2")
 const BORDER := Color("e4dcce")
 const PANEL_MARGIN := 12.0
 
+var _time_head: HBoxContainer
+var _stamina_head: HBoxContainer
+var _clock_icon: TextureRect
+var _bolt_icon: TextureRect
 var _time_label: Label
 var _stamina_label: Label
 var _time_bar: ProgressBar
@@ -56,9 +61,15 @@ var _highlighted_line := -1
 var _collapsed := false
 var _is_running := false
 var _layout_tween: Tween
+var _time_fx_tween: Tween
+var _stamina_fx_tween: Tween
 var _speed_fast := false
 var _time_ratio := 1.0
 var _stamina_ratio := 1.0
+var _prev_time_val := -1
+var _prev_stamina_val := -1
+var _time_critical := false
+var _stamina_critical := false
 
 
 func _ready() -> void:
@@ -87,9 +98,14 @@ func _attach_shell_controls() -> void:
 func _process(_delta: float) -> void:
 	if _time_bar == null or _stamina_bar == null:
 		return
-	var pulse := 0.72 + 0.28 * sin(Time.get_ticks_msec() * 0.008)
-	_time_bar.modulate.a = pulse if _time_ratio < 0.15 else 1.0
-	_stamina_bar.modulate.a = pulse if _stamina_ratio < 0.15 else 1.0
+	var pulse := 0.68 + 0.32 * sin(Time.get_ticks_msec() * 0.009)
+	var icon_beat := 1.0 + 0.14 * maxf(0.0, sin(Time.get_ticks_msec() * 0.011))
+	_time_bar.modulate.a = pulse if _time_critical else 1.0
+	_stamina_bar.modulate.a = pulse if _stamina_critical else 1.0
+	if _clock_icon != null:
+		_clock_icon.scale = Vector2.ONE * icon_beat if _time_critical else Vector2.ONE
+	if _bolt_icon != null:
+		_bolt_icon.scale = Vector2.ONE * icon_beat if _stamina_critical else Vector2.ONE
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -117,8 +133,48 @@ func set_stats(time_left: int, time_max: int, stamina_left: int, stamina_max: in
 	_stamina_bar.value = maxi(0, stamina_left)
 	_time_ratio = float(time_left) / float(maxi(1, time_max))
 	_stamina_ratio = float(stamina_left) / float(maxi(1, stamina_max))
-	_time_bar.add_theme_stylebox_override("fill", _pick_bar_style(_time_ratio, "green"))
-	_stamina_bar.add_theme_stylebox_override("fill", _pick_bar_style(_stamina_ratio, "orange"))
+	_time_critical = time_left > 0 and (_time_ratio <= 0.15 or time_left <= 5)
+	_stamina_critical = stamina_left > 0 and (_stamina_ratio <= 0.15 or stamina_left <= 5)
+	var time_warn := time_left > 0 and _time_ratio < 0.30
+	var stamina_warn := stamina_left > 0 and _stamina_ratio < 0.30
+
+	_time_label.add_theme_color_override("font_color", RED if (_time_critical or time_left <= 0) else (WARN_TEXT if time_warn else INK))
+	_stamina_label.add_theme_color_override("font_color", RED if (_stamina_critical or stamina_left <= 0) else (WARN_TEXT if stamina_warn else INK))
+	_time_bar.add_theme_stylebox_override("fill", _pick_bar_style(_time_ratio, time_left, "green"))
+	_stamina_bar.add_theme_stylebox_override("fill", _pick_bar_style(_stamina_ratio, stamina_left, "orange"))
+
+	if _prev_time_val >= 0 and time_left < _prev_time_val and (time_warn or _time_critical):
+		_animate_stat_alert(true, _time_critical)
+	if _prev_stamina_val >= 0 and stamina_left < _prev_stamina_val and (stamina_warn or _stamina_critical):
+		_animate_stat_alert(false, _stamina_critical)
+
+	_prev_time_val = time_left
+	_prev_stamina_val = stamina_left
+
+
+func _animate_stat_alert(is_time: bool, is_critical: bool) -> void:
+	var target_ctrl := _time_head if is_time else _stamina_head
+	if target_ctrl == null:
+		return
+	var prev_tw := _time_fx_tween if is_time else _stamina_fx_tween
+	if prev_tw != null and prev_tw.is_running():
+		prev_tw.kill()
+	target_ctrl.pivot_offset = Vector2(target_ctrl.size.x * 0.35, target_ctrl.size.y * 0.5)
+	var peak := 1.15 if is_critical else 1.08
+	var tw := create_tween()
+	if is_time:
+		_time_fx_tween = tw
+	else:
+		_stamina_fx_tween = tw
+	tw.tween_property(target_ctrl, "scale", Vector2(peak, peak), 0.065).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if is_critical:
+		tw.parallel().tween_property(target_ctrl, "rotation", -0.045, 0.05)
+		tw.tween_property(target_ctrl, "rotation", 0.045, 0.055)
+		tw.tween_property(target_ctrl, "rotation", -0.025, 0.045)
+		tw.tween_property(target_ctrl, "rotation", 0.0, 0.045)
+		tw.parallel().tween_property(target_ctrl, "scale", Vector2.ONE, 0.09)
+	else:
+		tw.tween_property(target_ctrl, "scale", Vector2.ONE, 0.13).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func set_status(message: String, is_alert := false) -> void:
@@ -300,10 +356,10 @@ func _prepare_action_styles() -> void:
 	}
 
 
-func _pick_bar_style(ratio: float, normal_key: String) -> StyleBoxFlat:
-	if ratio < 0.15:
+func _pick_bar_style(ratio: float, units_left: int, normal_key: String) -> StyleBoxFlat:
+	if ratio <= 0.15 or units_left <= 5:
 		return _bar_styles["red"] as StyleBoxFlat
-	if ratio < 0.3:
+	if ratio < 0.30:
 		return _bar_styles["yellow"] as StyleBoxFlat
 	return _bar_styles[normal_key] as StyleBoxFlat
 
@@ -367,18 +423,19 @@ func _build_stats(content: VBoxContainer) -> void:
 	time_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	time_box.add_theme_constant_override("separation", 4)
 	row.add_child(time_box)
-	var time_head := HBoxContainer.new()
-	time_head.add_theme_constant_override("separation", 6)
-	time_box.add_child(time_head)
-	var clock_icon := TextureRect.new()
-	clock_icon.texture = IconFactory.create_icon("clock", 18, GREEN)
-	clock_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	clock_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	time_head.add_child(clock_icon)
+	_time_head = HBoxContainer.new()
+	_time_head.add_theme_constant_override("separation", 6)
+	time_box.add_child(_time_head)
+	_clock_icon = TextureRect.new()
+	_clock_icon.texture = IconFactory.create_icon("clock", 18, GREEN)
+	_clock_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_clock_icon.pivot_offset = Vector2(9.0, 9.0)
+	_clock_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_time_head.add_child(_clock_icon)
 	_time_label = Label.new()
 	_time_label.text = "Time  --"
 	_time_label.add_theme_font_size_override("font_size", 19)
-	time_head.add_child(_time_label)
+	_time_head.add_child(_time_label)
 	_time_bar = ProgressBar.new()
 	_time_bar.custom_minimum_size.y = 8
 	_time_bar.show_percentage = false
@@ -389,18 +446,19 @@ func _build_stats(content: VBoxContainer) -> void:
 	stamina_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stamina_box.add_theme_constant_override("separation", 4)
 	row.add_child(stamina_box)
-	var stamina_head := HBoxContainer.new()
-	stamina_head.add_theme_constant_override("separation", 6)
-	stamina_box.add_child(stamina_head)
-	var bolt_icon := TextureRect.new()
-	bolt_icon.texture = IconFactory.create_icon("bolt", 18, ORANGE)
-	bolt_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	bolt_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stamina_head.add_child(bolt_icon)
+	_stamina_head = HBoxContainer.new()
+	_stamina_head.add_theme_constant_override("separation", 6)
+	stamina_box.add_child(_stamina_head)
+	_bolt_icon = TextureRect.new()
+	_bolt_icon.texture = IconFactory.create_icon("bolt", 18, ORANGE)
+	_bolt_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_bolt_icon.pivot_offset = Vector2(9.0, 9.0)
+	_bolt_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stamina_head.add_child(_bolt_icon)
 	_stamina_label = Label.new()
 	_stamina_label.text = "Stamina  --"
 	_stamina_label.add_theme_font_size_override("font_size", 19)
-	stamina_head.add_child(_stamina_label)
+	_stamina_head.add_child(_stamina_label)
 	_stamina_bar = ProgressBar.new()
 	_stamina_bar.custom_minimum_size.y = 8
 	_stamina_bar.show_percentage = false

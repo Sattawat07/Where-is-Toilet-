@@ -9,13 +9,17 @@ const BUMP_SOUND := "res://audio/sfx/bumping-into-obstacles.mp3"
 const LOSS_SOUND := "res://audio/sfx/Game over 3.mp3"
 const WIN_SOUND := "res://audio/sfx/win.mp3"
 const CLICK_SOUND := "res://audio/sfx/click.mp3"
+const DANGER_PULSE_SOUND := "res://audio/sfx/danger-pulse.wav"
 const MUSIC_VOLUME_DB := -14.0
 const EFFECT_VOLUME_DB := -8.0
 const CLICK_VOLUME_DB := -5.0
+const DANGER_VOLUME_DB := -9.5
 const END_VOLUME_DB := -5.0
 const FADE_SECONDS := 0.65
 const LOOP_CROSSFADE_SECONDS := 1.2
 const URGENT_THRESHOLD := 0.3
+const CRITICAL_THRESHOLD := 0.15
+const CRITICAL_UNITS := 5
 
 var _normal: AudioStreamPlayer
 var _normal_next: AudioStreamPlayer
@@ -27,8 +31,12 @@ var _bump: AudioStreamPlayer
 var _win: AudioStreamPlayer
 var _loss: AudioStreamPlayer
 var _click: AudioStreamPlayer
+var _danger: AudioStreamPlayer
 var _current_music: AudioStreamPlayer
 var _music_tween: Tween
+var _danger_active := false
+var _danger_urgency := 0.0
+var _danger_timer := 0.0
 
 
 func _ready() -> void:
@@ -43,9 +51,18 @@ func _ready() -> void:
 	_win = _make_player("WinSound", WIN_SOUND, END_VOLUME_DB, GameSettings.BUS_SFX)
 	_loss = _make_player("LossSound", LOSS_SOUND, END_VOLUME_DB, GameSettings.BUS_SFX)
 	_click = _make_player("ClickSound", CLICK_SOUND, CLICK_VOLUME_DB, GameSettings.BUS_SFX)
+	_danger = _make_wav_player("DangerPulseSound", DANGER_PULSE_SOUND, DANGER_VOLUME_DB, GameSettings.BUS_SFX)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _danger_active and _danger != null and _danger.stream != null:
+		_danger_timer -= delta
+		if _danger_timer <= 0.0:
+			_danger.pitch_scale = lerpf(0.96, 1.18, _danger_urgency)
+			_danger.volume_db = lerpf(DANGER_VOLUME_DB - 2.0, DANGER_VOLUME_DB + 1.5, _danger_urgency)
+			_danger.play()
+			_danger_timer = lerpf(0.92, 0.56, _danger_urgency)
+
 	if _current_music == null or _current_music.stream == null:
 		return
 	if not _current_music.playing:
@@ -58,18 +75,23 @@ func _process(_delta: float) -> void:
 
 func _exit_tree() -> void:
 	_stop_music_tween()
-	for player in [_normal, _normal_next, _urgent, _urgent_next, _walk, _water, _bump, _win, _loss, _click]:
+	_danger_active = false
+	for player in [_normal, _normal_next, _urgent, _urgent_next, _walk, _water, _bump, _win, _loss, _click, _danger]:
 		if player != null:
 			player.stop()
 			player.stream = null
 
 
 func start_round() -> void:
+	_danger_active = false
+	_danger_timer = 0.0
 	_win.stop()
 	_loss.stop()
 	_walk.stop()
 	_water.stop()
 	_bump.stop()
+	if _danger != null:
+		_danger.stop()
 	if _current_music == null or not _current_music.playing:
 		_stop_music_tween()
 		_stop_all_music()
@@ -79,10 +101,25 @@ func start_round() -> void:
 
 func update_resources(time_left: int, time_max: int, stamina_left: int, stamina_max: int) -> void:
 	if time_left <= 0 or stamina_left <= 0 or _win.playing or _loss.playing:
+		_danger_active = false
+		if _danger != null:
+			_danger.stop()
 		return
 	var time_ratio := float(time_left) / float(maxi(1, time_max))
 	var stamina_ratio := float(stamina_left) / float(maxi(1, stamina_max))
-	_switch_music(_urgent if minf(time_ratio, stamina_ratio) < URGENT_THRESHOLD else _normal)
+	var min_ratio := minf(time_ratio, stamina_ratio)
+	_switch_music(_urgent if min_ratio < URGENT_THRESHOLD else _normal)
+	var is_crit := min_ratio <= CRITICAL_THRESHOLD or time_left <= CRITICAL_UNITS or stamina_left <= CRITICAL_UNITS
+	if is_crit:
+		var unit_u := 1.0 - clampf(float(mini(time_left, stamina_left)) / float(CRITICAL_UNITS + 1), 0.0, 1.0)
+		var ratio_u := 1.0 - clampf(min_ratio / CRITICAL_THRESHOLD, 0.0, 1.0)
+		_danger_urgency = clampf(maxf(unit_u, ratio_u), 0.15, 1.0)
+		if not _danger_active:
+			_danger_active = true
+			_danger_timer = 0.08
+	else:
+		_danger_active = false
+		_danger_urgency = 0.0
 
 
 func play_click(pitch := 1.0) -> void:
@@ -128,6 +165,23 @@ func _make_player(node_name: String, path: String, volume: float, bus_name: Stri
 	if stream != null:
 		stream.loop = false
 		player.stream = stream
+	return player
+
+
+func _make_wav_player(node_name: String, path: String, volume: float, bus_name: StringName) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	player.name = node_name
+	player.volume_db = volume
+	player.bus = bus_name
+	add_child(player)
+	if ResourceLoader.exists(path):
+		var imported := load(path) as AudioStream
+		if imported != null:
+			player.stream = imported
+			return player
+	var abs_path := ProjectSettings.globalize_path(path)
+	if FileAccess.file_exists(abs_path):
+		player.stream = AudioStreamWAV.load_from_file(abs_path)
 	return player
 
 
@@ -185,11 +239,14 @@ func _stop_gameplay_audio() -> void:
 	_stop_music_tween()
 	_stop_all_music()
 	_current_music = null
+	_danger_active = false
 	_walk.stop()
 	_water.stop()
 	_bump.stop()
 	_win.stop()
 	_loss.stop()
+	if _danger != null:
+		_danger.stop()
 
 
 func _stop_music_tween() -> void:
