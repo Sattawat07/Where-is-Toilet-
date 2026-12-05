@@ -629,7 +629,8 @@ func _add_play_button(row: HBoxContainer) -> void:
 
 func _build_shell_controls() -> void:
 	_toggle_button = Button.new()
-	_toggle_button.text = "◀"
+	_toggle_button.icon = IconFactory.create_icon("chevron_left", 13, INK)
+	_toggle_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	HOVER_TIPS.set_tip(_toggle_button, "Collapse panel")
 	_toggle_button.theme = theme
 	_toggle_button.custom_minimum_size = Vector2(26, 52)
@@ -743,7 +744,7 @@ func _emit_capture_state() -> void:
 
 func _toggle_panel() -> void:
 	_collapsed = not _collapsed
-	_toggle_button.text = "▶" if _collapsed else "◀"
+	_toggle_button.icon = IconFactory.create_icon("chevron_right" if _collapsed else "chevron_left", 13, INK)
 	HOVER_TIPS.set_tip(_toggle_button, "Expand panel" if _collapsed else "Collapse panel")
 	_layout(true)
 

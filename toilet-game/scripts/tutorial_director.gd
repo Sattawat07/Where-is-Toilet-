@@ -421,7 +421,7 @@ func _wire_signals() -> void:
 			var hint_str := _lessons[_lesson_index].hint_code
 			if panel != null:
 				panel.set_code_text(hint_str)
-				panel.set_status("Hint code inserted — click Run (▶) or Step (▶|) to watch!", false)
+				panel.set_status("Hint code inserted — click Run or Step to watch!", false)
 		)
 		tutorial_ui.next_lesson_requested.connect(func() -> void:
 			_load_lesson(_lesson_index + 1)

@@ -294,7 +294,8 @@ func _build_coach_card() -> void:
 
 	_lesson_toggle = Button.new()
 	_lesson_toggle.theme = COZY_THEME
-	_lesson_toggle.text = "◀"
+	_lesson_toggle.icon = IconFactory.create_icon("chevron_left", 13, INK)
+	_lesson_toggle.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	HOVER_TIPS.set_tip(_lesson_toggle, "Hide lesson")
 	_lesson_toggle.custom_minimum_size = Vector2(26.0, 52.0)
 	_lesson_toggle.add_theme_font_size_override("font_size", 13)
@@ -550,7 +551,7 @@ func _show_lesson_page() -> void:
 
 func _toggle_lesson_panel() -> void:
 	_lesson_collapsed = not _lesson_collapsed
-	_lesson_toggle.text = "▶" if _lesson_collapsed else "◀"
+	_lesson_toggle.icon = IconFactory.create_icon("chevron_right" if _lesson_collapsed else "chevron_left", 13, INK)
 	HOVER_TIPS.set_tip(_lesson_toggle, "Show lesson" if _lesson_collapsed else "Hide lesson")
 	_layout_lesson_panel(true)
 
