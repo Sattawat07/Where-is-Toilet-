@@ -351,11 +351,11 @@ theme_type_variation = &"PrimaryButton"
 text = "Start"
 alignment = 0
 
-[node name="HowToPlayButton" type="Button" parent="MenuArea/Content/MenuSlot/MainMenu"]
+[node name="TutorialButton" type="Button" parent="MenuArea/Content/MenuSlot/MainMenu"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
-text = "How to Play"
+text = "Tutorial"
 alignment = 0
 
 [node name="OptionsButton" type="Button" parent="MenuArea/Content/MenuSlot/MainMenu"]
@@ -532,7 +532,7 @@ text = "Back"
 alignment = 0
 
 [connection signal="pressed" from="MenuArea/Content/MenuSlot/MainMenu/StartButton" to="." method="_show_levels"]
-[connection signal="pressed" from="MenuArea/Content/MenuSlot/MainMenu/HowToPlayButton" to="." method="_show_how_to_play"]
+[connection signal="pressed" from="MenuArea/Content/MenuSlot/MainMenu/TutorialButton" to="." method="_start_tutorial"]
 [connection signal="pressed" from="MenuArea/Content/MenuSlot/MainMenu/OptionsButton" to="." method="_show_options"]
 [connection signal="pressed" from="MenuArea/Content/MenuSlot/MainMenu/CreditsButton" to="." method="_show_credits"]
 [connection signal="pressed" from="MenuArea/Content/MenuSlot/MainMenu/ExitButton" to="." method="_exit_game"]

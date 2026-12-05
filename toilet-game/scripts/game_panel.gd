@@ -50,6 +50,8 @@ var _status_label: Label
 var _play_button: Button
 var _speed_button: Button
 var _toggle_button: Button
+var _title_label: Label
+var _bulb_button: Button
 var _help_modal: HowToPlayModal
 var _settings_modal: SettingsModal
 var _result_modal: ResultModal
@@ -252,6 +254,13 @@ func set_code_font_size(px_size: int) -> void:
 		_code_edit.add_theme_font_size_override("font_size", clampi(px_size, 13, 22))
 
 
+func set_tutorial_mode(enabled: bool, title_text := "Tutorial") -> void:
+	if _title_label != null:
+		_title_label.text = title_text if enabled else "Where is Toilet"
+	if _bulb_button != null:
+		_bulb_button.visible = not enabled
+
+
 func open_settings(settings: GameSettings) -> void:
 	if _settings_modal == null:
 		return
@@ -433,13 +442,13 @@ func _build_header(content: VBoxContainer) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	content.add_child(row)
-	var title := Label.new()
-	title.text = "Where is Toilet"
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 23)
-	title.add_theme_color_override("font_color", INK)
-	row.add_child(title)
+	_title_label = Label.new()
+	_title_label.text = "Where is Toilet"
+	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_title_label.add_theme_font_size_override("font_size", 23)
+	_title_label.add_theme_color_override("font_color", INK)
+	row.add_child(_title_label)
 	var gear_btn := Button.new()
 	gear_btn.icon = IconFactory.create_icon("gear", 18, INK)
 	gear_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -450,16 +459,16 @@ func _build_header(content: VBoxContainer) -> void:
 		settings_opened.emit()
 	)
 	row.add_child(gear_btn)
-	var bulb_btn := Button.new()
-	bulb_btn.icon = IconFactory.create_icon("bulb", 18, Color("d9821e"))
-	bulb_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	bulb_btn.tooltip_text = "Show Solution (Dijkstra)"
-	bulb_btn.custom_minimum_size = Vector2(32, 32)
-	bulb_btn.pressed.connect(func() -> void:
+	_bulb_button = Button.new()
+	_bulb_button.icon = IconFactory.create_icon("bulb", 18, Color("d9821e"))
+	_bulb_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bulb_button.tooltip_text = "Show Solution (Dijkstra)"
+	_bulb_button.custom_minimum_size = Vector2(32, 32)
+	_bulb_button.pressed.connect(func() -> void:
 		ui_clicked.emit()
 		solution_prompt_requested.emit()
 	)
-	row.add_child(bulb_btn)
+	row.add_child(_bulb_button)
 	var help := Button.new()
 	help.text = "?"
 	help.tooltip_text = "How to play"

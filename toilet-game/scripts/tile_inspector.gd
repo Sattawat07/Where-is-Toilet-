@@ -10,6 +10,7 @@ const NO_CELL := LevelMap.NO_CELL
 @export var overlay_ui: MapOverlayUI
 @export var panel: GamePanel
 @export var compass_widget: CompassWidget
+@export var extra_blocker: Control
 
 var _hover_cell := NO_CELL
 var _last_mouse_pos := Vector2(-1.0, -1.0)
@@ -130,7 +131,13 @@ func _cell_at_screen(screen_point: Vector2) -> Vector2i:
 func _is_pointer_blocked(screen_point: Vector2) -> bool:
 	var over_panel := panel != null and panel.is_pointer_over_panel(screen_point)
 	var over_compass := compass_widget != null and compass_widget.visible and compass_widget.get_global_rect().has_point(screen_point)
-	return over_panel or over_compass
+	var over_extra := false
+	if extra_blocker != null and extra_blocker.visible:
+		if extra_blocker.has_method("is_blocking_point"):
+			over_extra = bool(extra_blocker.call("is_blocking_point", screen_point))
+		else:
+			over_extra = extra_blocker.get_global_rect().has_point(screen_point)
+	return over_panel or over_compass or over_extra
 
 
 func _set_hover(cell: Vector2i) -> void:

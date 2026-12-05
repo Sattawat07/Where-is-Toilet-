@@ -54,7 +54,6 @@ var _levels_prompt_text: String
 var _intro_music: AudioStreamPlayer
 var _click_sfx: AudioStreamPlayer
 var _hover_sfx: AudioStreamPlayer
-var _how_to_play_modal: HowToPlayModal
 var _button_tweens: Dictionary = {}
 var _base_labels: Dictionary = {}
 
@@ -72,15 +71,6 @@ func _ready() -> void:
 	_load_settings()
 	_description_text = %Description.text
 	_setup_interactive_buttons()
-	_how_to_play_modal = HowToPlayModal.new()
-	_how_to_play_modal.set_allow_try_example(false)
-	_how_to_play_modal.hide()
-	_how_to_play_modal.ui_clicked.connect(func() -> void: _play_click(1.0))
-	_how_to_play_modal.closed.connect(func() -> void:
-		if _menu_button != null and _main_menu.visible:
-			_menu_button.grab_focus()
-	)
-	add_child(_how_to_play_modal)
 	%StartButton.grab_focus()
 	_animate_title()
 
@@ -331,19 +321,13 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"ui_cancel"):
-		if _how_to_play_modal != null and _how_to_play_modal.visible:
-			_play_click(0.92)
-			_how_to_play_modal.close_modal()
-			get_viewport().set_input_as_handled()
-			return
-		if not _main_menu.visible:
-			_play_click(0.92)
-			get_viewport().set_input_as_handled()
-			if _difficulty_menu.visible:
-				_back_to_levels()
-			else:
-				_show_main_menu()
+	if event.is_action_pressed(&"ui_cancel") and not _main_menu.visible:
+		_play_click(0.92)
+		get_viewport().set_input_as_handled()
+		if _difficulty_menu.visible:
+			_back_to_levels()
+		else:
+			_show_main_menu()
 
 
 func _fit_camera() -> void:
@@ -454,10 +438,10 @@ func _show_options() -> void:
 	_volume.grab_focus()
 
 
-func _show_how_to_play() -> void:
-	_menu_button = %HowToPlayButton
-	if _how_to_play_modal != null:
-		_how_to_play_modal.open_modal()
+func _start_tutorial() -> void:
+	var result := get_tree().change_scene_to_file("res://tutorial.tscn")
+	if result != OK:
+		push_error("Could not open tutorial scene: %s" % error_string(result))
 
 
 func _show_credits() -> void:
