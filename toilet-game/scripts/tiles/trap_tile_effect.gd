@@ -28,7 +28,7 @@ func apply_on_enter(state: GameState, next_cell: Vector2i, cell_label: String) -
 	return StepResult.moved(
 		total_time,
 		total_stamina,
-		"-%ds  -%d⚡" % [total_time, total_stamina],
+		"-%ds  -%d ST" % [total_time, total_stamina],
 		COLOR_TRAP,
 		status,
 		not status.is_empty()

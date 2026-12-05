@@ -27,6 +27,7 @@ var _reached_goal_pending := false
 var _ui_captured := false
 var _speed_multiplier := 1.0
 var _move_tween: Tween
+var _loss_popup_tween: Tween
 var _win_cutscene: WinCutscene
 var _audio: GameAudio
 
@@ -40,11 +41,12 @@ func _ready() -> void:
 	_wire_signals()
 	if level_map == null or not level_map.ensure_loaded():
 		if panel != null:
-			panel.set_status("⚠️ Level data could not load.", true)
+			panel.set_status("Level data could not load.", true)
 		return
 	var hud_layer := hud if hud != null else get_node_or_null("../HUD") as CanvasLayer
 	_win_cutscene = WinCutscene.new()
 	_win_cutscene.configure(player, goal_toilet, camera_framer.camera, camera_framer, hud_layer)
+	_win_cutscene.finished.connect(_show_win_popup)
 	add_child(_win_cutscene)
 	_audio = GameAudio.new()
 	_audio.name = "GameAudio"
@@ -59,7 +61,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if panel != null and panel.is_modal_open():
 		return
 	if _win_cutscene != null and _win_cutscene.is_playing():
-		_win_cutscene.cancel()
+		_win_cutscene.skip_to_end()
 		get_viewport().set_input_as_handled()
 		return
 	if _audio != null:
@@ -69,6 +71,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func return_to_lobby() -> void:
+	_cancel_loss_popup_tween()
 	if _win_cutscene != null:
 		_win_cutscene.cancel()
 	if command_runner != null:
@@ -131,6 +134,9 @@ func try_step(direction: Vector2i) -> bool:
 
 func step_back() -> bool:
 	var returning_from_result := _state.is_over
+	_cancel_loss_popup_tween()
+	if panel != null:
+		panel.hide_result()
 	if _win_cutscene != null:
 		_win_cutscene.cancel()
 	if command_runner != null:
@@ -166,7 +172,7 @@ func step_back() -> bool:
 		command_runner.restore_snapshot(snap.runner_snapshot)
 
 	if overlay_ui != null and (refund_time > 0 or refund_stamina > 0):
-		var popup := "+%ds  +%d⚡" % [refund_time, refund_stamina] if refund_time > 0 else "+%d⚡" % refund_stamina
+		var popup := "+%ds  +%d ST" % [refund_time, refund_stamina] if refund_time > 0 else "+%d ST" % refund_stamina
 		overlay_ui.show_float(popup, snap.player_position + Vector3.UP * 2.6, UNDO_COLOR)
 
 	if panel != null:
@@ -182,8 +188,11 @@ func step_back() -> bool:
 
 
 func restart() -> void:
+	_cancel_loss_popup_tween()
 	if _win_cutscene != null:
 		_win_cutscene.cancel()
+	if panel != null:
+		panel.hide_result()
 	if _move_tween != null:
 		_move_tween.kill()
 		_move_tween = null
@@ -233,6 +242,11 @@ func _wire_signals() -> void:
 		panel.lobby_pressed.connect(return_to_lobby)
 		panel.settings_opened.connect(_open_settings_menu)
 		panel.new_round_requested.connect(_on_new_round_requested)
+		panel.result_undo_requested.connect(func() -> void: step_back())
+		panel.locked_buzz_requested.connect(func() -> void:
+			if _audio != null:
+				_audio.play_click(0.68)
+		)
 		panel.ui_clicked.connect(_on_ui_clicked)
 		panel.run_pressed.connect(_on_run_pressed)
 		panel.step_pressed.connect(_on_step_pressed)
@@ -324,6 +338,7 @@ func _on_step_finished() -> void:
 
 
 func _present_outcome(won: bool) -> void:
+	_cancel_loss_popup_tween()
 	if won:
 		LevelProgress.complete_level_one()
 		player.play_victory()
@@ -334,12 +349,62 @@ func _present_outcome(won: bool) -> void:
 			overlay_ui.show_float("Goal!", player.global_position + Vector3.UP * 3.0, Color("3da35d"))
 		if _win_cutscene != null:
 			_win_cutscene.play()
+		else:
+			_show_win_popup()
 	else:
+		player.play_defeat()
 		_audio.play_loss()
 		if panel != null:
 			panel.set_status("Out of time or stamina.", true)
 		if overlay_ui != null:
 			overlay_ui.show_float("Out!", player.global_position + Vector3.UP * 3.0, Color("d9534f"))
+		_loss_popup_tween = create_tween()
+		_loss_popup_tween.tween_interval(0.75)
+		_loss_popup_tween.tween_callback(_show_loss_popup)
+
+
+func _show_win_popup() -> void:
+	if panel == null or not _state.has_won:
+		return
+	panel.show_win_result(
+		_settings.get_difficulty_name(),
+		_state.time_left,
+		_state.starting_time,
+		_state.stamina_left,
+		_state.starting_stamina,
+		_history.size()
+	)
+
+
+func _show_loss_popup() -> void:
+	if panel == null or not _state.has_lost:
+		return
+	var out_time := _state.time_left <= 0
+	var out_stamina := _state.stamina_left <= 0
+	var cause_title := "OUT OF TIME & STAMINA!"
+	if out_time and not out_stamina:
+		cause_title = "OUT OF TIME!"
+	elif out_stamina and not out_time:
+		cause_title = "OUT OF STAMINA!"
+	var tiles_to_goal := absi(_state.cell.x - level_map.goal_cell.x) + absi(_state.cell.y - level_map.goal_cell.y)
+	panel.show_loss_result(
+		cause_title,
+		level_map.cell_name(_state.cell),
+		tiles_to_goal,
+		_settings.get_difficulty_name(),
+		_state.time_left,
+		_state.starting_time,
+		_state.stamina_left,
+		_state.starting_stamina,
+		_history.size(),
+		not _history.is_empty()
+	)
+
+
+func _cancel_loss_popup_tween() -> void:
+	if _loss_popup_tween != null and _loss_popup_tween.is_running():
+		_loss_popup_tween.kill()
+	_loss_popup_tween = null
 
 
 func _sync_stats() -> void:

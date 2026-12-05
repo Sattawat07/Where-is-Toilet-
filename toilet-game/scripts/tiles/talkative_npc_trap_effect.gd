@@ -19,7 +19,7 @@ func get_extra_time() -> int:
 func get_trap_status(cell_label: String) -> String:
 	if _visited:
 		return ""
-	return "⚠️ Chatty stranger at %s · -%ds extra" % [cell_label, FIRST_VISIT_TIME]
+	return "Chatty stranger at %s · -%ds extra" % [cell_label, FIRST_VISIT_TIME]
 
 
 func _on_triggered() -> void:

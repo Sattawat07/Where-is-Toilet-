@@ -39,6 +39,7 @@ const TERRAIN_VIEW_RADIUS := 19.0
 @onready var _camera: Camera3D = %OrbitCamera
 @onready var _main_menu: VBoxContainer = %MainMenu
 @onready var _levels_menu: VBoxContainer = %LevelsMenu
+@onready var _difficulty_menu: VBoxContainer = %DifficultyMenu
 @onready var _options_menu: VBoxContainer = %OptionsMenu
 @onready var _credits_menu: VBoxContainer = %CreditsMenu
 @onready var _volume: HSlider = %Volume
@@ -131,7 +132,7 @@ func _play_hover_tick() -> void:
 
 
 func _setup_interactive_buttons() -> void:
-	for container in [_main_menu, _levels_menu, _options_menu, _credits_menu]:
+	for container in [_main_menu, _levels_menu, _difficulty_menu, _options_menu, _credits_menu]:
 		for child in container.get_children():
 			if child is Button:
 				var btn := child as Button
@@ -154,6 +155,7 @@ func _on_button_hover(btn: Button, entered: bool) -> void:
 		existing.kill()
 
 	var is_level_menu := btn.get_parent() == _levels_menu
+	var is_diff_menu := btn.get_parent() == _difficulty_menu
 	if btn.disabled:
 		var locked_tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		_button_tweens[btn] = locked_tween
@@ -170,7 +172,7 @@ func _on_button_hover(btn: Button, entered: bool) -> void:
 	if entered and btn.is_visible_in_tree():
 		_play_hover_tick()
 
-	var target_scale := Vector2(1.055, 1.055) if is_level_menu and entered else (Vector2(1.035, 1.035) if entered else Vector2.ONE)
+	var target_scale := Vector2(1.055, 1.055) if (is_level_menu or is_diff_menu) and entered else (Vector2(1.035, 1.035) if entered else Vector2.ONE)
 	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_button_tweens[btn] = tw
 	tw.tween_property(btn, "scale", target_scale, 0.16)
@@ -182,9 +184,25 @@ func _on_button_hover(btn: Button, entered: bool) -> void:
 			if entered and _levels_menu.visible:
 				%Description.text = "Guide the hero across Cozy Park to the toilet!"
 		elif btn.name == "LevelsBack":
-			btn.text = ("←  " + base_label) if entered else base_label
+			btn.text = ("<  " + base_label) if entered else base_label
 			if entered and _levels_menu.visible:
 				%Description.text = _levels_prompt_text
+	elif is_diff_menu:
+		var diff_base := String(_base_labels.get(btn, btn.text))
+		if btn.name == "DifficultyBack":
+			btn.text = ("<  " + diff_base) if entered else diff_base
+			if entered and _difficulty_menu.visible:
+				%Description.text = "Choose difficulty for Level 1 · Cozy Park."
+		else:
+			btn.text = ("▶  " + diff_base) if entered else diff_base
+			if entered and _difficulty_menu.visible:
+				match btn.name:
+					"EasyButton":
+						%Description.text = "Generous time and stamina — plenty of room to explore."
+					"MediumButton":
+						%Description.text = "Balanced challenge — plan your route and avoid extra delays."
+					"HardButton":
+						%Description.text = "Tight resources — every single step counts!"
 
 
 func _on_locked_level_input(event: InputEvent, btn: Button) -> void:
@@ -307,7 +325,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel") and not _main_menu.visible:
 		_play_click(0.92)
 		get_viewport().set_input_as_handled()
-		_show_main_menu()
+		if _difficulty_menu.visible:
+			_back_to_levels()
+		else:
+			_show_main_menu()
 
 
 func _fit_camera() -> void:
@@ -343,10 +364,53 @@ func _update_camera() -> void:
 	_camera.look_at(focus)
 
 
-func _start_game() -> void:
+func _start_game_with_difficulty(diff: GameSettings.Difficulty) -> void:
+	if _game_settings == null:
+		_game_settings = GameSettings.load_or_default()
+	_game_settings.difficulty = diff
+	_game_settings.save()
 	var result := get_tree().change_scene_to_file("res://loading/level_loading.tscn")
 	if result != OK:
 		push_error("Could not open the loading screen: %s" % error_string(result))
+
+
+func _select_easy() -> void:
+	_start_game_with_difficulty(GameSettings.Difficulty.EASY)
+
+
+func _select_medium() -> void:
+	_start_game_with_difficulty(GameSettings.Difficulty.MEDIUM)
+
+
+func _select_hard() -> void:
+	_start_game_with_difficulty(GameSettings.Difficulty.HARD)
+
+
+func _show_difficulty() -> void:
+	if _game_settings == null:
+		_game_settings = GameSettings.load_or_default()
+	var easy_btn: Button = %EasyButton
+	var med_btn: Button = %MediumButton
+	var hard_btn: Button = %HardButton
+	easy_btn.theme_type_variation = &"PrimaryButton" if _game_settings.difficulty == GameSettings.Difficulty.EASY else &""
+	med_btn.theme_type_variation = &"PrimaryButton" if _game_settings.difficulty == GameSettings.Difficulty.MEDIUM else &""
+	hard_btn.theme_type_variation = &"PrimaryButton" if _game_settings.difficulty == GameSettings.Difficulty.HARD else &""
+	%Description.text = "Choose difficulty for Level 1 · Cozy Park."
+	_levels_menu.hide()
+	_difficulty_menu.show()
+	_animate_menu_items(_difficulty_menu)
+	match _game_settings.difficulty:
+		GameSettings.Difficulty.EASY:
+			easy_btn.grab_focus()
+		GameSettings.Difficulty.HARD:
+			hard_btn.grab_focus()
+		_:
+			med_btn.grab_focus()
+
+
+func _back_to_levels() -> void:
+	_difficulty_menu.hide()
+	_show_levels()
 
 
 func _show_levels() -> void:
@@ -389,6 +453,7 @@ func _show_main_menu() -> void:
 	_options_menu.hide()
 	_credits_menu.hide()
 	_levels_menu.hide()
+	_difficulty_menu.hide()
 	%Description.text = _description_text
 	_main_menu.show()
 	_animate_menu_items(_main_menu)

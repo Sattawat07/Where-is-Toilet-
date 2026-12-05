@@ -24,6 +24,6 @@ func apply_on_enter(state: GameState, next_cell: Vector2i, _cell_label: String) 
 	return StepResult.moved(
 		total_time,
 		BASE_STEP_STAMINA,
-		"-%ds  -%d⚡" % [total_time, BASE_STEP_STAMINA],
+		"-%ds  -%d ST" % [total_time, BASE_STEP_STAMINA],
 		COLOR_WATER
 	)

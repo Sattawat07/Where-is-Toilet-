@@ -114,11 +114,11 @@ func get_stamina_range() -> Vector2i:
 func get_difficulty_summary() -> String:
 	match difficulty:
 		Difficulty.EASY:
-			return "55–65s · 50–60⚡"
+			return "55–65s · 50–60 Stamina"
 		Difficulty.HARD:
-			return "31–37s · 29–35⚡"
+			return "31–37s · 29–35 Stamina"
 		_:
-			return "41–49s · 38–46⚡"
+			return "41–49s · 38–46 Stamina"
 
 
 func get_difficulty_name() -> String:

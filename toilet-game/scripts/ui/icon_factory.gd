@@ -25,6 +25,25 @@ static func create_icon(kind: String, icon_size: int, color: Color) -> ImageText
 			_fill_triangle(img, Vector2(s * 0.50, s * 0.10), Vector2(s * 0.50, s * 0.40), Vector2(s * 0.78, s * 0.25), color)
 		"gear":
 			_fill_gear(img, Vector2(s * 0.50, s * 0.50), s * 0.15, s * 0.31, s * 0.42, 8, color)
+		"clock":
+			_fill_ring_arc(img, Vector2(s * 0.50, s * 0.54), s * 0.30, s * 0.41, 0.0, TAU - 0.001, color)
+			_fill_rect(img, int(s * 0.40), int(s * 0.08), int(s * 0.60), int(s * 0.16), color)
+			_fill_rect(img, int(s * 0.46), int(s * 0.30), int(s * 0.54), int(s * 0.56), color)
+			_fill_rect(img, int(s * 0.48), int(s * 0.50), int(s * 0.69), int(s * 0.58), color)
+		"bolt":
+			_fill_triangle(img, Vector2(s * 0.58, s * 0.08), Vector2(s * 0.22, s * 0.54), Vector2(s * 0.52, s * 0.54), color)
+			_fill_triangle(img, Vector2(s * 0.42, s * 0.92), Vector2(s * 0.78, s * 0.44), Vector2(s * 0.48, s * 0.44), color)
+		"home":
+			_fill_triangle(img, Vector2(s * 0.50, s * 0.14), Vector2(s * 0.12, s * 0.50), Vector2(s * 0.88, s * 0.50), color)
+			_fill_rect(img, int(s * 0.24), int(s * 0.48), int(s * 0.42), int(s * 0.86), color)
+			_fill_rect(img, int(s * 0.58), int(s * 0.48), int(s * 0.76), int(s * 0.86), color)
+			_fill_rect(img, int(s * 0.24), int(s * 0.48), int(s * 0.76), int(s * 0.64), color)
+		"next":
+			_fill_triangle(img, Vector2(s * 0.26, s * 0.18), Vector2(s * 0.26, s * 0.82), Vector2(s * 0.78, s * 0.50), color)
+		"star_filled":
+			_fill_star(img, Vector2(s * 0.50, s * 0.52), s * 0.42, s * 0.18, color)
+		"star_empty":
+			_fill_star_outline(img, Vector2(s * 0.50, s * 0.52), s * 0.42, s * 0.18, s * 0.29, s * 0.11, color)
 	img.resize(icon_size, icon_size, Image.INTERPOLATE_BILINEAR)
 	return ImageTexture.create_from_image(img)
 
@@ -55,7 +74,7 @@ static func _fill_ring_arc(
 	end_rad: float,
 	color: Color
 ) -> void:
-	var span := wrapf(end_rad - start_rad, 0.0, TAU)
+	var span := TAU if end_rad - start_rad >= TAU - 0.01 else wrapf(end_rad - start_rad, 0.0, TAU)
 	for py in range(img.get_height()):
 		for px in range(img.get_width()):
 			var rel := Vector2(px + 0.5, py + 0.5) - center
@@ -89,4 +108,39 @@ static func _fill_gear(
 				continue
 			var wrapped := fposmod(rel.angle() + half_tooth, step_ang) - half_tooth
 			if absf(wrapped) <= half_tooth:
+				img.set_pixel(px, py, color)
+
+
+static func _star_polygon(center: Vector2, outer_r: float, inner_r: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in range(10):
+		var rad := -PI * 0.5 + float(i) * PI * 0.2
+		var r := outer_r if i % 2 == 0 else inner_r
+		pts.append(center + Vector2(cos(rad), sin(rad)) * r)
+	return pts
+
+
+static func _fill_star(img: Image, center: Vector2, outer_r: float, inner_r: float, color: Color) -> void:
+	var poly := _star_polygon(center, outer_r, inner_r)
+	for py in range(img.get_height()):
+		for px in range(img.get_width()):
+			if Geometry2D.is_point_in_polygon(Vector2(px + 0.5, py + 0.5), poly):
+				img.set_pixel(px, py, color)
+
+
+static func _fill_star_outline(
+	img: Image,
+	center: Vector2,
+	outer_r: float,
+	inner_r: float,
+	cut_outer_r: float,
+	cut_inner_r: float,
+	color: Color
+) -> void:
+	var outer_poly := _star_polygon(center, outer_r, inner_r)
+	var inner_poly := _star_polygon(center, cut_outer_r, cut_inner_r)
+	for py in range(img.get_height()):
+		for px in range(img.get_width()):
+			var pt := Vector2(px + 0.5, py + 0.5)
+			if Geometry2D.is_point_in_polygon(pt, outer_poly) and not Geometry2D.is_point_in_polygon(pt, inner_poly):
 				img.set_pixel(px, py, color)

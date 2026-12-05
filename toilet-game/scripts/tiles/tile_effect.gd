@@ -39,7 +39,7 @@ func apply_on_enter(state: GameState, next_cell: Vector2i, _cell_label: String) 
 	return StepResult.moved(
 		BASE_STEP_TIME,
 		BASE_STEP_STAMINA,
-		"-%ds  -%d⚡" % [BASE_STEP_TIME, BASE_STEP_STAMINA],
+		"-%ds  -%d ST" % [BASE_STEP_TIME, BASE_STEP_STAMINA],
 		COLOR_STEP
 	)
 
@@ -48,9 +48,9 @@ func apply_on_blocked(state: GameState, cell_label: String) -> StepResult:
 	state.spend_resources(0, BASE_STEP_STAMINA)
 	return StepResult.blocked(
 		BASE_STEP_STAMINA,
-		"-%d⚡" % BASE_STEP_STAMINA,
+		"-%d ST" % BASE_STEP_STAMINA,
 		COLOR_ALERT,
-		"🚫 Blocked at %s · -1 stamina" % cell_label
+		"Blocked at %s · -1 stamina" % cell_label
 	)
 
 

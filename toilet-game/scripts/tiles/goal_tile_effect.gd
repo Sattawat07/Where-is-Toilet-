@@ -16,7 +16,7 @@ func apply_on_enter(state: GameState, next_cell: Vector2i, _cell_label: String) 
 	return StepResult.moved(
 		BASE_STEP_TIME,
 		BASE_STEP_STAMINA,
-		"-%ds  -%d⚡" % [BASE_STEP_TIME, BASE_STEP_STAMINA],
+		"-%ds  -%d ST" % [BASE_STEP_TIME, BASE_STEP_STAMINA],
 		COLOR_STEP,
 		"",
 		false,

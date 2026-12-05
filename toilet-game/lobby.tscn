@@ -409,6 +409,44 @@ layout_mode = 2
 text = "Back"
 alignment = 0
 
+[node name="DifficultyMenu" type="VBoxContainer" parent="MenuArea/Content/MenuSlot"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="EasyButton" type="Button" parent="MenuArea/Content/MenuSlot/DifficultyMenu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Easy  ·  55–65s, 50–60 ST"
+alignment = 0
+
+[node name="MediumButton" type="Button" parent="MenuArea/Content/MenuSlot/DifficultyMenu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Medium  ·  41–49s, 38–46 ST"
+alignment = 0
+
+[node name="HardButton" type="Button" parent="MenuArea/Content/MenuSlot/DifficultyMenu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Hard  ·  31–37s, 29–35 ST"
+alignment = 0
+
+[node name="DifficultyBack" type="Button" parent="MenuArea/Content/MenuSlot/DifficultyMenu"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Back"
+alignment = 0
+
 [node name="OptionsMenu" type="VBoxContainer" parent="MenuArea/Content/MenuSlot"]
 unique_name_in_owner = true
 visible = false
@@ -490,8 +528,12 @@ alignment = 0
 [connection signal="pressed" from="MenuArea/Content/MenuSlot/MainMenu/OptionsButton" to="." method="_show_options"]
 [connection signal="pressed" from="MenuArea/Content/MenuSlot/MainMenu/CreditsButton" to="." method="_show_credits"]
 [connection signal="pressed" from="MenuArea/Content/MenuSlot/MainMenu/ExitButton" to="." method="_exit_game"]
-[connection signal="pressed" from="MenuArea/Content/MenuSlot/LevelsMenu/Level1Button" to="." method="_start_game"]
+[connection signal="pressed" from="MenuArea/Content/MenuSlot/LevelsMenu/Level1Button" to="." method="_show_difficulty"]
 [connection signal="pressed" from="MenuArea/Content/MenuSlot/LevelsMenu/LevelsBack" to="." method="_show_main_menu"]
+[connection signal="pressed" from="MenuArea/Content/MenuSlot/DifficultyMenu/EasyButton" to="." method="_select_easy"]
+[connection signal="pressed" from="MenuArea/Content/MenuSlot/DifficultyMenu/MediumButton" to="." method="_select_medium"]
+[connection signal="pressed" from="MenuArea/Content/MenuSlot/DifficultyMenu/HardButton" to="." method="_select_hard"]
+[connection signal="pressed" from="MenuArea/Content/MenuSlot/DifficultyMenu/DifficultyBack" to="." method="_back_to_levels"]
 [connection signal="value_changed" from="MenuArea/Content/MenuSlot/OptionsMenu/Volume" to="." method="_apply_volume"]
 [connection signal="pressed" from="MenuArea/Content/MenuSlot/OptionsMenu/OptionsBack" to="." method="_show_main_menu"]
 [connection signal="pressed" from="MenuArea/Content/MenuSlot/CreditsMenu/CreditsBack" to="." method="_show_main_menu"]

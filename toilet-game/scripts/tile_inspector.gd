@@ -172,9 +172,9 @@ func _update_selection() -> void:
 	var rows := last_row - first_row + 1
 	var total := columns * rows
 	if total > 1:
-		_selection_badge_text = "%d tiles (%d×%d) · ✅%d 🚫%d 💧%d" % [total, columns, rows, walkable, blocked, water]
+		_selection_badge_text = "%d tiles (%d×%d) · Open %d · Blocked %d · Water %d" % [total, columns, rows, walkable, blocked, water]
 		if traps > 0:
-			_selection_badge_text += " ⚠️%d" % traps
+			_selection_badge_text += " · Traps %d" % traps
 	else:
 		var single_effect := level_map.effect_at(_selection_end)
 		_selection_badge_text = "%s · %s" % [level_map.cell_name(_selection_end), single_effect.get_description()]

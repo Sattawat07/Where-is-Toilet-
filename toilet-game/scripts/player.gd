@@ -29,6 +29,15 @@ func play_victory() -> void:
 	_animations.play("Victory", 0.2)
 
 
+func play_defeat() -> void:
+	if _animations.has_animation("Defeat"):
+		_animations.get_animation("Defeat").loop_mode = Animation.LOOP_NONE
+		_animations.play("Defeat", 0.2)
+	elif _animations.has_animation("Death"):
+		_animations.get_animation("Death").loop_mode = Animation.LOOP_NONE
+		_animations.play("Death", 0.2)
+
+
 func play_cutscene_animation(animation_name: StringName) -> void:
 	if _animations.has_animation(animation_name):
 		_animations.play(animation_name, 0.1)

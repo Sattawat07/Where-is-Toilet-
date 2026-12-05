@@ -6,7 +6,7 @@ const EXTRA_STAMINA := 2
 
 
 func get_description() -> String:
-	return "Wet floor (+%ds, +%d⚡)" % [EXTRA_TIME, EXTRA_STAMINA]
+	return "Wet floor (+%ds, +%d ST)" % [EXTRA_TIME, EXTRA_STAMINA]
 
 
 func get_extra_time() -> int:
@@ -18,4 +18,4 @@ func get_extra_stamina() -> int:
 
 
 func get_trap_status(cell_label: String) -> String:
-	return "⚠️ Wet floor at %s · -3s / -3 stamina" % cell_label
+	return "Wet floor at %s · -3s / -3 stamina" % cell_label

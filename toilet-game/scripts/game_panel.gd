@@ -9,6 +9,8 @@ signal reset_pressed
 signal lobby_pressed
 signal settings_opened
 signal new_round_requested
+signal result_undo_requested
+signal locked_buzz_requested
 signal ui_clicked
 signal speed_changed(multiplier: float)
 signal panel_frame_changed(right_strip: float, collapsed: bool, safe_right_edge: float, animated: bool)
@@ -43,6 +45,7 @@ var _speed_button: Button
 var _toggle_button: Button
 var _help_backdrop: ColorRect
 var _settings_modal: SettingsModal
+var _result_modal: ResultModal
 var _exec_arrow_icon: ImageTexture
 var _play_icon: ImageTexture
 var _stop_icon: ImageTexture
@@ -74,7 +77,7 @@ func _attach_shell_controls() -> void:
 	var hud := get_parent()
 	if hud == null:
 		return
-	for control in [_toggle_button, _help_backdrop, _settings_modal]:
+	for control in [_toggle_button, _help_backdrop, _settings_modal, _result_modal]:
 		if control != null and control.get_parent() == null:
 			hud.add_child(control)
 	_layout(false)
@@ -100,11 +103,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		ui_clicked.emit()
 		_settings_modal.close_modal()
 		get_viewport().set_input_as_handled()
+	elif _result_modal != null and _result_modal.visible:
+		get_viewport().set_input_as_handled()
 
 
 func set_stats(time_left: int, time_max: int, stamina_left: int, stamina_max: int) -> void:
-	_time_label.text = "⏱  %d" % time_left
-	_stamina_label.text = "⚡  %d" % stamina_left
+	_time_label.text = "Time  %d" % time_left
+	_stamina_label.text = "Stamina  %d" % stamina_left
 	_time_bar.max_value = maxi(1, time_max)
 	_time_bar.value = maxi(0, time_left)
 	_stamina_bar.max_value = maxi(1, stamina_max)
@@ -184,6 +189,63 @@ func open_settings(settings: GameSettings) -> void:
 	_emit_capture_state()
 
 
+func show_win_result(
+	difficulty_name: String,
+	time_left: int,
+	time_max: int,
+	stamina_left: int,
+	stamina_max: int,
+	steps_used: int
+) -> void:
+	if _result_modal == null:
+		return
+	if _help_backdrop != null and _help_backdrop.visible:
+		_help_backdrop.hide()
+	if _settings_modal != null and _settings_modal.visible:
+		_settings_modal.close_modal()
+	_result_modal.show_win(difficulty_name, time_left, time_max, stamina_left, stamina_max, steps_used)
+	_emit_capture_state()
+
+
+func show_loss_result(
+	cause_title: String,
+	stopped_cell_label: String,
+	tiles_to_goal: int,
+	difficulty_name: String,
+	time_left: int,
+	time_max: int,
+	stamina_left: int,
+	stamina_max: int,
+	steps_used: int,
+	can_undo: bool
+) -> void:
+	if _result_modal == null:
+		return
+	if _help_backdrop != null and _help_backdrop.visible:
+		_help_backdrop.hide()
+	if _settings_modal != null and _settings_modal.visible:
+		_settings_modal.close_modal()
+	_result_modal.show_loss(
+		cause_title,
+		stopped_cell_label,
+		tiles_to_goal,
+		difficulty_name,
+		time_left,
+		time_max,
+		stamina_left,
+		stamina_max,
+		steps_used,
+		can_undo
+	)
+	_emit_capture_state()
+
+
+func hide_result() -> void:
+	if _result_modal != null and _result_modal.visible:
+		_result_modal.close_modal()
+		_emit_capture_state()
+
+
 func clear_highlight() -> void:
 	if _highlighted_line >= 0 and _highlighted_line < _code_edit.get_line_count():
 		_code_edit.set_line_background_color(_highlighted_line, Color.TRANSPARENT)
@@ -198,7 +260,8 @@ func is_code_edit_focused() -> bool:
 func is_modal_open() -> bool:
 	var help_open := _help_backdrop != null and _help_backdrop.visible
 	var settings_open := _settings_modal != null and _settings_modal.visible
-	return help_open or settings_open
+	var result_open := _result_modal != null and _result_modal.visible
+	return help_open or settings_open or result_open
 
 
 func is_pointer_over_panel(screen_point: Vector2) -> bool:
@@ -298,27 +361,45 @@ func _build_stats(content: VBoxContainer) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	content.add_child(row)
+
 	var time_box := VBoxContainer.new()
 	time_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	time_box.add_theme_constant_override("separation", 3)
+	time_box.add_theme_constant_override("separation", 4)
 	row.add_child(time_box)
+	var time_head := HBoxContainer.new()
+	time_head.add_theme_constant_override("separation", 6)
+	time_box.add_child(time_head)
+	var clock_icon := TextureRect.new()
+	clock_icon.texture = IconFactory.create_icon("clock", 18, GREEN)
+	clock_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	clock_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	time_head.add_child(clock_icon)
 	_time_label = Label.new()
-	_time_label.text = "⏱  --"
-	_time_label.add_theme_font_size_override("font_size", 22)
-	time_box.add_child(_time_label)
+	_time_label.text = "Time  --"
+	_time_label.add_theme_font_size_override("font_size", 19)
+	time_head.add_child(_time_label)
 	_time_bar = ProgressBar.new()
 	_time_bar.custom_minimum_size.y = 8
 	_time_bar.show_percentage = false
 	_time_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	time_box.add_child(_time_bar)
+
 	var stamina_box := VBoxContainer.new()
 	stamina_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stamina_box.add_theme_constant_override("separation", 3)
+	stamina_box.add_theme_constant_override("separation", 4)
 	row.add_child(stamina_box)
+	var stamina_head := HBoxContainer.new()
+	stamina_head.add_theme_constant_override("separation", 6)
+	stamina_box.add_child(stamina_head)
+	var bolt_icon := TextureRect.new()
+	bolt_icon.texture = IconFactory.create_icon("bolt", 18, ORANGE)
+	bolt_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	bolt_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stamina_head.add_child(bolt_icon)
 	_stamina_label = Label.new()
-	_stamina_label.text = "⚡  --"
-	_stamina_label.add_theme_font_size_override("font_size", 22)
-	stamina_box.add_child(_stamina_label)
+	_stamina_label.text = "Stamina  --"
+	_stamina_label.add_theme_font_size_override("font_size", 19)
+	stamina_head.add_child(_stamina_label)
 	_stamina_bar = ProgressBar.new()
 	_stamina_bar.custom_minimum_size.y = 8
 	_stamina_bar.show_percentage = false
@@ -433,6 +514,23 @@ func _build_shell_controls() -> void:
 	)
 	_build_help_modal()
 	_build_settings_modal()
+	_build_result_modal()
+
+
+func _build_result_modal() -> void:
+	_result_modal = ResultModal.new()
+	_result_modal.theme = theme
+	_result_modal.retry_requested.connect(func() -> void:
+		reset_pressed.emit()
+		_emit_capture_state()
+	)
+	_result_modal.undo_requested.connect(func() -> void:
+		result_undo_requested.emit()
+		_emit_capture_state()
+	)
+	_result_modal.home_requested.connect(func() -> void: lobby_pressed.emit())
+	_result_modal.ui_clicked.connect(func() -> void: ui_clicked.emit())
+	_result_modal.locked_buzz_requested.connect(func() -> void: locked_buzz_requested.emit())
 
 
 func _build_settings_modal() -> void:
@@ -485,7 +583,7 @@ func _build_help_modal() -> void:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_font_size_override("font_size", 14)
 	body.add_theme_color_override("font_color", INK)
-	body.text = "Reach the toilet before time or stamina runs out.\n\nCommands:\n• moveUp(); moveDown(); moveLeft(); moveRight(3);\n• repeat(3) { ... }\n• if (blocked(\"up\")) { ... } else { ... }\n\nControls & Camera:\n• Step Back (|◀) undoes 1 step; Run/Stop (▶/■) runs or pauses; Step (▶|) advances 1 step; Reset (↻) restarts.\n• Hover to inspect; left-click or drag to count tiles; right-click to clear.\n• Right-drag (or Q / E) to rotate 360°; scroll wheel to zoom; Shift + right-drag to pan.\n• Click the compass (or Home) to reset camera view; press Settings (⚙ or Esc) for audio, difficulty, and menu."
+	body.text = "Reach the toilet before time or stamina runs out.\n\nCommands:\n• moveUp(); moveDown(); moveLeft(); moveRight(3);\n• repeat(3) { ... }\n• if (blocked(\"up\")) { ... } else { ... }\n\nControls & Camera:\n• Step Back (|◀) undoes 1 step; Run/Stop (▶/■) runs or pauses; Step (▶|) advances 1 step; Reset (↻) restarts.\n• Hover to inspect; left-click or drag to count tiles; right-click to clear.\n• Right-drag (or Q / E) to rotate 360°; scroll wheel to zoom; Shift + right-drag to pan.\n• Click the compass (or Home) to reset camera view; press Settings (gear button or Esc) for audio, difficulty, and menu."
 	box.add_child(body)
 
 	var footer := HBoxContainer.new()
