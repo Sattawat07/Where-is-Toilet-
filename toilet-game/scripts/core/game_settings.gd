@@ -94,31 +94,31 @@ func apply_audio() -> void:
 func get_time_range() -> Vector2i:
 	match difficulty:
 		Difficulty.EASY:
-			return Vector2i(55, 65)
+			return Vector2i(45, 53)
 		Difficulty.HARD:
-			return Vector2i(31, 37)
+			return Vector2i(22, 25)
 		_:
-			return Vector2i(41, 49)
+			return Vector2i(31, 37)
 
 
 func get_stamina_range() -> Vector2i:
 	match difficulty:
 		Difficulty.EASY:
-			return Vector2i(50, 60)
+			return Vector2i(42, 50)
 		Difficulty.HARD:
-			return Vector2i(29, 35)
+			return Vector2i(21, 24)
 		_:
-			return Vector2i(38, 46)
+			return Vector2i(29, 35)
 
 
 func get_difficulty_summary() -> String:
 	match difficulty:
 		Difficulty.EASY:
-			return "55–65s · 50–60 Stamina"
+			return "45–53s · 42–50 Stamina"
 		Difficulty.HARD:
-			return "31–37s · 29–35 Stamina"
+			return "22–25s · 21–24 Stamina"
 		_:
-			return "41–49s · 38–46 Stamina"
+			return "31–37s · 29–35 Stamina"
 
 
 func get_difficulty_name() -> String:
