@@ -29,12 +29,27 @@ func _run() -> void:
 	if not runner.restore_snapshot(previous_program) or not runner.is_running():
 		_fail("Step Back should restore an unchanged program.")
 		return
-	runner._on_code_modified()
+	runner.on_source_modified()
 	if not runner.source_changed_since(previous_program):
 		_fail("Editing code must invalidate an older program snapshot.")
 		return
 	if runner.restore_snapshot(previous_program) or runner.is_running():
 		_fail("Step Back must not resume code from before an edit.")
+		return
+
+	var requested_steps: Array[Vector2i] = []
+	var reported_errors: Array[String] = []
+	runner.configure(null, state)
+	runner.step_requested.connect(func(direction: Vector2i) -> void: requested_steps.append(direction))
+	runner.status_requested.connect(func(message: String, is_alert: bool) -> void:
+		if is_alert:
+			reported_errors.append(message)
+	)
+	if runner.step_once("moveWrong();", false, false) or reported_errors.is_empty():
+		_fail("The runner should report parser errors without a GamePanel.")
+		return
+	if not runner.step_once("moveRight();", false, false) or requested_steps != [Vector2i.RIGHT]:
+		_fail("The runner should request a parsed step without a GamePanel.")
 		return
 
 	print("Core regression checks passed.")
