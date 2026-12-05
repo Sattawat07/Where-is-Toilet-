@@ -1,3 +1,4 @@
+class_name LevelProgress
 extends RefCounted
 
 const SAVE_PATH := "user://level_progress.cfg"

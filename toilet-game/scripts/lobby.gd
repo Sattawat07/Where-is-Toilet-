@@ -3,13 +3,17 @@ extends Control
 const MAP_SCENE := preload("res://map.tscn")
 const LevelProgress = preload("res://scripts/level_progress.gd")
 const GRASS_TILE := preload("res://models/Map/Models/Ground/Ground_Grass_A.glb")
+const INTRO_MUSIC_PATH := "res://audio/music/intro-home.mp3"
+const CLICK_SFX_PATH := "res://audio/sfx/click.mp3"
+const INTRO_MUSIC_DB := -14.0
+const CLICK_VOLUME_DB := -5.0
+const HOVER_TICK_DB := -17.0
 const MAP_PREVIEW_NODES := [&"GROUND", &"ProbGroud", &"SunLight", &"AmbientMotion"]
 const MAP_TILE_COUNT := Vector2i(12, 9)
 const MAP_TILE_SIZE := 4.0
 const GRASS_BORDER_TILES := 8
 const GRASS_BORDER_TINT := Color(0.75, 0.69, 0.83)
 const SAND_PATH_WIDTH := 1.4
-# Start near the picnic area, then sweep around the ponds, goal, and spawn.
 const TOUR_STOPS: Array[Vector3] = [
 	Vector3(24.0, 2.5, 18.0),
 	Vector3(4.0, 2.5, 4.0),
@@ -30,12 +34,12 @@ const CAMERA_REFERENCE_ELEVATION := 55.275358164878135
 const CAMERA_MIN_ELEVATION := 51.0
 const CAMERA_MAX_ELEVATION := 65.0
 const TERRAIN_VIEW_RADIUS := 19.0
-const SETTINGS_PATH := "user://lobby_settings.cfg"
 
 @onready var _preview: SubViewport = %PreviewViewport
 @onready var _camera: Camera3D = %OrbitCamera
 @onready var _main_menu: VBoxContainer = %MainMenu
 @onready var _levels_menu: VBoxContainer = %LevelsMenu
+@onready var _difficulty_menu: VBoxContainer = %DifficultyMenu
 @onready var _options_menu: VBoxContainer = %OptionsMenu
 @onready var _credits_menu: VBoxContainer = %CreditsMenu
 @onready var _volume: HSlider = %Volume
@@ -44,14 +48,18 @@ const SETTINGS_PATH := "user://lobby_settings.cfg"
 @onready var _title_word: Label = %TitleWord
 
 var _tour_time := 0.0
-var _settings := ConfigFile.new()
+var _game_settings: GameSettings
 var _menu_button: Button
 var _description_text: String
+var _levels_prompt_text: String
+var _intro_music: AudioStreamPlayer
+var _click_sfx: AudioStreamPlayer
+var _hover_sfx: AudioStreamPlayer
+var _button_tweens: Dictionary = {}
+var _base_labels: Dictionary = {}
 
 
 func _ready() -> void:
-	# Keep the same terrain, props and lighting as the level. Remove gameplay nodes
-	# before adding the map to the preview so their scripts never enter the tree.
 	var preview_map := MAP_SCENE.instantiate()
 	for child in preview_map.get_children():
 		if child.name not in MAP_PREVIEW_NODES:
@@ -60,10 +68,173 @@ func _ready() -> void:
 	_preview.add_child(preview_map)
 	_preview.size_changed.connect(_fit_camera)
 	_fit_camera()
+	_setup_audio()
 	_load_settings()
 	_description_text = %Description.text
+	_setup_interactive_buttons()
 	%StartButton.grab_focus()
 	_animate_title()
+
+
+func _exit_tree() -> void:
+	for player in [_intro_music, _click_sfx, _hover_sfx]:
+		if player != null:
+			player.stop()
+			player.stream = null
+
+
+func _setup_audio() -> void:
+	GameSettings.ensure_audio_buses()
+	_intro_music = AudioStreamPlayer.new()
+	_intro_music.name = "IntroMusic"
+	_intro_music.bus = GameSettings.BUS_MUSIC
+	add_child(_intro_music)
+	if ResourceLoader.exists(INTRO_MUSIC_PATH):
+		var music_stream := load(INTRO_MUSIC_PATH) as AudioStreamMP3
+		if music_stream != null:
+			music_stream.loop = true
+			_intro_music.stream = music_stream
+			_intro_music.volume_db = -38.0
+			_intro_music.play()
+			var fade := create_tween()
+			fade.tween_property(_intro_music, "volume_db", INTRO_MUSIC_DB, 0.65)
+
+	_click_sfx = AudioStreamPlayer.new()
+	_click_sfx.name = "ClickSfx"
+	_click_sfx.bus = GameSettings.BUS_SFX
+	_click_sfx.volume_db = CLICK_VOLUME_DB
+	add_child(_click_sfx)
+
+	_hover_sfx = AudioStreamPlayer.new()
+	_hover_sfx.name = "HoverSfx"
+	_hover_sfx.bus = GameSettings.BUS_SFX
+	_hover_sfx.volume_db = HOVER_TICK_DB
+	_hover_sfx.pitch_scale = 1.28
+	add_child(_hover_sfx)
+
+	if ResourceLoader.exists(CLICK_SFX_PATH):
+		var click_stream := load(CLICK_SFX_PATH) as AudioStreamMP3
+		if click_stream != null:
+			click_stream.loop = false
+			_click_sfx.stream = click_stream
+			_hover_sfx.stream = click_stream
+
+
+func _play_click(pitch := 1.0) -> void:
+	if _click_sfx != null and _click_sfx.stream != null:
+		_click_sfx.pitch_scale = pitch
+		_click_sfx.play()
+
+
+func _play_hover_tick() -> void:
+	if _hover_sfx != null and _hover_sfx.stream != null and not _click_sfx.playing:
+		_hover_sfx.play()
+
+
+func _setup_interactive_buttons() -> void:
+	for container in [_main_menu, _levels_menu, _difficulty_menu, _options_menu, _credits_menu]:
+		for child in container.get_children():
+			if child is Button:
+				var btn := child as Button
+				btn.mouse_default_cursor_shape = Control.CURSOR_FORBIDDEN if btn.disabled else Control.CURSOR_POINTING_HAND
+				_base_labels[btn] = btn.text
+				btn.resized.connect(func() -> void: btn.pivot_offset = Vector2(0.0, btn.size.y * 0.5))
+				btn.pivot_offset = Vector2(0.0, btn.size.y * 0.5)
+				btn.pressed.connect(func() -> void: _play_click(1.0))
+				btn.mouse_entered.connect(_on_button_hover.bind(btn, true))
+				btn.mouse_exited.connect(_on_button_hover.bind(btn, false))
+				btn.focus_entered.connect(_on_button_hover.bind(btn, true))
+				btn.focus_exited.connect(_on_button_hover.bind(btn, false))
+				if container == _levels_menu and btn.name in ["Level2Button", "Level3Button"]:
+					btn.gui_input.connect(_on_locked_level_input.bind(btn))
+
+
+func _on_button_hover(btn: Button, entered: bool) -> void:
+	var existing := _button_tweens.get(btn, null) as Tween
+	if existing != null and existing.is_running():
+		existing.kill()
+
+	var is_level_menu := btn.get_parent() == _levels_menu
+	var is_diff_menu := btn.get_parent() == _difficulty_menu
+	if btn.disabled:
+		var locked_tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_button_tweens[btn] = locked_tween
+		locked_tween.tween_property(btn, "scale", Vector2(1.018, 1.018) if entered else Vector2.ONE, 0.14)
+		btn.self_modulate = Color(1.04, 1.03, 0.96, 1.0) if entered else Color.WHITE
+		if is_level_menu and _levels_menu.visible:
+			if entered:
+				var cleared := LevelProgress.level_one_completed()
+				%Description.text = "Coming in a future update!" if cleared else "Locked — clear Level 1 first to unlock!"
+			else:
+				%Description.text = _levels_prompt_text
+		return
+
+	if entered and btn.is_visible_in_tree():
+		_play_hover_tick()
+
+	var target_scale := Vector2(1.055, 1.055) if (is_level_menu or is_diff_menu) and entered else (Vector2(1.035, 1.035) if entered else Vector2.ONE)
+	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_button_tweens[btn] = tw
+	tw.tween_property(btn, "scale", target_scale, 0.16)
+
+	if is_level_menu and btn != _rotate_map:
+		var base_label := String(_base_labels.get(btn, btn.text))
+		if btn.name == "Level1Button":
+			btn.text = ("▶  " + base_label) if entered else base_label
+			if entered and _levels_menu.visible:
+				%Description.text = "Guide the hero across Cozy Park to the toilet!"
+		elif btn.name == "LevelsBack":
+			btn.text = ("<  " + base_label) if entered else base_label
+			if entered and _levels_menu.visible:
+				%Description.text = _levels_prompt_text
+	elif is_diff_menu:
+		var diff_base := String(_base_labels.get(btn, btn.text))
+		if btn.name == "DifficultyBack":
+			btn.text = ("<  " + diff_base) if entered else diff_base
+			if entered and _difficulty_menu.visible:
+				%Description.text = "Choose difficulty for Level 1 · Cozy Park."
+		else:
+			btn.text = ("▶  " + diff_base) if entered else diff_base
+			if entered and _difficulty_menu.visible:
+				match btn.name:
+					"EasyButton":
+						%Description.text = "Generous time and stamina — plenty of room to explore."
+					"MediumButton":
+						%Description.text = "Balanced challenge — plan your route and avoid extra delays."
+					"HardButton":
+						%Description.text = "Tight resources — every single step counts!"
+
+
+func _on_locked_level_input(event: InputEvent, btn: Button) -> void:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and btn.disabled:
+			_play_click(0.68)
+			var existing := _button_tweens.get(btn, null) as Tween
+			if existing != null and existing.is_running():
+				existing.kill()
+			var base_y := btn.size.y * 0.5
+			var shake := create_tween()
+			_button_tweens[btn] = shake
+			shake.tween_property(btn, "pivot_offset", Vector2(-8.0, base_y), 0.045)
+			shake.tween_property(btn, "pivot_offset", Vector2(8.0, base_y), 0.055)
+			shake.tween_property(btn, "pivot_offset", Vector2(-4.0, base_y), 0.045)
+			shake.tween_property(btn, "pivot_offset", Vector2(0.0, base_y), 0.045)
+			btn.accept_event()
+
+
+func _animate_menu_items(menu: VBoxContainer) -> void:
+	var delay := 0.0
+	for child in menu.get_children():
+		if child is Control:
+			var ctrl := child as Control
+			ctrl.pivot_offset = Vector2(0.0, ctrl.size.y * 0.5)
+			ctrl.modulate.a = 0.0
+			ctrl.scale = Vector2(0.94, 0.94)
+			var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(ctrl, "modulate:a", 1.0, 0.18).set_delay(delay)
+			tw.tween_property(ctrl, "scale", Vector2.ONE, 0.22).set_delay(delay)
+			delay += 0.045
 
 
 func _animate_title() -> void:
@@ -86,7 +257,6 @@ func _animate_title() -> void:
 
 
 func _add_grass_border(ground: Node3D) -> void:
-	# Only the lobby preview has grass beyond the playable tiles.
 	var tile := GRASS_TILE.instantiate()
 	var grass := tile.get_node("Ground_Grass_A") as MeshInstance3D
 	var first_tile := ground.get_node("B1,1") as Node3D
@@ -104,8 +274,8 @@ func _add_grass_border(ground: Node3D) -> void:
 		for col in range(-GRASS_BORDER_TILES, MAP_TILE_COUNT.x + GRASS_BORDER_TILES):
 			if map_cells.has_point(Vector2i(col, row)):
 				continue
-			var position := first_tile.position + Vector3(col, 0, row) * MAP_TILE_SIZE
-			tiles.set_instance_transform(instance, Transform3D(tile_basis, position) * grass.transform)
+			var tile_pos := first_tile.position + Vector3(col, 0, row) * MAP_TILE_SIZE
+			tiles.set_instance_transform(instance, Transform3D(tile_basis, tile_pos) * grass.transform)
 			instance += 1
 	tile.free()
 
@@ -141,7 +311,6 @@ func _add_sand_path(ground: Node3D, first_tile_center: Vector3) -> void:
 		segment.mesh = plane
 		segment.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var center := corner + strip.get_center()
-		# Lift the path just above the grass to keep its edges visible.
 		segment.position = Vector3(center.x, first_tile_center.y + 0.06, center.y)
 		path.add_child(segment)
 
@@ -154,14 +323,17 @@ func _process(delta: float) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel") and not _main_menu.visible:
+		_play_click(0.92)
 		get_viewport().set_input_as_handled()
-		_show_main_menu()
+		if _difficulty_menu.visible:
+			_back_to_levels()
+		else:
+			_show_main_menu()
 
 
 func _fit_camera() -> void:
 	var aspect := maxf(1.0, _preview.size.x) / maxf(1.0, _preview.size.y)
 	var slope := sin(deg_to_rad(CAMERA_REFERENCE_ELEVATION))
-	# Keep a consistent framing scale across window sizes.
 	_camera.size = 2.0 * TERRAIN_VIEW_RADIUS / Vector2(1.0, 1.0 / (aspect * slope)).length()
 	_update_camera()
 
@@ -170,7 +342,6 @@ func _update_camera() -> void:
 	var progress := _tour_time / TOUR_SEGMENT_SECONDS
 	var stop_count := TOUR_STOPS.size()
 	var stop := floori(progress)
-	# Neighboring stops give the path matching tangents at each join, including the loop.
 	var subject := TOUR_STOPS[stop].cubic_interpolate(
 		TOUR_STOPS[(stop + 1) % stop_count],
 		TOUR_STOPS[posmod(stop - 1, stop_count)],
@@ -187,17 +358,59 @@ func _update_camera() -> void:
 		CAMERA_DISTANCE * sin(elevation),
 		cos(angle) * orbit_radius
 	)
-	# Leave the feature being shown to the right of the menu.
 	var camera_right := Vector3(cos(angle), 0.0, -sin(angle))
 	var focus := subject - camera_right * (_camera.size * SUBJECT_SCREEN_OFFSET)
 	_camera.position = focus + offset
 	_camera.look_at(focus)
 
 
-func _start_game() -> void:
+func _start_game_with_difficulty(diff: GameSettings.Difficulty) -> void:
+	if _game_settings == null:
+		_game_settings = GameSettings.load_or_default()
+	_game_settings.difficulty = diff
+	_game_settings.save()
 	var result := get_tree().change_scene_to_file("res://loading/level_loading.tscn")
 	if result != OK:
 		push_error("Could not open the loading screen: %s" % error_string(result))
+
+
+func _select_easy() -> void:
+	_start_game_with_difficulty(GameSettings.Difficulty.EASY)
+
+
+func _select_medium() -> void:
+	_start_game_with_difficulty(GameSettings.Difficulty.MEDIUM)
+
+
+func _select_hard() -> void:
+	_start_game_with_difficulty(GameSettings.Difficulty.HARD)
+
+
+func _show_difficulty() -> void:
+	if _game_settings == null:
+		_game_settings = GameSettings.load_or_default()
+	var easy_btn: Button = %EasyButton
+	var med_btn: Button = %MediumButton
+	var hard_btn: Button = %HardButton
+	easy_btn.theme_type_variation = &"PrimaryButton" if _game_settings.difficulty == GameSettings.Difficulty.EASY else &""
+	med_btn.theme_type_variation = &"PrimaryButton" if _game_settings.difficulty == GameSettings.Difficulty.MEDIUM else &""
+	hard_btn.theme_type_variation = &"PrimaryButton" if _game_settings.difficulty == GameSettings.Difficulty.HARD else &""
+	%Description.text = "Choose difficulty for Level 1 · Cozy Park."
+	_levels_menu.hide()
+	_difficulty_menu.show()
+	_animate_menu_items(_difficulty_menu)
+	match _game_settings.difficulty:
+		GameSettings.Difficulty.EASY:
+			easy_btn.grab_focus()
+		GameSettings.Difficulty.HARD:
+			hard_btn.grab_focus()
+		_:
+			med_btn.grab_focus()
+
+
+func _back_to_levels() -> void:
+	_difficulty_menu.hide()
+	_show_levels()
 
 
 func _show_levels() -> void:
@@ -205,12 +418,16 @@ func _show_levels() -> void:
 	var next_level_status := "Coming Soon" if completed else "Locked"
 	for level in [2, 3]:
 		var level_button: Button = _levels_menu.get_node("Level%dButton" % level)
-		level_button.text = "Level %d  ·  %s" % [level, next_level_status]
+		var label_text := "Level %d  ·  %s" % [level, next_level_status]
+		level_button.text = label_text
+		_base_labels[level_button] = label_text
 		level_button.theme_type_variation = &"UpcomingLevelButton" if completed else &""
-	%Description.text = "Select a level" if completed else "Select a level. Clear Level 1 to unlock Levels 2 and 3."
+	_levels_prompt_text = "Select a level" if completed else "Select a level. Clear Level 1 to unlock Levels 2 and 3."
+	%Description.text = _levels_prompt_text
 	_menu_button = %StartButton
 	_main_menu.hide()
 	_levels_menu.show()
+	_animate_menu_items(_levels_menu)
 	%Level1Button.grab_focus()
 
 
@@ -218,6 +435,7 @@ func _show_options() -> void:
 	_menu_button = %OptionsButton
 	_main_menu.hide()
 	_options_menu.show()
+	_animate_menu_items(_options_menu)
 	_volume.grab_focus()
 
 
@@ -225,6 +443,7 @@ func _show_credits() -> void:
 	_menu_button = %CreditsButton
 	_main_menu.hide()
 	_credits_menu.show()
+	_animate_menu_items(_credits_menu)
 	%CreditsBack.grab_focus()
 
 
@@ -234,8 +453,10 @@ func _show_main_menu() -> void:
 	_options_menu.hide()
 	_credits_menu.hide()
 	_levels_menu.hide()
+	_difficulty_menu.hide()
 	%Description.text = _description_text
 	_main_menu.show()
+	_animate_menu_items(_main_menu)
 	_menu_button.grab_focus()
 
 
@@ -244,21 +465,26 @@ func _exit_game() -> void:
 
 
 func _load_settings() -> void:
-	_settings.load(SETTINGS_PATH)
-	_volume.set_value_no_signal(float(_settings.get_value("audio", "master_volume", 100.0)))
-	_rotate_map.set_pressed_no_signal(bool(_settings.get_value("lobby", "rotate_map", true)))
-	_apply_volume(_volume.value)
+	_game_settings = GameSettings.load_or_default()
+	_volume.set_value_no_signal(_game_settings.master_volume)
+	_rotate_map.set_pressed_no_signal(_game_settings.rotate_lobby_map)
+	_volume_value.text = "%d%%" % roundi(_volume.value)
 
 
 func _save_settings() -> void:
-	_settings.set_value("audio", "master_volume", _volume.value)
-	_settings.set_value("lobby", "rotate_map", _rotate_map.button_pressed)
-	var result := _settings.save(SETTINGS_PATH)
-	if result != OK:
-		push_warning("Could not save lobby options: %s" % error_string(result))
+	if _game_settings == null:
+		_game_settings = GameSettings.load_or_default()
+	_game_settings.master_volume = _volume.value
+	_game_settings.rotate_lobby_map = _rotate_map.button_pressed
+	_game_settings.apply_audio()
+	_game_settings.save()
 
 
 func _apply_volume(percent: float) -> void:
 	_volume_value.text = "%d%%" % roundi(percent)
-	AudioServer.set_bus_mute(0, percent <= 0.0)
-	AudioServer.set_bus_volume_linear(0, maxf(percent / 100.0, 0.0001))
+	if _game_settings == null:
+		_game_settings = GameSettings.load_or_default()
+	_game_settings.master_volume = percent
+	if percent > 0.0 and _game_settings.muted:
+		_game_settings.muted = false
+	_game_settings.apply_audio()

@@ -1,95 +1,180 @@
+class_name GamePanel
 extends PanelContainer
 
 signal run_pressed
+signal step_back_pressed
 signal step_pressed
 signal stop_pressed
 signal reset_pressed
+signal lobby_pressed
+signal settings_opened
+signal new_round_requested
+signal result_undo_requested
+signal locked_buzz_requested
+signal ui_clicked
 signal speed_changed(multiplier: float)
+signal panel_frame_changed(right_strip: float, collapsed: bool, safe_right_edge: float, animated: bool)
+signal ui_capture_changed(captured: bool)
+signal code_modified
 
 const INK := Color("3b2f25")
-const MUTED := Color("7a6a5a")
 const GREEN := Color("4caf50")
 const PLAY_GREEN := Color("3da35d")
 const PLAY_GREEN_HOVER := Color("46b569")
 const PLAY_GREEN_PRESSED := Color("318a4e")
+const STOP_RED := Color("d9534f")
+const STOP_RED_HOVER := Color("e46460")
+const STOP_RED_PRESSED := Color("b93f3b")
 const ORANGE := Color("f08a24")
+const WARN_TEXT := Color("c96a16")
 const YELLOW := Color("e8b931")
 const RED := Color("d9534f")
 const HIGHLIGHT_BG := Color("eef0b8")
+const ERROR_LINE_BG := Color("f7d6d2")
 const PANEL_BG := Color("fbf8f2")
 const BORDER := Color("e4dcce")
-const MAP_CENTER_X := 24.01873
 const PANEL_MARGIN := 12.0
 
-var _camera: Camera3D
+var _time_head: HBoxContainer
+var _stamina_head: HBoxContainer
+var _clock_icon: TextureRect
+var _bolt_icon: TextureRect
 var _time_label: Label
 var _stamina_label: Label
 var _time_bar: ProgressBar
 var _stamina_bar: ProgressBar
 var _code_edit: CodeEdit
 var _status_label: Label
+var _play_button: Button
 var _speed_button: Button
-var _tooltip: PanelContainer
-var _tooltip_text: Label
-var _badge: PanelContainer
-var _badge_text: Label
 var _toggle_button: Button
-var _debug_tag: Label
 var _help_backdrop: ColorRect
+var _settings_modal: SettingsModal
+var _result_modal: ResultModal
 var _exec_arrow_icon: ImageTexture
+var _play_icon: ImageTexture
+var _stop_icon: ImageTexture
+var _play_styles: Dictionary = {}
+var _stop_styles: Dictionary = {}
+var _bar_styles: Dictionary = {}
 var _highlighted_line := -1
 var _collapsed := false
+var _is_running := false
 var _layout_tween: Tween
+var _time_fx_tween: Tween
+var _stamina_fx_tween: Tween
 var _speed_fast := false
 var _time_ratio := 1.0
 var _stamina_ratio := 1.0
+var _prev_time_val := -1
+var _prev_stamina_val := -1
+var _time_critical := false
+var _stamina_critical := false
 
 
 func _ready() -> void:
-	_camera = get_node_or_null("../../MapCamera") as Camera3D
-	_exec_arrow_icon = _make_icon_texture("exec_arrow", 14, ORANGE)
+	_exec_arrow_icon = IconFactory.create_icon("exec_arrow", 14, ORANGE)
+	_play_icon = IconFactory.create_icon("play", 20, Color.WHITE)
+	_stop_icon = IconFactory.create_icon("stop", 18, Color.WHITE)
+	_prepare_bar_styles()
+	_prepare_action_styles()
 	_build_panel()
-	_build_map_overlays()
+	_build_shell_controls()
 	get_viewport().size_changed.connect(_on_viewport_resized)
-	call_deferred("_attach_overlays")
+	call_deferred("_attach_shell_controls")
 
 
-func _attach_overlays() -> void:
+func _attach_shell_controls() -> void:
 	var hud := get_parent()
 	if hud == null:
 		return
-	for overlay in [_tooltip, _badge, _toggle_button, _debug_tag, _help_backdrop]:
-		if overlay != null and overlay.get_parent() == null:
-			hud.add_child(overlay)
+	for control in [_toggle_button, _help_backdrop, _settings_modal, _result_modal]:
+		if control != null and control.get_parent() == null:
+			hud.add_child(control)
 	_layout(false)
+	_emit_capture_state()
 
 
 func _process(_delta: float) -> void:
 	if _time_bar == null or _stamina_bar == null:
 		return
-	var pulse := 0.72 + 0.28 * sin(Time.get_ticks_msec() * 0.008)
-	_time_bar.modulate.a = pulse if _time_ratio < 0.15 else 1.0
-	_stamina_bar.modulate.a = pulse if _stamina_ratio < 0.15 else 1.0
+	var pulse := 0.68 + 0.32 * sin(Time.get_ticks_msec() * 0.009)
+	var icon_beat := 1.0 + 0.14 * maxf(0.0, sin(Time.get_ticks_msec() * 0.011))
+	_time_bar.modulate.a = pulse if _time_critical else 1.0
+	_stamina_bar.modulate.a = pulse if _stamina_critical else 1.0
+	if _clock_icon != null:
+		_clock_icon.scale = Vector2.ONE * icon_beat if _time_critical else Vector2.ONE
+	if _bolt_icon != null:
+		_bolt_icon.scale = Vector2.ONE * icon_beat if _stamina_critical else Vector2.ONE
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key_event := event as InputEventKey
-	if is_modal_open() and key_event != null and key_event.pressed and key_event.keycode == KEY_ESCAPE:
+	if key_event == null or not key_event.pressed or key_event.keycode != KEY_ESCAPE:
+		return
+	if _help_backdrop != null and _help_backdrop.visible:
+		ui_clicked.emit()
 		_hide_help()
+		get_viewport().set_input_as_handled()
+	elif _settings_modal != null and _settings_modal.visible:
+		ui_clicked.emit()
+		_settings_modal.close_modal()
+		get_viewport().set_input_as_handled()
+	elif _result_modal != null and _result_modal.visible:
 		get_viewport().set_input_as_handled()
 
 
 func set_stats(time_left: int, time_max: int, stamina_left: int, stamina_max: int) -> void:
-	_time_label.text = "⏱  %d" % time_left
-	_stamina_label.text = "⚡  %d" % stamina_left
+	_time_label.text = "Time  %d" % time_left
+	_stamina_label.text = "Stamina  %d" % stamina_left
 	_time_bar.max_value = maxi(1, time_max)
 	_time_bar.value = maxi(0, time_left)
 	_stamina_bar.max_value = maxi(1, stamina_max)
 	_stamina_bar.value = maxi(0, stamina_left)
 	_time_ratio = float(time_left) / float(maxi(1, time_max))
 	_stamina_ratio = float(stamina_left) / float(maxi(1, stamina_max))
-	_set_bar_color(_time_bar, _resource_color(_time_ratio, GREEN))
-	_set_bar_color(_stamina_bar, _resource_color(_stamina_ratio, ORANGE))
+	_time_critical = time_left > 0 and (_time_ratio <= 0.15 or time_left <= 5)
+	_stamina_critical = stamina_left > 0 and (_stamina_ratio <= 0.15 or stamina_left <= 5)
+	var time_warn := time_left > 0 and _time_ratio < 0.30
+	var stamina_warn := stamina_left > 0 and _stamina_ratio < 0.30
+
+	_time_label.add_theme_color_override("font_color", RED if (_time_critical or time_left <= 0) else (WARN_TEXT if time_warn else INK))
+	_stamina_label.add_theme_color_override("font_color", RED if (_stamina_critical or stamina_left <= 0) else (WARN_TEXT if stamina_warn else INK))
+	_time_bar.add_theme_stylebox_override("fill", _pick_bar_style(_time_ratio, time_left, "green"))
+	_stamina_bar.add_theme_stylebox_override("fill", _pick_bar_style(_stamina_ratio, stamina_left, "orange"))
+
+	if _prev_time_val >= 0 and time_left < _prev_time_val and (time_warn or _time_critical):
+		_animate_stat_alert(true, _time_critical)
+	if _prev_stamina_val >= 0 and stamina_left < _prev_stamina_val and (stamina_warn or _stamina_critical):
+		_animate_stat_alert(false, _stamina_critical)
+
+	_prev_time_val = time_left
+	_prev_stamina_val = stamina_left
+
+
+func _animate_stat_alert(is_time: bool, is_critical: bool) -> void:
+	var target_ctrl := _time_head if is_time else _stamina_head
+	if target_ctrl == null:
+		return
+	var prev_tw := _time_fx_tween if is_time else _stamina_fx_tween
+	if prev_tw != null and prev_tw.is_running():
+		prev_tw.kill()
+	target_ctrl.pivot_offset = Vector2(target_ctrl.size.x * 0.35, target_ctrl.size.y * 0.5)
+	var peak := 1.15 if is_critical else 1.08
+	var tw := create_tween()
+	if is_time:
+		_time_fx_tween = tw
+	else:
+		_stamina_fx_tween = tw
+	tw.tween_property(target_ctrl, "scale", Vector2(peak, peak), 0.065).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if is_critical:
+		tw.parallel().tween_property(target_ctrl, "rotation", -0.045, 0.05)
+		tw.tween_property(target_ctrl, "rotation", 0.045, 0.055)
+		tw.tween_property(target_ctrl, "rotation", -0.025, 0.045)
+		tw.tween_property(target_ctrl, "rotation", 0.0, 0.045)
+		tw.parallel().tween_property(target_ctrl, "scale", Vector2.ONE, 0.09)
+	else:
+		tw.tween_property(target_ctrl, "scale", Vector2.ONE, 0.13).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func set_status(message: String, is_alert := false) -> void:
@@ -107,69 +192,8 @@ func clear_status() -> void:
 	_status_label.hide()
 
 
-func show_tile_hover(tile_name: String, description: String, screen_position: Vector2) -> void:
-	if _tooltip == null or not _tooltip.is_inside_tree():
-		return
-	_tooltip_text.text = "%s · %s" % [tile_name, description]
-	_tooltip.show()
-	_tooltip.reset_size()
-	var viewport_size := get_viewport_rect().size
-	var panel_left := global_position.x
-	if not _collapsed and _toggle_button != null and _toggle_button.is_inside_tree():
-		panel_left = minf(panel_left, _toggle_button.global_position.x)
-	var right_edge := viewport_size.x - 8.0 if _collapsed else panel_left - 8.0
-	_tooltip.position = Vector2(
-		clampf(screen_position.x + 16.0, 8.0, maxf(8.0, right_edge - _tooltip.size.x)),
-		clampf(screen_position.y - _tooltip.size.y - 14.0, 8.0, viewport_size.y - _tooltip.size.y - 8.0)
-	)
-
-
-func hide_tile_hover() -> void:
-	if _tooltip != null:
-		_tooltip.hide()
-
-
-func show_selection_badge(text: String, screen_position: Vector2) -> void:
-	if _badge == null or not _badge.is_inside_tree():
-		return
-	_badge_text.text = text
-	_badge.show()
-	_badge.reset_size()
-	var viewport_size := get_viewport_rect().size
-	var panel_left := global_position.x
-	if not _collapsed and _toggle_button != null and _toggle_button.is_inside_tree():
-		panel_left = minf(panel_left, _toggle_button.global_position.x)
-	var right_edge := viewport_size.x - 8.0 if _collapsed else panel_left - 8.0
-	_badge.position = Vector2(
-		clampf(screen_position.x + 10.0, 8.0, maxf(8.0, right_edge - _badge.size.x)),
-		clampf(screen_position.y - _badge.size.y - 10.0, 8.0, viewport_size.y - _badge.size.y - 8.0)
-	)
-
-
-func hide_selection_badge() -> void:
-	if _badge != null:
-		_badge.hide()
-
-
-func show_float(text: String, world_position: Vector3, color: Color) -> void:
-	if _camera == null or get_parent() == null:
-		return
-	var float_label := Label.new()
-	float_label.text = text
-	float_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	float_label.add_theme_color_override("font_color", color)
-	float_label.add_theme_color_override("font_outline_color", Color(1, 1, 1, 0.96))
-	float_label.add_theme_constant_override("outline_size", 5)
-	float_label.add_theme_color_override("font_shadow_color", Color(0.2, 0.15, 0.1, 0.25))
-	float_label.add_theme_constant_override("shadow_offset_x", 1)
-	float_label.add_theme_constant_override("shadow_offset_y", 2)
-	float_label.add_theme_font_size_override("font_size", 22)
-	get_parent().add_child(float_label)
-	float_label.position = _camera.unproject_position(world_position) - Vector2(24, 28)
-	var tween := float_label.create_tween().set_parallel(true)
-	tween.tween_property(float_label, "position", float_label.position + Vector2(0, -40), 0.8)
-	tween.tween_property(float_label, "modulate:a", 0.0, 0.8)
-	tween.chain().tween_callback(float_label.queue_free)
+func get_code_text() -> String:
+	return _code_edit.text if _code_edit != null else ""
 
 
 func highlight_line(line: int) -> void:
@@ -180,6 +204,103 @@ func highlight_line(line: int) -> void:
 	_code_edit.set_line_background_color(_highlighted_line, HIGHLIGHT_BG)
 	_code_edit.set_line_as_executing(_highlighted_line, true)
 	_code_edit.set_line_as_center_visible(_highlighted_line)
+
+
+func highlight_error_line(line: int) -> void:
+	clear_highlight()
+	if line < 1 or line > _code_edit.get_line_count():
+		return
+	_highlighted_line = line - 1
+	_code_edit.set_line_background_color(_highlighted_line, ERROR_LINE_BG)
+	_code_edit.set_line_as_center_visible(_highlighted_line)
+
+
+func set_editor_locked(locked: bool) -> void:
+	if _code_edit != null:
+		_code_edit.editable = not locked
+
+
+func set_running_state(running: bool) -> void:
+	_is_running = running
+	if _play_button == null:
+		return
+	var styles := _stop_styles if running else _play_styles
+	_play_button.icon = _stop_icon if running else _play_icon
+	_play_button.tooltip_text = "Stop" if running else "Run"
+	_play_button.add_theme_stylebox_override("normal", styles["normal"] as StyleBoxFlat)
+	_play_button.add_theme_stylebox_override("hover", styles["hover"] as StyleBoxFlat)
+	_play_button.add_theme_stylebox_override("pressed", styles["pressed"] as StyleBoxFlat)
+
+
+func set_code_font_size(px_size: int) -> void:
+	if _code_edit != null:
+		_code_edit.add_theme_font_size_override("font_size", clampi(px_size, 13, 22))
+
+
+func open_settings(settings: GameSettings) -> void:
+	if _settings_modal == null:
+		return
+	if _help_backdrop != null and _help_backdrop.visible:
+		_help_backdrop.hide()
+	_settings_modal.open_with_settings(settings)
+	_emit_capture_state()
+
+
+func show_win_result(
+	difficulty_name: String,
+	time_left: int,
+	time_max: int,
+	stamina_left: int,
+	stamina_max: int,
+	steps_used: int
+) -> void:
+	if _result_modal == null:
+		return
+	if _help_backdrop != null and _help_backdrop.visible:
+		_help_backdrop.hide()
+	if _settings_modal != null and _settings_modal.visible:
+		_settings_modal.close_modal()
+	_result_modal.show_win(difficulty_name, time_left, time_max, stamina_left, stamina_max, steps_used)
+	_emit_capture_state()
+
+
+func show_loss_result(
+	cause_title: String,
+	stopped_cell_label: String,
+	tiles_to_goal: int,
+	difficulty_name: String,
+	time_left: int,
+	time_max: int,
+	stamina_left: int,
+	stamina_max: int,
+	steps_used: int,
+	can_undo: bool
+) -> void:
+	if _result_modal == null:
+		return
+	if _help_backdrop != null and _help_backdrop.visible:
+		_help_backdrop.hide()
+	if _settings_modal != null and _settings_modal.visible:
+		_settings_modal.close_modal()
+	_result_modal.show_loss(
+		cause_title,
+		stopped_cell_label,
+		tiles_to_goal,
+		difficulty_name,
+		time_left,
+		time_max,
+		stamina_left,
+		stamina_max,
+		steps_used,
+		can_undo
+	)
+	_emit_capture_state()
+
+
+func hide_result() -> void:
+	if _result_modal != null and _result_modal.visible:
+		_result_modal.close_modal()
+		_emit_capture_state()
 
 
 func clear_highlight() -> void:
@@ -194,7 +315,10 @@ func is_code_edit_focused() -> bool:
 
 
 func is_modal_open() -> bool:
-	return _help_backdrop != null and _help_backdrop.visible
+	var help_open := _help_backdrop != null and _help_backdrop.is_inside_tree() and _help_backdrop.visible
+	var settings_open := _settings_modal != null and _settings_modal.is_inside_tree() and _settings_modal.visible
+	var result_open := _result_modal != null and _result_modal.is_inside_tree() and _result_modal.visible
+	return help_open or settings_open or result_open
 
 
 func is_pointer_over_panel(screen_point: Vector2) -> bool:
@@ -203,6 +327,41 @@ func is_pointer_over_panel(screen_point: Vector2) -> bool:
 	var over_panel := not _collapsed and get_global_rect().has_point(screen_point)
 	var over_toggle := _toggle_button != null and _toggle_button.is_inside_tree() and _toggle_button.get_global_rect().has_point(screen_point)
 	return over_panel or over_toggle
+
+
+func _prepare_bar_styles() -> void:
+	var base := theme.get_stylebox("fill", "ProgressBar") if theme != null else null
+	var colors := {
+		"green": GREEN,
+		"orange": ORANGE,
+		"yellow": YELLOW,
+		"red": RED,
+	}
+	for key in colors.keys():
+		var fill := (base.duplicate() as StyleBoxFlat) if base is StyleBoxFlat else StyleBoxFlat.new()
+		fill.bg_color = colors[key]
+		_bar_styles[key] = fill
+
+
+func _prepare_action_styles() -> void:
+	_play_styles = {
+		"normal": _make_circle_style(PLAY_GREEN, Color("2f8249")),
+		"hover": _make_circle_style(PLAY_GREEN_HOVER, Color("2f8249")),
+		"pressed": _make_circle_style(PLAY_GREEN_PRESSED, Color("246839")),
+	}
+	_stop_styles = {
+		"normal": _make_circle_style(STOP_RED, Color("a63734")),
+		"hover": _make_circle_style(STOP_RED_HOVER, Color("a63734")),
+		"pressed": _make_circle_style(STOP_RED_PRESSED, Color("8d2d2a")),
+	}
+
+
+func _pick_bar_style(ratio: float, units_left: int, normal_key: String) -> StyleBoxFlat:
+	if ratio <= 0.15 or units_left <= 5:
+		return _bar_styles["red"] as StyleBoxFlat
+	if ratio < 0.30:
+		return _bar_styles["yellow"] as StyleBoxFlat
+	return _bar_styles[normal_key] as StyleBoxFlat
 
 
 func _build_panel() -> void:
@@ -224,20 +383,34 @@ func _build_panel() -> void:
 
 func _build_header(content: VBoxContainer) -> void:
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
 	content.add_child(row)
 	var title := Label.new()
 	title.text = "Where is Toilet"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_font_size_override("font_size", 23)
 	title.add_theme_color_override("font_color", INK)
 	row.add_child(title)
+	var gear_btn := Button.new()
+	gear_btn.icon = IconFactory.create_icon("gear", 18, INK)
+	gear_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gear_btn.tooltip_text = "Settings (Esc)"
+	gear_btn.custom_minimum_size = Vector2(32, 32)
+	gear_btn.pressed.connect(func() -> void:
+		ui_clicked.emit()
+		settings_opened.emit()
+	)
+	row.add_child(gear_btn)
 	var help := Button.new()
 	help.text = "?"
 	help.tooltip_text = "How to play"
 	help.custom_minimum_size = Vector2(32, 32)
 	help.add_theme_font_size_override("font_size", 15)
-	help.pressed.connect(_show_help)
+	help.pressed.connect(func() -> void:
+		ui_clicked.emit()
+		_show_help()
+	)
 	row.add_child(help)
 
 
@@ -245,27 +418,47 @@ func _build_stats(content: VBoxContainer) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	content.add_child(row)
+
 	var time_box := VBoxContainer.new()
 	time_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	time_box.add_theme_constant_override("separation", 3)
+	time_box.add_theme_constant_override("separation", 4)
 	row.add_child(time_box)
+	_time_head = HBoxContainer.new()
+	_time_head.add_theme_constant_override("separation", 6)
+	time_box.add_child(_time_head)
+	_clock_icon = TextureRect.new()
+	_clock_icon.texture = IconFactory.create_icon("clock", 18, GREEN)
+	_clock_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_clock_icon.pivot_offset = Vector2(9.0, 9.0)
+	_clock_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_time_head.add_child(_clock_icon)
 	_time_label = Label.new()
-	_time_label.text = "⏱  --"
-	_time_label.add_theme_font_size_override("font_size", 22)
-	time_box.add_child(_time_label)
+	_time_label.text = "Time  --"
+	_time_label.add_theme_font_size_override("font_size", 19)
+	_time_head.add_child(_time_label)
 	_time_bar = ProgressBar.new()
 	_time_bar.custom_minimum_size.y = 8
 	_time_bar.show_percentage = false
 	_time_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	time_box.add_child(_time_bar)
+
 	var stamina_box := VBoxContainer.new()
 	stamina_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stamina_box.add_theme_constant_override("separation", 3)
+	stamina_box.add_theme_constant_override("separation", 4)
 	row.add_child(stamina_box)
+	_stamina_head = HBoxContainer.new()
+	_stamina_head.add_theme_constant_override("separation", 6)
+	stamina_box.add_child(_stamina_head)
+	_bolt_icon = TextureRect.new()
+	_bolt_icon.texture = IconFactory.create_icon("bolt", 18, ORANGE)
+	_bolt_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_bolt_icon.pivot_offset = Vector2(9.0, 9.0)
+	_bolt_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stamina_head.add_child(_bolt_icon)
 	_stamina_label = Label.new()
-	_stamina_label.text = "⚡  --"
-	_stamina_label.add_theme_font_size_override("font_size", 22)
-	stamina_box.add_child(_stamina_label)
+	_stamina_label.text = "Stamina  --"
+	_stamina_label.add_theme_font_size_override("font_size", 19)
+	_stamina_head.add_child(_stamina_label)
 	_stamina_bar = ProgressBar.new()
 	_stamina_bar.custom_minimum_size.y = 8
 	_stamina_bar.show_percentage = false
@@ -282,11 +475,17 @@ func _build_editor(content: VBoxContainer) -> void:
 	_code_edit.gutters_line_numbers_min_digits = 2
 	_code_edit.gutters_draw_executing_lines = true
 	_code_edit.add_theme_icon_override("executing_line", _exec_arrow_icon)
-	_code_edit.text = "repeat(3) {\n    moveRight();\n}\nmoveUp(2);"
+	_code_edit.add_theme_color_override("font_placeholder_color", Color(0.48, 0.42, 0.35, 0.48))
+	_code_edit.text = ""
+	_code_edit.placeholder_text = "// Write commands here, e.g.\nmoveRight();\nrepeat(3) {\n    moveUp();\n}"
+	_code_edit.syntax_highlighter = _make_syntax_highlighter()
 	_code_edit.add_theme_font_size_override("font_size", 16)
 	var mono := SystemFont.new()
 	mono.font_names = PackedStringArray(["Cascadia Code", "Consolas", "Courier New"])
 	_code_edit.add_theme_font_override("font", mono)
+	_code_edit.focus_entered.connect(_emit_capture_state)
+	_code_edit.focus_exited.connect(_emit_capture_state)
+	_code_edit.text_changed.connect(_on_code_text_changed)
 	content.add_child(_code_edit)
 
 
@@ -306,45 +505,40 @@ func _build_controls(content: VBoxContainer) -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 8)
 	content.add_child(row)
-	_add_icon_button(row, "reset", "Reset", INK, Vector2(36, 36), func() -> void: reset_pressed.emit())
+	_add_icon_button(row, "step_back", "Step Back (undo 1 step)", INK, Vector2(36, 36), func() -> void: step_back_pressed.emit())
 	_add_play_button(row)
-	_add_icon_button(row, "step", "Step", INK, Vector2(36, 36), func() -> void: step_pressed.emit())
-	_add_icon_button(row, "stop", "Stop", INK, Vector2(36, 36), func() -> void: stop_pressed.emit())
+	_add_icon_button(row, "step", "Step Forward (1 step)", INK, Vector2(36, 36), func() -> void: step_pressed.emit())
+	_add_icon_button(row, "reset", "Reset to start", INK, Vector2(36, 36), func() -> void: reset_pressed.emit())
 	_speed_button = Button.new()
 	_speed_button.name = "SpeedButton"
-	_speed_button.text = "🐢 1x"
-	_speed_button.tooltip_text = "Toggle walk speed (Normal / Fast)"
+	_speed_button.text = "1x"
+	_speed_button.tooltip_text = "Toggle walk speed (Normal 1x / Fast 2x)"
 	_speed_button.toggle_mode = true
-	_speed_button.custom_minimum_size = Vector2(72, 36)
+	_speed_button.custom_minimum_size = Vector2(58, 36)
 	_speed_button.add_theme_font_size_override("font_size", 14)
 	_speed_button.pressed.connect(_toggle_speed)
 	row.add_child(_speed_button)
-	run_pressed.connect(_runner_placeholder)
-	step_pressed.connect(_runner_placeholder)
-	stop_pressed.connect(_runner_placeholder)
 
 
 func _add_icon_button(row: HBoxContainer, icon_kind: String, hint: String, color: Color, min_size: Vector2, callback: Callable) -> Button:
 	var button := Button.new()
-	button.icon = _make_icon_texture(icon_kind, 18, color)
+	button.icon = IconFactory.create_icon(icon_kind, 18, color)
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.tooltip_text = hint
 	button.custom_minimum_size = min_size
-	button.pressed.connect(callback)
+	button.pressed.connect(func() -> void:
+		ui_clicked.emit()
+		callback.call()
+	)
 	row.add_child(button)
 	return button
 
 
 func _add_play_button(row: HBoxContainer) -> void:
-	var button := Button.new()
-	button.name = "PlayButton"
-	button.icon = _make_icon_texture("play", 20, Color.WHITE)
-	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	button.tooltip_text = "Run"
-	button.custom_minimum_size = Vector2(44, 44)
-	button.add_theme_stylebox_override("normal", _make_circle_style(PLAY_GREEN, Color("2f8249")))
-	button.add_theme_stylebox_override("hover", _make_circle_style(PLAY_GREEN_HOVER, Color("2f8249")))
-	button.add_theme_stylebox_override("pressed", _make_circle_style(PLAY_GREEN_PRESSED, Color("246839")))
+	_play_button = Button.new()
+	_play_button.name = "PlayButton"
+	_play_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_play_button.custom_minimum_size = Vector2(44, 44)
 	var focus_ring := StyleBoxFlat.new()
 	focus_ring.draw_center = false
 	focus_ring.border_width_left = 2
@@ -353,31 +547,19 @@ func _add_play_button(row: HBoxContainer) -> void:
 	focus_ring.border_width_bottom = 2
 	focus_ring.border_color = Color(0.91, 0.66, 0.35, 0.75)
 	focus_ring.set_corner_radius_all(22)
-	button.add_theme_stylebox_override("focus", focus_ring)
-	button.pressed.connect(func() -> void: run_pressed.emit())
-	row.add_child(button)
+	_play_button.add_theme_stylebox_override("focus", focus_ring)
+	_play_button.pressed.connect(func() -> void:
+		ui_clicked.emit()
+		if _is_running:
+			stop_pressed.emit()
+		else:
+			run_pressed.emit()
+	)
+	row.add_child(_play_button)
+	set_running_state(false)
 
 
-func _build_map_overlays() -> void:
-	var pill_style := _make_pill_style()
-	_tooltip = PanelContainer.new()
-	_tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tooltip.theme = theme
-	_tooltip.add_theme_stylebox_override("panel", pill_style)
-	_tooltip_text = Label.new()
-	_tooltip_text.add_theme_font_size_override("font_size", 13)
-	_tooltip.add_child(_tooltip_text)
-	_tooltip.hide()
-
-	_badge = PanelContainer.new()
-	_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_badge.theme = theme
-	_badge.add_theme_stylebox_override("panel", pill_style)
-	_badge_text = Label.new()
-	_badge_text.add_theme_font_size_override("font_size", 13)
-	_badge.add_child(_badge_text)
-	_badge.hide()
-
+func _build_shell_controls() -> void:
 	_toggle_button = Button.new()
 	_toggle_button.text = "◀"
 	_toggle_button.tooltip_text = "Collapse panel"
@@ -385,16 +567,41 @@ func _build_map_overlays() -> void:
 	_toggle_button.custom_minimum_size = Vector2(26, 52)
 	_toggle_button.add_theme_font_size_override("font_size", 13)
 	_apply_toggle_styles()
-	_toggle_button.pressed.connect(_toggle_panel)
-
-	_debug_tag = Label.new()
-	_debug_tag.text = "DEBUG · WASD / R"
-	_debug_tag.add_theme_color_override("font_color", Color(MUTED.r, MUTED.g, MUTED.b, 0.78))
-	_debug_tag.add_theme_font_size_override("font_size", 12)
-	_debug_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_debug_tag.visible = OS.is_debug_build()
-
+	_toggle_button.pressed.connect(func() -> void:
+		ui_clicked.emit()
+		_toggle_panel()
+	)
 	_build_help_modal()
+	_build_settings_modal()
+	_build_result_modal()
+
+
+func _build_result_modal() -> void:
+	_result_modal = ResultModal.new()
+	_result_modal.theme = theme
+	_result_modal.hide()
+	_result_modal.retry_requested.connect(func() -> void:
+		reset_pressed.emit()
+		_emit_capture_state()
+	)
+	_result_modal.undo_requested.connect(func() -> void:
+		result_undo_requested.emit()
+		_emit_capture_state()
+	)
+	_result_modal.home_requested.connect(func() -> void: lobby_pressed.emit())
+	_result_modal.ui_clicked.connect(func() -> void: ui_clicked.emit())
+	_result_modal.locked_buzz_requested.connect(func() -> void: locked_buzz_requested.emit())
+
+
+func _build_settings_modal() -> void:
+	_settings_modal = SettingsModal.new()
+	_settings_modal.theme = theme
+	_settings_modal.hide()
+	_settings_modal.closed.connect(_emit_capture_state)
+	_settings_modal.new_round_requested.connect(func() -> void: new_round_requested.emit())
+	_settings_modal.code_font_size_changed.connect(set_code_font_size)
+	_settings_modal.return_to_lobby_requested.connect(func() -> void: lobby_pressed.emit())
+	_settings_modal.ui_clicked.connect(func() -> void: ui_clicked.emit())
 
 
 func _build_help_modal() -> void:
@@ -437,7 +644,7 @@ func _build_help_modal() -> void:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_font_size_override("font_size", 14)
 	body.add_theme_color_override("font_color", INK)
-	body.text = "Reach the toilet before time or stamina runs out.\n\nCommands:\n• moveUp(); moveDown(); moveLeft(); moveRight(3);\n• repeat(3) { ... }\n• if (blocked(\"up\")) { ... } else { ... }\n\nMap & Controls:\n• Hover a tile to inspect it; click or drag to count tiles.\n• Right-click clears the selection.\n• Reset restarts the level. Run, Step and Stop will activate once the command runner is added.\n• Debug builds also allow WASD to step and R to reset."
+	body.text = "Reach the toilet before time or stamina runs out.\n\nCommands:\n• moveUp(); moveDown(); moveLeft(); moveRight(3);\n• repeat(3) { ... }\n• if (blocked(\"up\")) { ... } else { ... }\n\nControls & Camera:\n• Step Back (|◀) undoes 1 step; Run/Stop (▶/■) runs or pauses; Step (▶|) advances 1 step; Reset (↻) restarts.\n• Hover to inspect; left-click or drag to count tiles; right-click to clear.\n• Right-drag (or Q / E) to rotate 360°; scroll wheel to zoom; Shift + right-drag to pan.\n• Click the compass (or Home) to reset camera view; press Settings (gear button or Esc) for audio, difficulty, and menu."
 	box.add_child(body)
 
 	var footer := HBoxContainer.new()
@@ -447,62 +654,69 @@ func _build_help_modal() -> void:
 	close_btn.text = "Got it"
 	close_btn.custom_minimum_size = Vector2(90, 34)
 	close_btn.add_theme_font_size_override("font_size", 14)
-	close_btn.pressed.connect(_hide_help)
+	close_btn.pressed.connect(func() -> void:
+		ui_clicked.emit()
+		_hide_help()
+	)
 	footer.add_child(close_btn)
 
 
 func _on_help_backdrop_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
+		ui_clicked.emit()
 		_hide_help()
 		get_viewport().set_input_as_handled()
 
 
-func _set_bar_color(bar: ProgressBar, color: Color) -> void:
-	var base := theme.get_stylebox("fill", "ProgressBar")
-	if base == null:
-		return
-	var fill := base.duplicate() as StyleBoxFlat
-	fill.bg_color = color
-	bar.add_theme_stylebox_override("fill", fill)
+func _on_code_text_changed() -> void:
+	clear_highlight()
+	code_modified.emit()
 
 
-func _resource_color(ratio: float, normal: Color) -> Color:
-	if ratio < 0.15:
-		return RED
-	if ratio < 0.3:
-		return YELLOW
-	return normal
-
-
-func _runner_placeholder() -> void:
-	set_status("Command runner coming soon")
+func _make_syntax_highlighter() -> CodeHighlighter:
+	var hl := CodeHighlighter.new()
+	hl.number_color = Color("b85d19")
+	hl.symbol_color = Color("6d5d4e")
+	hl.function_color = Color("2a6f68")
+	hl.member_variable_color = INK
+	for ctrl_kw in ["repeat", "if", "else"]:
+		hl.add_keyword_color(ctrl_kw, Color("b0413e"))
+	for fn_kw in ["moveUp", "moveRight", "moveDown", "moveLeft", "blocked"]:
+		hl.add_keyword_color(fn_kw, Color("2a6f68"))
+	hl.add_color_region("\"", "\"", Color("4c7c34"), true)
+	hl.add_color_region("//", "", Color("9a8b7a"), true)
+	return hl
 
 
 func _toggle_speed() -> void:
+	ui_clicked.emit()
 	_speed_fast = not _speed_fast
 	if _speed_button != null:
 		_speed_button.button_pressed = _speed_fast
-		_speed_button.text = "🐇 2x" if _speed_fast else "🐢 1x"
+		_speed_button.text = "2x" if _speed_fast else "1x"
 	speed_changed.emit(2.0 if _speed_fast else 1.0)
 
 
 func _show_help() -> void:
 	if _help_backdrop != null:
 		_help_backdrop.show()
-		hide_tile_hover()
+		_emit_capture_state()
 
 
 func _hide_help() -> void:
 	if _help_backdrop != null:
 		_help_backdrop.hide()
+		_emit_capture_state()
+
+
+func _emit_capture_state() -> void:
+	ui_capture_changed.emit(is_code_edit_focused() or is_modal_open())
 
 
 func _toggle_panel() -> void:
 	_collapsed = not _collapsed
 	_toggle_button.text = "▶" if _collapsed else "◀"
 	_toggle_button.tooltip_text = "Expand panel" if _collapsed else "Collapse panel"
-	hide_tile_hover()
-	hide_selection_badge()
 	_layout(true)
 
 
@@ -524,9 +738,7 @@ func _layout(animated: bool) -> void:
 	var right_offset := panel_width + 18.0 if _collapsed else -PANEL_MARGIN
 	var toggle_x := viewport_size.x - 26.0 if _collapsed else viewport_size.x - right_strip - 25.0
 	var toggle_y := viewport_size.y * 0.5 - 26.0
-	var map_width := viewport_size.x if _collapsed else maxf(1.0, viewport_size.x - right_strip)
-	var camera_size := 59.0 if _collapsed else maxf(69.0, 53.0 * viewport_size.x / map_width)
-	var camera_x := MAP_CENTER_X if _collapsed else MAP_CENTER_X + right_strip * 0.5 * camera_size / viewport_size.x
+	var safe_right := viewport_size.x - 32.0 if _collapsed else toggle_x - 8.0
 	offset_top = PANEL_MARGIN
 	offset_bottom = -PANEL_MARGIN
 	_toggle_button.position.y = toggle_y
@@ -535,19 +747,11 @@ func _layout(animated: bool) -> void:
 		_layout_tween.tween_property(self, "offset_left", left_offset, 0.2)
 		_layout_tween.tween_property(self, "offset_right", right_offset, 0.2)
 		_layout_tween.tween_property(_toggle_button, "position:x", toggle_x, 0.2)
-		if _camera != null:
-			var camera_position := Vector3(camera_x, _camera.position.y, _camera.position.z)
-			_layout_tween.tween_property(_camera, "position", camera_position, 0.2)
-			_layout_tween.tween_property(_camera, "size", camera_size, 0.2)
 	else:
 		offset_left = left_offset
 		offset_right = right_offset
 		_toggle_button.position = Vector2(toggle_x, toggle_y)
-		if _camera != null:
-			_camera.position = Vector3(camera_x, _camera.position.y, _camera.position.z)
-			_camera.size = camera_size
-	if _debug_tag != null:
-		_debug_tag.position = Vector2(16, viewport_size.y - 28)
+	panel_frame_changed.emit(right_strip, _collapsed, safe_right, animated)
 
 
 func _make_circle_style(bg: Color, border: Color) -> StyleBoxFlat:
@@ -560,25 +764,6 @@ func _make_circle_style(bg: Color, border: Color) -> StyleBoxFlat:
 	style.border_color = border
 	style.set_corner_radius_all(22)
 	style.shadow_color = Color(0.18, 0.28, 0.18, 0.22)
-	style.shadow_size = 4
-	style.shadow_offset = Vector2(0, 2)
-	return style
-
-
-func _make_pill_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = PANEL_BG
-	style.border_width_left = 1
-	style.border_width_top = 1
-	style.border_width_right = 1
-	style.border_width_bottom = 1
-	style.border_color = BORDER
-	style.set_corner_radius_all(10)
-	style.content_margin_left = 10.0
-	style.content_margin_right = 10.0
-	style.content_margin_top = 5.0
-	style.content_margin_bottom = 5.0
-	style.shadow_color = Color(0.22, 0.17, 0.12, 0.14)
 	style.shadow_size = 4
 	style.shadow_offset = Vector2(0, 2)
 	return style
@@ -598,42 +783,3 @@ func _apply_toggle_styles() -> void:
 		style.shadow_size = 4
 		style.shadow_offset = Vector2(-1, 1)
 		_toggle_button.add_theme_stylebox_override(state, style)
-
-
-func _make_icon_texture(kind: String, icon_size: int, color: Color) -> ImageTexture:
-	var oversample := 2
-	var s := icon_size * oversample
-	var img := Image.create_empty(s, s, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	match kind:
-		"play":
-			_fill_triangle(img, Vector2(s * 0.30, s * 0.18), Vector2(s * 0.30, s * 0.82), Vector2(s * 0.82, s * 0.50), color)
-		"exec_arrow":
-			_fill_triangle(img, Vector2(s * 0.22, s * 0.18), Vector2(s * 0.22, s * 0.82), Vector2(s * 0.84, s * 0.50), color)
-		"reset":
-			_fill_rect(img, int(s * 0.18), int(s * 0.22), int(s * 0.30), int(s * 0.78), color)
-			_fill_triangle(img, Vector2(s * 0.78, s * 0.22), Vector2(s * 0.78, s * 0.78), Vector2(s * 0.34, s * 0.50), color)
-		"step":
-			_fill_triangle(img, Vector2(s * 0.22, s * 0.22), Vector2(s * 0.22, s * 0.78), Vector2(s * 0.66, s * 0.50), color)
-			_fill_rect(img, int(s * 0.70), int(s * 0.22), int(s * 0.82), int(s * 0.78), color)
-		"stop":
-			_fill_rect(img, int(s * 0.24), int(s * 0.24), int(s * 0.76), int(s * 0.76), color)
-	img.resize(icon_size, icon_size, Image.INTERPOLATE_BILINEAR)
-	return ImageTexture.create_from_image(img)
-
-
-static func _fill_rect(img: Image, x0: int, y0: int, x1: int, y1: int, color: Color) -> void:
-	for py in range(maxi(0, y0), mini(img.get_height(), y1)):
-		for px in range(maxi(0, x0), mini(img.get_width(), x1)):
-			img.set_pixel(px, py, color)
-
-
-static func _fill_triangle(img: Image, a: Vector2, b: Vector2, c: Vector2, color: Color) -> void:
-	var min_x := maxi(0, floori(minf(a.x, minf(b.x, c.x))))
-	var max_x := mini(img.get_width() - 1, ceili(maxf(a.x, maxf(b.x, c.x))))
-	var min_y := maxi(0, floori(minf(a.y, minf(b.y, c.y))))
-	var max_y := mini(img.get_height() - 1, ceili(maxf(a.y, maxf(b.y, c.y))))
-	for py in range(min_y, max_y + 1):
-		for px in range(min_x, max_x + 1):
-			if Geometry2D.point_is_inside_triangle(Vector2(px + 0.5, py + 0.5), a, b, c):
-				img.set_pixel(px, py, color)

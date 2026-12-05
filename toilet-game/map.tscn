@@ -29,12 +29,19 @@
 [ext_resource type="PackedScene" uid="uid://b0ildy2qpvm6n" path="res://models/Flower/MBJ_PlantPack01_Plant05v001.fbx" id="27_epbps"]
 [ext_resource type="PackedScene" uid="uid://canudpfcfykyw" path="res://models/Flower/MBJ_PlantPack01_Plant01v001.fbx" id="28_xbf5p"]
 [ext_resource type="PackedScene" uid="uid://da48kp25e8wkk" path="res://models/Flower/MBJ_PlantPack01_Plant03v001.fbx" id="29_na5ms"]
-[ext_resource type="Shader" path="res://shaders/water_ripple.gdshader" id="30_ripple"]
-[ext_resource type="Script" path="res://scripts/map_ambient.gd" id="31_motion"]
+[ext_resource type="Shader" uid="uid://d1gyafhasmta" path="res://shaders/water_ripple.gdshader" id="30_ripple"]
+[ext_resource type="Script" uid="uid://eon4ltoknxob" path="res://scripts/map_ambient.gd" id="31_motion"]
 [ext_resource type="PackedScene" path="res://player.tscn" id="32_player"]
-[ext_resource type="Script" path="res://scripts/wasd_game.gd" id="33_game"]
-[ext_resource type="Script" path="res://scripts/tile_inspector.gd" id="34_inspector"]
+[ext_resource type="Script" path="res://scripts/game_director.gd" id="33_director"]
+[ext_resource type="Script" uid="uid://gr4hd8hcqrxt" path="res://scripts/tile_inspector.gd" id="34_inspector"]
 [ext_resource type="PackedScene" path="res://ui/game_panel.tscn" id="35_panel"]
+[ext_resource type="Script" path="res://scripts/level_map.gd" id="36_level_map"]
+[ext_resource type="Script" path="res://scripts/ui/map_overlay_ui.gd" id="37_overlay_ui"]
+[ext_resource type="Script" path="res://scripts/ui/camera_framer.gd" id="38_camera_framer"]
+[ext_resource type="Theme" path="res://ui/cozy_theme.tres" id="40_cozy_theme"]
+[ext_resource type="Script" path="res://scripts/ui/compass_widget.gd" id="41_compass"]
+[ext_resource type="Script" path="res://scripts/commands/command_runner.gd" id="42_cmd_runner"]
+[ext_resource type="Script" path="res://scripts/ui/path_trail_visualizer.gd" id="43_path_trail"]
 
 [sub_resource type="Environment" id="Environment_daylight"]
 background_mode = 1
@@ -45,6 +52,7 @@ ambient_light_energy = 0.45
 tonemap_mode = 2
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ripple"]
+render_priority = 0
 shader = ExtResource("30_ripple")
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ripple"]
@@ -53,14 +61,14 @@ size = Vector2(3.9, 3.9)
 
 [node name="Node3D" type="Node3D" unique_id=1868066200]
 
-[node name="MapCamera" type="Camera3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.81915206, 0.57357645, 0, -0.57357645, 0.81915206, 24.01873, 48.01245, 78.048714)
-projection = 1
+[node name="MapCamera" type="Camera3D" parent="." unique_id=714145076]
+transform = Transform3D(1, 0, 0, 0, 0.81915206, 0.57357645, 0, -0.57357645, 0.81915206, 24.01873, 48.01245, 78.04871)
 keep_aspect = 0
-size = 59.0
+projection = 1
 current = true
+size = 59.0
 
-[node name="SunLight" type="DirectionalLight3D" parent="."]
+[node name="SunLight" type="DirectionalLight3D" parent="." unique_id=56840238]
 transform = Transform3D(-0.61282355, 0.5839031, -0.53245145, 0, 0.6738017, 0.7389122, 0.7902198, 0.4528228, -0.41292155, -25, 70, -20)
 light_color = Color(1, 0.88, 0.72, 1)
 light_energy = 1.2
@@ -69,33 +77,23 @@ shadow_enabled = true
 shadow_blur = 2.0
 directional_shadow_max_distance = 160.0
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=134156163]
 environment = SubResource("Environment_daylight")
 
-[node name="AmbientMotion" type="Node" parent="."]
+[node name="AmbientMotion" type="Node" parent="." unique_id=64407169]
 script = ExtResource("31_motion")
 
-[node name="GridOrigin" type="Marker3D" parent="."]
+[node name="GridOrigin" type="Marker3D" parent="." unique_id=2124052898]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.01873, 2.05, 2.048714)
 
-[node name="PlayerSpawn" type="Marker3D" parent="."]
+[node name="PlayerSpawn" type="Marker3D" parent="." unique_id=1169257120]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.01873, 2.05, 34.048714)
 
-[node name="ToiletEntrance" type="Marker3D" parent="."]
+[node name="ToiletEntrance" type="Marker3D" parent="." unique_id=1598004064]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.01873, 2.05, 2.048714)
 
-[node name="Player" parent="." instance=ExtResource("32_player")]
+[node name="Player" parent="." unique_id=278934271 instance=ExtResource("32_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.01873, 2.05, 34.048714)
-
-[node name="HUD" type="CanvasLayer" parent="."]
-
-[node name="GamePanel" parent="HUD" instance=ExtResource("35_panel")]
-
-[node name="WASDGame" type="Node" parent="."]
-script = ExtResource("33_game")
-
-[node name="TileInspector" type="Node3D" parent="."]
-script = ExtResource("34_inspector")
 
 [node name="GROUND" type="Node3D" parent="." unique_id=1151194316]
 
@@ -136,7 +134,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.019, 2, 2.049)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.019, 2, 2.049)
 
 [node name="toilet2" parent="GROUND/B1,12" unique_id=1564380461 instance=ExtResource("5_meq34")]
-transform = Transform3D(3.869201, 0, -3.1669044, 0, 5, 0, 3.1669044, 0, 3.869201, 0, 0, 0)
+transform = Transform3D(3.0953608, 0, -2.5335236, 0, 4, 0, 2.5335236, 0, 3.0953608, 0, 0, 0)
 
 [node name="B2,1" parent="GROUND" unique_id=1897472923 instance=ExtResource("1_p5pve")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0187302, 2, 6.0487137)
@@ -470,7 +468,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.019, 2, 10.049)
 [node name="W2,2" parent="GROUND" unique_id=1453749533 instance=ExtResource("3_iw27f")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.019, 2, 6.049)
 
-[node name="Ripple" type="MeshInstance3D" parent="GROUND/W2,2"]
+[node name="Ripple" type="MeshInstance3D" parent="GROUND/W2,2" unique_id=2009024632]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_ripple")
@@ -478,7 +476,7 @@ mesh = SubResource("PlaneMesh_ripple")
 [node name="W2,3" parent="GROUND" unique_id=1331445850 instance=ExtResource("3_iw27f")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.019, 2, 6.049)
 
-[node name="Ripple" type="MeshInstance3D" parent="GROUND/W2,3"]
+[node name="Ripple" type="MeshInstance3D" parent="GROUND/W2,3" unique_id=2096871897]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_ripple")
@@ -486,7 +484,7 @@ mesh = SubResource("PlaneMesh_ripple")
 [node name="W8,11" parent="GROUND" unique_id=1806592189 instance=ExtResource("3_iw27f")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.019, 2, 30.049)
 
-[node name="Ripple" type="MeshInstance3D" parent="GROUND/W8,11"]
+[node name="Ripple" type="MeshInstance3D" parent="GROUND/W8,11" unique_id=451207869]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_ripple")
@@ -494,7 +492,7 @@ mesh = SubResource("PlaneMesh_ripple")
 [node name="W1,3" parent="GROUND" unique_id=1064075999 instance=ExtResource("4_71pa8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.019, 2, 2.049)
 
-[node name="Ripple" type="MeshInstance3D" parent="GROUND/W1,3"]
+[node name="Ripple" type="MeshInstance3D" parent="GROUND/W1,3" unique_id=1297056462]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_ripple")
@@ -548,3 +546,74 @@ transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 38.42819, 1, 23.488617)
 
 [node name="MBJ_PlantPack01_Plant03v003" parent="ProbGroud" unique_id=1577793524 instance=ExtResource("29_na5ms")]
 transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 31.126072, 1, 5.0003395)
+
+[node name="LevelMap" type="Node3D" parent="." node_paths=PackedStringArray("grid_origin", "ground_root", "spawn_marker", "goal_marker")]
+script = ExtResource("36_level_map")
+grid_origin = NodePath("../GridOrigin")
+ground_root = NodePath("../GROUND")
+spawn_marker = NodePath("../PlayerSpawn")
+goal_marker = NodePath("../ToiletEntrance")
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=279549336]
+
+[node name="MapOverlayUI" type="Control" parent="HUD" node_paths=PackedStringArray("camera")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("40_cozy_theme")
+script = ExtResource("37_overlay_ui")
+camera = NodePath("../../MapCamera")
+
+[node name="GamePanel" parent="HUD" unique_id=446049522 instance=ExtResource("35_panel")]
+anchors_preset = 11
+
+[node name="CameraFramer" type="Node" parent="." node_paths=PackedStringArray("camera", "panel")]
+script = ExtResource("38_camera_framer")
+camera = NodePath("../MapCamera")
+panel = NodePath("../HUD/GamePanel")
+
+[node name="CompassWidget" type="Control" parent="HUD" node_paths=PackedStringArray("camera", "camera_framer")]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 76.0
+offset_bottom = 76.0
+theme = ExtResource("40_cozy_theme")
+script = ExtResource("41_compass")
+camera = NodePath("../../MapCamera")
+camera_framer = NodePath("../../CameraFramer")
+
+[node name="CommandRunner" type="Node" parent="."]
+script = ExtResource("42_cmd_runner")
+
+[node name="PathTrail" type="Node3D" parent="." node_paths=PackedStringArray("level_map")]
+script = ExtResource("43_path_trail")
+level_map = NodePath("../LevelMap")
+
+[node name="TileInspector" type="Node3D" parent="." unique_id=1516258169 node_paths=PackedStringArray("level_map", "camera", "camera_framer", "overlay_ui", "panel", "compass_widget")]
+script = ExtResource("34_inspector")
+level_map = NodePath("../LevelMap")
+camera = NodePath("../MapCamera")
+camera_framer = NodePath("../CameraFramer")
+overlay_ui = NodePath("../HUD/MapOverlayUI")
+panel = NodePath("../HUD/GamePanel")
+compass_widget = NodePath("../HUD/CompassWidget")
+
+[node name="GameDirector" type="Node" parent="." node_paths=PackedStringArray("level_map", "player", "panel", "overlay_ui", "tile_inspector", "path_trail", "camera_framer", "command_runner", "compass_widget", "goal_toilet", "hud")]
+script = ExtResource("33_director")
+level_map = NodePath("../LevelMap")
+player = NodePath("../Player")
+panel = NodePath("../HUD/GamePanel")
+overlay_ui = NodePath("../HUD/MapOverlayUI")
+tile_inspector = NodePath("../TileInspector")
+path_trail = NodePath("../PathTrail")
+camera_framer = NodePath("../CameraFramer")
+command_runner = NodePath("../CommandRunner")
+compass_widget = NodePath("../HUD/CompassWidget")
+goal_toilet = NodePath("../GROUND/B1,12/toilet2")
+hud = NodePath("../HUD")

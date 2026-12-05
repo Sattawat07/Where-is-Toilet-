@@ -9,6 +9,7 @@ const PATH_END := 906.0
 const TOILET_X := 973.0
 const FLOOR_Y := 367.0
 const ZOMBIE_DISPLAY_SCALE := 0.60
+const CLICK_SOUND := "res://audio/sfx/click.mp3"
 
 @export_file("*.tscn") var level_scene := "res://map.tscn"
 
@@ -29,7 +30,22 @@ var _bar_feedback := 1.0
 
 
 func _ready() -> void:
-	_retry.pressed.connect(_begin_load)
+	GameSettings.load_or_default()
+	var click := AudioStreamPlayer.new()
+	click.bus = GameSettings.BUS_SFX
+	click.volume_db = -5.0
+	add_child(click)
+	if ResourceLoader.exists(CLICK_SOUND):
+		var stream := load(CLICK_SOUND) as AudioStreamMP3
+		if stream != null:
+			stream.loop = false
+			click.stream = stream
+			click.play()
+	_retry.pressed.connect(func() -> void:
+		if click.stream != null:
+			click.play()
+		_begin_load()
+	)
 	resized.connect(_position_previews)
 	_progress_bar.draw.connect(_draw_bar_color_flow)
 	_progress_bar.value_changed.connect(_update_percent)
