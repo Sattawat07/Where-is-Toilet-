@@ -152,7 +152,6 @@ func _update_selection() -> void:
 	var walkable := 0
 	var blocked := 0
 	var water := 0
-	var traps := 0
 	for row in range(first_row, last_row + 1):
 		for column in range(first_column, last_column + 1):
 			var cell := Vector2i(column, row)
@@ -164,8 +163,6 @@ func _update_selection() -> void:
 					blocked += 1
 				TileEffect.Category.WATER:
 					water += 1
-				TileEffect.Category.TRAP:
-					traps += 1
 				_:
 					walkable += 1
 	var columns := last_column - first_column + 1
@@ -173,8 +170,6 @@ func _update_selection() -> void:
 	var total := columns * rows
 	if total > 1:
 		_selection_badge_text = "%d tiles (%d×%d) · Open %d · Blocked %d · Water %d" % [total, columns, rows, walkable, blocked, water]
-		if traps > 0:
-			_selection_badge_text += " · Traps %d" % traps
 	else:
 		var single_effect := level_map.effect_at(_selection_end)
 		_selection_badge_text = "%s · %s" % [level_map.cell_name(_selection_end), single_effect.get_description()]

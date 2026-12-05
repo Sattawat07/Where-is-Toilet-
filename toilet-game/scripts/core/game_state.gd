@@ -71,8 +71,8 @@ func move_to(next_cell: Vector2i) -> void:
 
 
 func spend_resources(time_cost: int, stamina_cost: int) -> void:
-	_time_left -= maxi(0, time_cost)
-	_stamina_left -= maxi(0, stamina_cost)
+	_time_left = maxi(0, _time_left - maxi(0, time_cost))
+	_stamina_left = maxi(0, _stamina_left - maxi(0, stamina_cost))
 
 
 func resolve_step(reached_goal: bool) -> Outcome:

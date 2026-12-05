@@ -12,9 +12,5 @@ static func create_effect(code: String, obstacle_name := "Obstacle") -> TileEffe
 			return WalkableTileEffect.new("Start")
 		"T":
 			return GoalTileEffect.new()
-		"W":
-			return WetFloorTrapEffect.new()
-		"N":
-			return TalkativeNpcTrapEffect.new()
 		_:
 			return WalkableTileEffect.new("Walkable")

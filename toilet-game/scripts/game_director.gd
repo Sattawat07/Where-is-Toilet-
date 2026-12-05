@@ -120,7 +120,7 @@ func try_step(direction: Vector2i) -> bool:
 	var move_result := effect.apply_on_enter(_state, next_cell, cell_label)
 	if path_trail != null:
 		path_trail.record_step(from_cell, next_cell)
-	if effect.get_category() == TileEffect.Category.WATER or effect is WetFloorTrapEffect:
+	if effect.get_category() == TileEffect.Category.WATER:
 		_audio.play_water()
 	else:
 		_audio.play_walk()
@@ -164,13 +164,13 @@ func step_back() -> bool:
 		return false
 
 	var snap: TurnSnapshot = _history.pop_back()
+	var code_changed := command_runner != null and command_runner.source_changed_since(snap.runner_snapshot)
 	var cell_before_undo := _state.cell
 	var refund_time := snap.time_left - _state.time_left
 	var refund_stamina := snap.stamina_left - _state.stamina_left
 	_state.restore_state(snap.cell, snap.time_left, snap.stamina_left, snap.outcome)
 	if returning_from_result:
 		_audio.start_round()
-	level_map.restore_effect_states(snap.effect_states)
 	if path_trail != null and snap.cell != cell_before_undo:
 		path_trail.undo_step(cell_before_undo, not _history_has_move(), level_map.start_cell)
 
@@ -187,7 +187,9 @@ func step_back() -> bool:
 		overlay_ui.show_float(popup, snap.player_position + Vector3.UP * 2.6, UNDO_COLOR)
 
 	if panel != null:
-		if _history.is_empty():
+		if code_changed:
+			panel.set_status("Stepped back. Code changed — Run will restart with the current code.")
+		elif _history.is_empty():
 			panel.set_status("Back at start.")
 		else:
 			panel.set_status("Stepped back to %s (step %d)." % [level_map.cell_name(_state.cell), _history.size()])
@@ -212,7 +214,6 @@ func restart() -> void:
 	_moving = false
 	_reached_goal_pending = false
 	_history.clear()
-	level_map.reset_effects()
 	_state.reset_attempt()
 	_audio.start_round()
 	player.global_position = level_map.cell_to_world(level_map.start_cell)
@@ -236,7 +237,6 @@ func _record_snapshot() -> void:
 	snap.time_left = _state.time_left
 	snap.stamina_left = _state.stamina_left
 	snap.outcome = _state.outcome
-	snap.effect_states = level_map.capture_effect_states()
 	if command_runner != null:
 		snap.runner_snapshot = command_runner.consume_pre_step_snapshot()
 	_history.append(snap)

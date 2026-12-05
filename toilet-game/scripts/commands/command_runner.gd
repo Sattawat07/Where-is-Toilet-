@@ -23,6 +23,7 @@ var _attempted_steps := 0
 var _last_executed_line := 0
 var _awaiting_step := false
 var _code_dirty := true
+var _source_revision := 0
 var _speed_multiplier := 1.0
 var _pending_pre_step_snapshot: Dictionary = {}
 var _delay_tween: Tween
@@ -38,6 +39,10 @@ func configure(level_map: LevelMap, state: GameState, panel: GamePanel) -> void:
 
 func is_running() -> bool:
 	return _mode != Mode.IDLE
+
+
+func source_changed_since(snap: Dictionary) -> bool:
+	return int(snap.get("source_revision", -1)) != _source_revision
 
 
 func set_speed_multiplier(multiplier: float) -> void:
@@ -60,13 +65,13 @@ func pause_for_step_back() -> void:
 		execution_state_changed.emit(false)
 
 
-func restore_snapshot(snap: Dictionary) -> void:
+func restore_snapshot(snap: Dictionary) -> bool:
 	_kill_delay()
 	_awaiting_step = false
 	_pending_pre_step_snapshot = {}
-	if snap.is_empty() or not bool(snap.get("active", false)):
+	if snap.is_empty() or not bool(snap.get("active", false)) or int(snap.get("source_revision", -1)) != _source_revision:
 		stop_execution(false)
-		return
+		return false
 	_stack = _clone_stack(snap["stack"] as Array)
 	_attempted_steps = int(snap["attempted_steps"])
 	_last_executed_line = int(snap["last_line"])
@@ -79,6 +84,7 @@ func restore_snapshot(snap: Dictionary) -> void:
 		else:
 			_panel.clear_highlight()
 	execution_state_changed.emit(false)
+	return true
 
 
 func start_auto_run(is_director_busy: bool, is_game_over: bool) -> bool:
@@ -234,6 +240,7 @@ func _dispatch_next_step() -> void:
 		"attempted_steps": _attempted_steps,
 		"last_line": _last_executed_line,
 		"code_dirty": _code_dirty,
+		"source_revision": _source_revision,
 	}
 	var eval_ops := 0
 	while not _stack.is_empty():
@@ -297,6 +304,7 @@ func _finish_without_goal(current_cell: Vector2i) -> void:
 
 
 func _on_code_modified() -> void:
+	_source_revision += 1
 	_code_dirty = true
 	if _mode == Mode.STEP_PAUSED:
 		stop_execution(false)

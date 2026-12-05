@@ -7,5 +7,4 @@ var player_rotation_y := 0.0
 var time_left := 0
 var stamina_left := 0
 var outcome := GameState.Outcome.RUNNING
-var effect_states: Dictionary = {}
 var runner_snapshot: Dictionary = {}

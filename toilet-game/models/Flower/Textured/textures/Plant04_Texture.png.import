@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://duxldep7bajs6"
-path="res://.godot/imported/Plant04_Texture.png-db8595637bead9def405506bc5789ce1.ctex"
+path="res://.godot/imported/Plant04_Texture.png-264462088f13d2966a6234595f3745e1.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://models/Flower/Textured/textures/Plant04_Texture.png"
-dest_files=["res://.godot/imported/Plant04_Texture.png-db8595637bead9def405506bc5789ce1.ctex"]
+dest_files=["res://.godot/imported/Plant04_Texture.png-264462088f13d2966a6234595f3745e1.ctex"]
 
 [params]
 

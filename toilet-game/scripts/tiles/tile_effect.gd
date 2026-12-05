@@ -5,7 +5,6 @@ enum Category {
 	WALKABLE,
 	BLOCKED,
 	WATER,
-	TRAP,
 	GOAL,
 }
 
@@ -13,7 +12,6 @@ const BASE_STEP_TIME := 1
 const BASE_STEP_STAMINA := 1
 const COLOR_STEP := Color("f08a24")
 const COLOR_WATER := Color("4687b6")
-const COLOR_TRAP := Color("c96a1b")
 const COLOR_ALERT := Color("d9534f")
 
 
@@ -52,15 +50,3 @@ func apply_on_blocked(state: GameState, cell_label: String) -> StepResult:
 		COLOR_ALERT,
 		"Blocked at %s · -1 stamina" % cell_label
 	)
-
-
-func reset() -> void:
-	pass
-
-
-func save_state() -> Variant:
-	return null
-
-
-func load_state(_state_data: Variant) -> void:
-	pass

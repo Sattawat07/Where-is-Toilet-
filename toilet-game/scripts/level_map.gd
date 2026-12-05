@@ -69,32 +69,6 @@ func is_blocked(cell: Vector2i) -> bool:
 	return not effect_at(cell).is_walkable()
 
 
-func reset_effects() -> void:
-	for effect_val in _effects.values():
-		var effect := effect_val as TileEffect
-		if effect != null:
-			effect.reset()
-
-
-func capture_effect_states() -> Dictionary:
-	var snapshot: Dictionary = {}
-	for cell in _effects.keys():
-		var effect := _effects[cell] as TileEffect
-		var data: Variant = effect.save_state()
-		if data != null:
-			snapshot[cell] = data
-	return snapshot
-
-
-func restore_effect_states(snapshot: Dictionary) -> void:
-	for cell in _effects.keys():
-		var effect := _effects[cell] as TileEffect
-		if snapshot.has(cell):
-			effect.load_state(snapshot[cell])
-		else:
-			effect.reset()
-
-
 func cell_name(cell: Vector2i) -> String:
 	if not _grid.contains(cell):
 		return "map edge"

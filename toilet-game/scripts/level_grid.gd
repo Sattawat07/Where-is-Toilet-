@@ -1,7 +1,7 @@
 class_name LevelGrid
 extends RefCounted
 
-const VALID_CODES := [".", "#", "~", "W", "N", "S", "T"]
+const VALID_CODES := [".", "#", "~", "S", "T"]
 
 var _width := 0
 var _height := 0
