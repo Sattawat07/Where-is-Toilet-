@@ -31,6 +31,10 @@ func get_elevation_offset() -> float:
 	return 0.0
 
 
+func get_step_cost() -> Vector2i:
+	return Vector2i(BASE_STEP_TIME, BASE_STEP_STAMINA)
+
+
 func apply_on_enter(state: GameState, next_cell: Vector2i, _cell_label: String) -> StepResult:
 	state.move_to(next_cell)
 	state.spend_resources(BASE_STEP_TIME, BASE_STEP_STAMINA)

@@ -44,6 +44,11 @@ static func create_icon(kind: String, icon_size: int, color: Color) -> ImageText
 			_fill_star(img, Vector2(s * 0.50, s * 0.52), s * 0.42, s * 0.18, color)
 		"star_empty":
 			_fill_star_outline(img, Vector2(s * 0.50, s * 0.52), s * 0.42, s * 0.18, s * 0.29, s * 0.11, color)
+		"bulb":
+			_fill_ring_arc(img, Vector2(s * 0.50, s * 0.39), 0.0, s * 0.29, 0.0, TAU - 0.001, color)
+			_fill_rect(img, int(s * 0.36), int(s * 0.56), int(s * 0.64), int(s * 0.73), color)
+			_fill_rect(img, int(s * 0.38), int(s * 0.77), int(s * 0.62), int(s * 0.84), color)
+			_fill_rect(img, int(s * 0.42), int(s * 0.87), int(s * 0.58), int(s * 0.93), color)
 	img.resize(icon_size, icon_size, Image.INTERPOLATE_BILINEAR)
 	return ImageTexture.create_from_image(img)
 

@@ -10,6 +10,8 @@ signal lobby_pressed
 signal settings_opened
 signal new_round_requested
 signal result_undo_requested
+signal solution_prompt_requested
+signal solution_confirmed
 signal locked_buzz_requested
 signal ui_clicked
 signal speed_changed(multiplier: float)
@@ -51,6 +53,7 @@ var _toggle_button: Button
 var _help_modal: HowToPlayModal
 var _settings_modal: SettingsModal
 var _result_modal: ResultModal
+var _solution_modal: SolutionConfirmModal
 var _exec_arrow_icon: ImageTexture
 var _play_icon: ImageTexture
 var _stop_icon: ImageTexture
@@ -88,7 +91,7 @@ func _attach_shell_controls() -> void:
 	var hud := get_parent()
 	if hud == null:
 		return
-	for control in [_toggle_button, _help_modal, _settings_modal, _result_modal]:
+	for control in [_toggle_button, _help_modal, _settings_modal, _result_modal, _solution_modal]:
 		if control != null and control.get_parent() == null:
 			hud.add_child(control)
 	_layout(false)
@@ -112,7 +115,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key_event := event as InputEventKey
 	if key_event == null or not key_event.pressed or key_event.keycode != KEY_ESCAPE:
 		return
-	if _help_modal != null and _help_modal.visible:
+	if _solution_modal != null and _solution_modal.visible:
+		ui_clicked.emit()
+		_solution_modal.close_modal()
+		get_viewport().set_input_as_handled()
+	elif _help_modal != null and _help_modal.visible:
 		ui_clicked.emit()
 		_help_modal.close_modal()
 		get_viewport().set_input_as_handled()
@@ -250,7 +257,20 @@ func open_settings(settings: GameSettings) -> void:
 		return
 	if _help_modal != null and _help_modal.visible:
 		_help_modal.close_modal()
+	if _solution_modal != null and _solution_modal.visible:
+		_solution_modal.close_modal()
 	_settings_modal.open_with_settings(settings)
+	_emit_capture_state()
+
+
+func open_solution_confirm(optimal_steps: int, optimal_time: int, optimal_stamina: int) -> void:
+	if _solution_modal == null:
+		return
+	if _help_modal != null and _help_modal.visible:
+		_help_modal.close_modal()
+	if _settings_modal != null and _settings_modal.visible:
+		_settings_modal.close_modal()
+	_solution_modal.open_with_route(optimal_steps, optimal_time, optimal_stamina)
 	_emit_capture_state()
 
 
@@ -260,7 +280,11 @@ func show_win_result(
 	time_max: int,
 	stamina_left: int,
 	stamina_max: int,
-	steps_used: int
+	steps_used: int,
+	optimal_steps := 0,
+	optimal_time := 0,
+	optimal_stamina := 0,
+	used_solution_hint := false
 ) -> void:
 	if _result_modal == null:
 		return
@@ -268,7 +292,20 @@ func show_win_result(
 		_help_modal.close_modal()
 	if _settings_modal != null and _settings_modal.visible:
 		_settings_modal.close_modal()
-	_result_modal.show_win(difficulty_name, time_left, time_max, stamina_left, stamina_max, steps_used)
+	if _solution_modal != null and _solution_modal.visible:
+		_solution_modal.close_modal()
+	_result_modal.show_win(
+		difficulty_name,
+		time_left,
+		time_max,
+		stamina_left,
+		stamina_max,
+		steps_used,
+		optimal_steps,
+		optimal_time,
+		optimal_stamina,
+		used_solution_hint
+	)
 	_emit_capture_state()
 
 
@@ -306,9 +343,11 @@ func show_loss_result(
 
 
 func hide_result() -> void:
+	if _solution_modal != null and _solution_modal.visible:
+		_solution_modal.close_modal()
 	if _result_modal != null and _result_modal.visible:
 		_result_modal.close_modal()
-		_emit_capture_state()
+	_emit_capture_state()
 
 
 func clear_highlight() -> void:
@@ -326,7 +365,8 @@ func is_modal_open() -> bool:
 	var help_open := _help_modal != null and _help_modal.is_inside_tree() and _help_modal.visible
 	var settings_open := _settings_modal != null and _settings_modal.is_inside_tree() and _settings_modal.visible
 	var result_open := _result_modal != null and _result_modal.is_inside_tree() and _result_modal.visible
-	return help_open or settings_open or result_open
+	var solution_open := _solution_modal != null and _solution_modal.is_inside_tree() and _solution_modal.visible
+	return help_open or settings_open or result_open or solution_open
 
 
 func is_pointer_over_panel(screen_point: Vector2) -> bool:
@@ -410,6 +450,16 @@ func _build_header(content: VBoxContainer) -> void:
 		settings_opened.emit()
 	)
 	row.add_child(gear_btn)
+	var bulb_btn := Button.new()
+	bulb_btn.icon = IconFactory.create_icon("bulb", 18, Color("d9821e"))
+	bulb_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bulb_btn.tooltip_text = "Show Solution (Dijkstra)"
+	bulb_btn.custom_minimum_size = Vector2(32, 32)
+	bulb_btn.pressed.connect(func() -> void:
+		ui_clicked.emit()
+		solution_prompt_requested.emit()
+	)
+	row.add_child(bulb_btn)
 	var help := Button.new()
 	help.text = "?"
 	help.tooltip_text = "How to play"
@@ -582,6 +632,18 @@ func _build_shell_controls() -> void:
 	_build_help_modal()
 	_build_settings_modal()
 	_build_result_modal()
+	_build_solution_modal()
+
+
+func _build_solution_modal() -> void:
+	_solution_modal = SolutionConfirmModal.new()
+	_solution_modal.hide()
+	_solution_modal.closed.connect(_emit_capture_state)
+	_solution_modal.ui_clicked.connect(func() -> void: ui_clicked.emit())
+	_solution_modal.confirmed.connect(func() -> void:
+		solution_confirmed.emit()
+		_emit_capture_state()
+	)
 
 
 func _build_result_modal() -> void:
@@ -597,6 +659,7 @@ func _build_result_modal() -> void:
 		_emit_capture_state()
 	)
 	_result_modal.home_requested.connect(func() -> void: lobby_pressed.emit())
+	_result_modal.show_solution_requested.connect(func() -> void: solution_prompt_requested.emit())
 	_result_modal.ui_clicked.connect(func() -> void: ui_clicked.emit())
 	_result_modal.locked_buzz_requested.connect(func() -> void: locked_buzz_requested.emit())
 
@@ -658,6 +721,8 @@ func _show_help() -> void:
 		return
 	if _settings_modal != null and _settings_modal.visible:
 		_settings_modal.close_modal()
+	if _solution_modal != null and _solution_modal.visible:
+		_solution_modal.close_modal()
 	_help_modal.open_modal()
 	_emit_capture_state()
 
