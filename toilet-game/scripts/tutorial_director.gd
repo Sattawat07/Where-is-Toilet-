@@ -9,6 +9,12 @@ const GOAL_STOP_OFFSET := 1.25
 const UNDO_COLOR := Color("3a8d7a")
 const BORDER_TILES := 7
 const BORDER_TINT := Color(0.84, 0.88, 0.78)
+const NEIGHBOR_DIRS: Array[Vector2i] = [
+	Vector2i(1, 0),
+	Vector2i(-1, 0),
+	Vector2i(0, 1),
+	Vector2i(0, -1),
+]
 const CONFETTI_BURST_SFX := "res://audio/sfx/confetti-burst.wav"
 const CHEER_APPLAUSE_SFX := "res://audio/sfx/cheer-applause.ogg"
 
@@ -342,7 +348,7 @@ func _rebuild_visual_stage(grid_lines: Array[String]) -> void:
 
 
 static func _has_walkable_neighbor(rows: Array[PackedStringArray], cx: int, cy: int, w: int, h: int) -> bool:
-	for delta in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+	for delta in NEIGHBOR_DIRS:
 		var nx := cx + delta.x
 		var ny := cy + delta.y
 		if nx >= 0 and nx < w and ny >= 0 and ny < h:

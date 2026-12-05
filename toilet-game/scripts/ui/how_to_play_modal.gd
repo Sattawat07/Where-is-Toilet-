@@ -180,7 +180,8 @@ func _build_ui() -> void:
 	var tiles_page := _build_tiles_page()
 	var commands_page := _build_commands_page()
 	var controls_page := _build_controls_page()
-	for page in [tiles_page, commands_page, controls_page]:
+	var pages: Array[Control] = [tiles_page, commands_page, controls_page]
+	for page in pages:
 		page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		page_holder.add_child(page)
 		_tab_pages.append(page)
