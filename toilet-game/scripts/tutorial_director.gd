@@ -5,6 +5,7 @@ const STEP_SECONDS := 0.22
 const REWIND_SECONDS := 0.13
 const LOBBY_PATH := "res://lobby.tscn"
 const LEVEL_LOADING := preload("res://loading/level_loading.gd")
+const WEB_RENDER_PROFILE := preload("res://scripts/web_render_profile.gd")
 const LEVEL_LOADING_PATH := "res://loading/level_loading.tscn"
 const GOAL_STOP_OFFSET := 1.25
 const UNDO_COLOR := Color("3a8d7a")
@@ -44,6 +45,7 @@ var _requirement_history: Array[bool] = []
 
 
 func _ready() -> void:
+	WEB_RENDER_PROFILE.apply(get_parent())
 	_settings = GameSettings.load_or_default()
 	_lessons = TutorialLessonCatalog.create_lessons()
 	_stage_builder = TutorialStageBuilder.new(ground_root, level_map)

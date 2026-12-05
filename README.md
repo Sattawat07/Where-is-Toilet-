@@ -1,6 +1,15 @@
 # Where is Toilet
 
-เกมออฟไลน์ที่ให้ผู้เล่น **เขียนคำสั่งพาตัวละครไปห้องน้ำ** ก่อนเวลาและ stamina หมด สร้างด้วย Godot 4.7 และ GDScript ใช้แมพ 3D มุมเฉียงหนึ่งด่าน พร้อม Tutorial สามบท
+เกมที่ให้ผู้เล่น **เขียนคำสั่งพาตัวละครไปห้องน้ำ** ก่อนเวลาและ stamina หมด สร้างด้วย Godot 4.7.2 และ GDScript ใช้แมพ 3D มุมเฉียงหนึ่งด่าน พร้อม Tutorial สามบท เล่นได้ผ่านเว็บ หรือเปิดโปรเจกต์ใน Godot เพื่อเล่นบนเครื่อง
+
+## เล่นผ่านช่องทางไหนได้บ้าง
+
+| ช่องทาง | วิธีเปิด | หมายเหตุ |
+| --- | --- | --- |
+| เว็บ | [เล่นบน GitHub Pages](https://sattawat07.github.io/Where-is-Toilet-/) | ใช้เบราว์เซอร์เดสก์ท็อปที่รองรับ WebGL 2 เช่น Chrome, Edge หรือ Firefox; ต้องมีอินเทอร์เน็ต |
+| Godot บน Windows หรือ macOS | ดาวน์โหลด [โปรเจกต์ Godot](https://sattawat07.github.io/Where-is-Toilet-/Where-is-Toilet-Godot-Project.zip) หรือ clone repo แล้วเปิด `toilet-game/project.godot` | ใช้ Godot 4.7.2; เล่นออฟไลน์ได้หลังเตรียมไฟล์ครบ |
+
+เว็บใช้ Compatibility renderer ตามข้อจำกัดของ Godot Web ส่วนการเล่นใน Godot บนเดสก์ท็อปใช้ Forward+ สี แสง และความลื่นอาจต่างกันตามเบราว์เซอร์กับเครื่องที่ใช้
 
 ## วิธีเล่น
 
@@ -31,11 +40,14 @@ repeat(3) {
 }
 ```
 
-## ส่งโปรเจกต์ให้คนอื่นเล่น
+## เปิดเล่นใน Godot
 
-ดาวน์โหลด [ไฟล์โปรเจกต์ Godot](https://sattawat07.github.io/Where-is-Toilet-/Where-is-Toilet-Godot-Project.zip) แล้วแตก ZIP เปิด `toilet-game/project.godot` ด้วย **Godot 4.7.2** รอให้ Godot import โมเดลและเสียงครั้งแรก จากนั้นกด **F5** เพื่อเริ่มเกม ผู้รับไม่ต้องติดตั้ง export template หรือ build เกมใหม่
+1. ติดตั้งหรือดาวน์โหลด **Godot 4.7.2** รุ่นมาตรฐาน (โปรเจกต์ใช้ GDScript)
+2. ดาวน์โหลด [ไฟล์โปรเจกต์ Godot](https://sattawat07.github.io/Where-is-Toilet-/Where-is-Toilet-Godot-Project.zip) แล้วแตก ZIP หรือ clone repo นี้
+3. เปิด Godot Project Manager กด **Import** แล้วเลือก `toilet-game/project.godot`
+4. รอ import โมเดล ภาพ และเสียงครั้งแรกให้เสร็จ แล้วกด **F5** เพื่อเริ่มจากหน้า Home
 
-โปรเจกต์ใช้ไฟล์ต้นฉบับทั้งหมดจาก repo โดยไม่ต้องส่งโฟลเดอร์ `.godot` หรือไฟล์ `.import` ที่ Godot สร้างใหม่ได้
+ไม่ต้องติดตั้ง export template หรือ build ใหม่เพื่อกด F5 โปรเจกต์ใช้ไฟล์ต้นฉบับทั้งหมดจาก repo; Godot สร้างโฟลเดอร์ `.godot` และไฟล์ `.import` ใหม่ได้
 
 ## เปิดโปรเจกต์
 
