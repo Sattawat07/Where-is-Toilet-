@@ -36,6 +36,7 @@ const ERROR_LINE_BG := Color("f7d6d2")
 const PANEL_BG := Color("fbf8f2")
 const BORDER := Color("e4dcce")
 const PANEL_MARGIN := 12.0
+const HOVER_TIPS := preload("res://scripts/ui/hover_tips.gd")
 
 var _time_head: HBoxContainer
 var _stamina_head: HBoxContainer
@@ -243,7 +244,7 @@ func set_running_state(running: bool) -> void:
 		return
 	var styles := _stop_styles if running else _play_styles
 	_play_button.icon = _stop_icon if running else _play_icon
-	_play_button.tooltip_text = "Stop" if running else "Run"
+	HOVER_TIPS.set_tip(_play_button, "Stop" if running else "Run")
 	_play_button.add_theme_stylebox_override("normal", styles["normal"] as StyleBoxFlat)
 	_play_button.add_theme_stylebox_override("hover", styles["hover"] as StyleBoxFlat)
 	_play_button.add_theme_stylebox_override("pressed", styles["pressed"] as StyleBoxFlat)
@@ -452,7 +453,7 @@ func _build_header(content: VBoxContainer) -> void:
 	var gear_btn := Button.new()
 	gear_btn.icon = IconFactory.create_icon("gear", 18, INK)
 	gear_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	gear_btn.tooltip_text = "Settings (Esc)"
+	HOVER_TIPS.set_tip(gear_btn, "Settings (Esc)")
 	gear_btn.custom_minimum_size = Vector2(32, 32)
 	gear_btn.pressed.connect(func() -> void:
 		ui_clicked.emit()
@@ -462,7 +463,7 @@ func _build_header(content: VBoxContainer) -> void:
 	_bulb_button = Button.new()
 	_bulb_button.icon = IconFactory.create_icon("bulb", 18, Color("d9821e"))
 	_bulb_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bulb_button.tooltip_text = "Show Solution (Dijkstra)"
+	HOVER_TIPS.set_tip(_bulb_button, "Show Solution (Dijkstra)")
 	_bulb_button.custom_minimum_size = Vector2(32, 32)
 	_bulb_button.pressed.connect(func() -> void:
 		ui_clicked.emit()
@@ -471,7 +472,7 @@ func _build_header(content: VBoxContainer) -> void:
 	row.add_child(_bulb_button)
 	var help := Button.new()
 	help.text = "?"
-	help.tooltip_text = "How to play"
+	HOVER_TIPS.set_tip(help, "How to play")
 	help.custom_minimum_size = Vector2(32, 32)
 	help.add_theme_font_size_override("font_size", 15)
 	help.pressed.connect(func() -> void:
@@ -579,7 +580,7 @@ func _build_controls(content: VBoxContainer) -> void:
 	_speed_button = Button.new()
 	_speed_button.name = "SpeedButton"
 	_speed_button.text = "1x"
-	_speed_button.tooltip_text = "Toggle walk speed (Normal 1x / Fast 2x)"
+	HOVER_TIPS.set_tip(_speed_button, "Toggle walk speed (Normal 1x / Fast 2x)")
 	_speed_button.toggle_mode = true
 	_speed_button.custom_minimum_size = Vector2(58, 36)
 	_speed_button.add_theme_font_size_override("font_size", 14)
@@ -591,7 +592,7 @@ func _add_icon_button(row: HBoxContainer, icon_kind: String, hint: String, color
 	var button := Button.new()
 	button.icon = IconFactory.create_icon(icon_kind, 18, color)
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	button.tooltip_text = hint
+	HOVER_TIPS.set_tip(button, hint)
 	button.custom_minimum_size = min_size
 	button.pressed.connect(func() -> void:
 		ui_clicked.emit()
@@ -629,7 +630,7 @@ func _add_play_button(row: HBoxContainer) -> void:
 func _build_shell_controls() -> void:
 	_toggle_button = Button.new()
 	_toggle_button.text = "◀"
-	_toggle_button.tooltip_text = "Collapse panel"
+	HOVER_TIPS.set_tip(_toggle_button, "Collapse panel")
 	_toggle_button.theme = theme
 	_toggle_button.custom_minimum_size = Vector2(26, 52)
 	_toggle_button.add_theme_font_size_override("font_size", 13)
@@ -743,7 +744,7 @@ func _emit_capture_state() -> void:
 func _toggle_panel() -> void:
 	_collapsed = not _collapsed
 	_toggle_button.text = "▶" if _collapsed else "◀"
-	_toggle_button.tooltip_text = "Expand panel" if _collapsed else "Collapse panel"
+	HOVER_TIPS.set_tip(_toggle_button, "Expand panel" if _collapsed else "Collapse panel")
 	_layout(true)
 
 

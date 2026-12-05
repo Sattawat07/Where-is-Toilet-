@@ -4,6 +4,7 @@ extends Node
 const STEP_SECONDS := 0.22
 const REWIND_SECONDS := 0.13
 const LOBBY_PATH := "res://lobby.tscn"
+const LEVEL_LOADING := preload("res://loading/level_loading.gd")
 const GOAL_STOP_OFFSET := 1.45
 const UNDO_COLOR := Color("3a8d7a")
 
@@ -22,6 +23,7 @@ const UNDO_COLOR := Color("3a8d7a")
 var _settings: GameSettings
 var _state := GameState.new()
 var _history: Array[TurnSnapshot] = []
+var _turn_session: TurnSession
 var _moving := false
 var _reached_goal_pending := false
 var _ui_captured := false
@@ -38,6 +40,7 @@ var _applying_solution_code := false
 
 func _ready() -> void:
 	_settings = GameSettings.load_or_default()
+	_turn_session = TurnSession.new(level_map, _state, command_runner, _history)
 	if panel != null:
 		panel.set_code_font_size(_settings.code_font_size)
 	if command_runner != null:
@@ -91,7 +94,9 @@ func return_to_lobby() -> void:
 	if _move_tween != null:
 		_move_tween.kill()
 		_move_tween = null
-	get_tree().change_scene_to_file(LOBBY_PATH)
+	var result := LEVEL_LOADING.open_scene(get_tree(), LOBBY_PATH)
+	if result != OK:
+		push_error("Could not open the home loading screen: %s" % error_string(result))
 
 
 func try_step(direction: Vector2i) -> bool:
@@ -100,18 +105,18 @@ func try_step(direction: Vector2i) -> bool:
 	if _move_tween != null:
 		_move_tween.kill()
 		_move_tween = null
-	_record_snapshot()
+	var from_cell := _state.cell
 	var next_cell := _state.cell + direction
 	var cell_label := level_map.cell_name(next_cell)
 	var effect := level_map.effect_at(next_cell)
-	if not effect.is_walkable():
-		var blocked_result := effect.apply_on_blocked(_state, cell_label)
+	var step_result := _turn_session.apply_step(effect, next_cell, cell_label, player.rotation.y)
+	if not step_result.allowed:
 		player.face_direction(direction)
 		player.play_bump()
 		_audio.play_bump()
 		if tile_inspector != null:
 			tile_inspector.flash_cell(next_cell)
-		_present_step_result(blocked_result, player.global_position + Vector3.UP * 2.6)
+		_present_step_result(step_result, player.global_position + Vector3.UP * 2.6)
 		_sync_stats()
 		_maybe_spawn_sweat()
 		if _state.resolve_step(false) == GameState.Outcome.LOST:
@@ -120,16 +125,14 @@ func try_step(direction: Vector2i) -> bool:
 			command_runner.on_step_completed(false, _state.is_over, _state.cell)
 		return false
 
-	var from_cell := _state.cell
-	var move_result := effect.apply_on_enter(_state, next_cell, cell_label)
 	if path_trail != null:
 		path_trail.record_step(from_cell, next_cell)
 	if effect.get_category() == TileEffect.Category.WATER:
 		_audio.play_water()
 	else:
 		_audio.play_walk()
-	_reached_goal_pending = move_result.triggers_win
-	_present_step_result(move_result, level_map.cell_to_world(next_cell, 2.6))
+	_reached_goal_pending = step_result.triggers_win
+	_present_step_result(step_result, level_map.cell_to_world(next_cell, 2.6))
 	if tile_inspector != null:
 		tile_inspector.refresh_selection_badge()
 	_moving = true
@@ -167,31 +170,24 @@ func step_back() -> bool:
 			panel.set_status("Already at the starting step.")
 		return false
 
-	var snap: TurnSnapshot = _history.pop_back()
-	var code_changed := command_runner != null and command_runner.source_changed_since(snap.runner_snapshot)
-	var cell_before_undo := _state.cell
-	var refund_time := snap.time_left - _state.time_left
-	var refund_stamina := snap.stamina_left - _state.stamina_left
-	_state.restore_state(snap.cell, snap.time_left, snap.stamina_left, snap.outcome)
+	var rewind := _turn_session.rewind()
+	var snap := rewind.snapshot
 	if returning_from_result:
 		_audio.start_round()
-	if path_trail != null and snap.cell != cell_before_undo:
-		path_trail.undo_step(cell_before_undo, not _history_has_move(), level_map.start_cell)
+	if path_trail != null and snap.cell != rewind.previous_cell:
+		path_trail.undo_step(rewind.previous_cell, not rewind.has_move_remaining, level_map.start_cell)
 
 	player.rotation.y = snap.player_rotation_y
 	player.play_idle()
 	_move_tween = create_tween()
 	_move_tween.tween_property(player, "position", snap.player_position, REWIND_SECONDS)
 
-	if command_runner != null:
-		command_runner.restore_snapshot(snap.runner_snapshot)
-
-	if overlay_ui != null and (refund_time > 0 or refund_stamina > 0):
-		var popup := "+%ds  +%d ST" % [refund_time, refund_stamina] if refund_time > 0 else "+%d ST" % refund_stamina
+	if overlay_ui != null and (rewind.refund_time > 0 or rewind.refund_stamina > 0):
+		var popup := "+%ds  +%d ST" % [rewind.refund_time, rewind.refund_stamina] if rewind.refund_time > 0 else "+%d ST" % rewind.refund_stamina
 		overlay_ui.show_float(popup, snap.player_position + Vector3.UP * 2.6, UNDO_COLOR)
 
 	if panel != null:
-		if code_changed:
+		if rewind.code_changed:
 			panel.set_status("Stepped back. Code changed — Run will restart with the current code.")
 		elif _history.is_empty():
 			panel.set_status("Back at start.")
@@ -217,8 +213,7 @@ func restart() -> void:
 		_move_tween = null
 	_moving = false
 	_reached_goal_pending = false
-	_history.clear()
-	_state.reset_attempt()
+	_turn_session.reset_attempt()
 	_audio.start_round()
 	player.global_position = level_map.cell_to_world(level_map.start_cell)
 	player.play_idle()
@@ -231,19 +226,6 @@ func restart() -> void:
 	if tile_inspector != null:
 		tile_inspector.refresh_selection_badge()
 	_sync_stats()
-
-
-func _record_snapshot() -> void:
-	var snap := TurnSnapshot.new()
-	snap.cell = _state.cell
-	snap.player_position = level_map.cell_to_world(_state.cell)
-	snap.player_rotation_y = player.rotation.y
-	snap.time_left = _state.time_left
-	snap.stamina_left = _state.stamina_left
-	snap.outcome = _state.outcome
-	if command_runner != null:
-		snap.runner_snapshot = command_runner.consume_pre_step_snapshot()
-	_history.append(snap)
 
 
 func _on_manual_reset() -> void:
@@ -384,14 +366,6 @@ func _on_runner_line_highlight_requested(line: int, is_error: bool) -> void:
 		panel.highlight_error_line(line)
 	else:
 		panel.highlight_line(line)
-
-
-func _history_has_move() -> bool:
-	var prev := level_map.start_cell
-	for item in _history:
-		if item.cell != prev:
-			return true
-	return not _history.is_empty() and _state.cell != level_map.start_cell
 
 
 func _present_step_result(result: StepResult, popup_world_pos: Vector3) -> void:

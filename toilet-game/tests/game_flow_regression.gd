@@ -35,6 +35,10 @@ func _run() -> void:
 	if not state.has_won or state.cell != level.goal_cell or state.time_left != 3 or state.stamina_left != 2:
 		_fail("The lowest Hard roll should win by following the 19-step dry route.")
 		return
+	var trail_counts := director.path_trail.get("_cell_counts") as Dictionary
+	if not trail_counts.has(level.start_cell):
+		_fail("The walked path should include the starting tile.")
+		return
 
 	director.step_back()
 	await create_timer(0.2).timeout
@@ -57,6 +61,9 @@ func _run() -> void:
 	await create_timer(0.2).timeout
 	if state.is_over or state.cell != level.start_cell or state.time_left != 1 or state.stamina_left != 5:
 		_fail("Step Back should recover from a loss.")
+		return
+	if not trail_counts.is_empty():
+		_fail("Stepping back the only move should clear the walked path.")
 		return
 
 	state.restore_state(level.start_cell, 5, 1, GameState.Outcome.RUNNING)

@@ -13,6 +13,7 @@ const INK := Color("3b2f25")
 const MUTED := Color("9c8d7c")
 const UP_NEEDLE := Color("e05a3a")
 const SOUTH_NEEDLE := Color("cfc4b2")
+const HOVER_TIPS := preload("res://scripts/ui/hover_tips.gd")
 
 @export var camera: Camera3D
 @export var camera_framer: CameraFramer
@@ -28,7 +29,7 @@ func _ready() -> void:
 	size = Vector2(60.0, 60.0)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	tooltip_text = "Red needle points toward moveUp()\nClick (or press Home) to reset camera"
+	HOVER_TIPS.set_tip(self, "Red needle points toward moveUp()\nClick (or press Home) to reset camera")
 	mouse_entered.connect(func() -> void:
 		_hovered = true
 		queue_redraw()

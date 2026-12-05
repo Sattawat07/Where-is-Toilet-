@@ -1,5 +1,16 @@
 extends Control
 
+const SCENE_PATH := "res://loading/level_loading.tscn"
+static var _pending_scene_path := ""
+
+
+static func open_scene(tree: SceneTree, destination: String) -> Error:
+	_pending_scene_path = destination
+	var result := tree.change_scene_to_file(SCENE_PATH)
+	if result != OK:
+		_pending_scene_path = ""
+	return result
+
 const DESIGN_SIZE := Vector2(1152, 648)
 const MIN_LOAD_SECONDS := 2.1
 const SHAKE_SECONDS := 0.26
@@ -30,6 +41,9 @@ var _bar_feedback := 1.0
 
 
 func _ready() -> void:
+	if not _pending_scene_path.is_empty():
+		level_scene = _pending_scene_path
+		_pending_scene_path = ""
 	GameSettings.load_or_default()
 	var click := AudioStreamPlayer.new()
 	click.bus = GameSettings.BUS_SFX

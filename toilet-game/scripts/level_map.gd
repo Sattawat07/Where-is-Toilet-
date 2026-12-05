@@ -71,6 +71,11 @@ func load_custom_lines(lines: Array[String]) -> bool:
 	return true
 
 
+func refresh_effects_from_scene() -> void:
+	if _loaded:
+		_build_effects()
+
+
 func contains(cell: Vector2i) -> bool:
 	return _grid.contains(cell)
 
