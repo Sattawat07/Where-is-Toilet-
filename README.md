@@ -27,4 +27,7 @@
 ```sh
 godot --headless --path toilet-game --script res://tests/core_regression.gd
 godot --headless --path toilet-game --script res://tests/runner_ui_regression.gd
+godot --headless --path toilet-game --script res://tests/game_flow_regression.gd
+godot --headless --path toilet-game --script res://tests/balance_regression.gd
+godot --headless --path toilet-game --script res://tests/tutorial_regression.gd
 ```

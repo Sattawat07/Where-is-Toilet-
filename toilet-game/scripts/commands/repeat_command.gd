@@ -17,6 +17,8 @@ func step_frame(frame_state: Dictionary, _context: CommandContext, stack: Array[
 		stack.pop_back()
 		return null
 	frame_state["iteration"] = iteration + 1
+	var feature_mask := int(frame_state.get("feature_mask", 0)) | CommandAction.FEATURE_REPEAT
+	var repeat_count := maxi(_count, int(frame_state.get("repeat_count", 0)))
 	for idx in range(_body.size() - 1, -1, -1):
-		stack.push_back({"node": _body[idx]})
+		stack.push_back({"node": _body[idx], "feature_mask": feature_mask, "repeat_count": repeat_count})
 	return null

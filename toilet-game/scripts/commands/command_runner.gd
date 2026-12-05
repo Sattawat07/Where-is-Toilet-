@@ -2,6 +2,7 @@ class_name CommandRunner
 extends Node
 
 signal step_requested(direction: Vector2i)
+signal action_started(action: CommandAction)
 signal reset_requested
 signal execution_state_changed(running: bool)
 signal line_highlight_requested(line: int, is_error: bool)
@@ -248,6 +249,7 @@ func _dispatch_next_step() -> void:
 			_pending_pre_step_snapshot = pre_snapshot
 			line_highlight_requested.emit(action.source_line, false)
 			_awaiting_step = true
+			action_started.emit(action)
 			step_requested.emit(action.direction)
 			return
 

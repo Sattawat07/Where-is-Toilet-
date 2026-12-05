@@ -7,23 +7,8 @@ const LOBBY_PATH := "res://lobby.tscn"
 const LEVEL_LOADING_PATH := "res://loading/level_loading.tscn"
 const GOAL_STOP_OFFSET := 1.25
 const UNDO_COLOR := Color("3a8d7a")
-const BORDER_TILES := 7
-const BORDER_TINT := Color(0.84, 0.88, 0.78)
-const NEIGHBOR_DIRS: Array[Vector2i] = [
-	Vector2i(1, 0),
-	Vector2i(-1, 0),
-	Vector2i(0, 1),
-	Vector2i(0, -1),
-]
 const CONFETTI_BURST_SFX := "res://audio/sfx/confetti-burst.wav"
 const CHEER_APPLAUSE_SFX := "res://audio/sfx/cheer-applause.ogg"
-
-const GRASS_TILE := preload("res://models/Map/Models/Ground/Ground_Grass_A.glb")
-const SAND_TILE := preload("res://models/Map/Models/Ground/Ground_Sand.glb")
-const TOILET_MODEL := preload("res://models/Bath/toilet.glb")
-const CONE_MODEL := preload("res://models/Street Props/Prop_Cone.glb")
-const ROCK_MODEL := preload("res://models/Nature/Assets/Rock_2_D_Color1.gltf")
-const TREE_MODEL := preload("res://models/Nature/Assets/Tree_2_B_Color1.gltf")
 
 @export var level_map: LevelMap
 @export var ground_root: Node3D
@@ -40,7 +25,8 @@ const TREE_MODEL := preload("res://models/Nature/Assets/Tree_2_B_Color1.gltf")
 var _settings: GameSettings
 var _state := GameState.new()
 var _history: Array[TurnSnapshot] = []
-var _lessons: Array[Dictionary] = []
+var _turn_session: TurnSession
+var _lessons: Array[TutorialLesson] = []
 var _lesson_index := 0
 var _moving := false
 var _reached_goal_pending := false
@@ -50,11 +36,17 @@ var _move_tween: Tween
 var _audio: GameAudio
 var _burst_sfx: AudioStreamPlayer
 var _cheer_sfx: AudioStreamPlayer
+var _stage_builder: TutorialStageBuilder
+var _pending_action: CommandAction
+var _met_lesson_requirement := false
+var _requirement_history: Array[bool] = []
 
 
 func _ready() -> void:
 	_settings = GameSettings.load_or_default()
-	_define_lessons()
+	_lessons = TutorialLessonCatalog.create_lessons()
+	_stage_builder = TutorialStageBuilder.new(ground_root, level_map)
+	_turn_session = TurnSession.new(level_map, _state, command_runner, _history)
 	if panel != null:
 		panel.set_tutorial_mode(true, "Tutorial")
 		panel.set_code_font_size(_settings.code_font_size)
@@ -107,18 +99,20 @@ func try_step(direction: Vector2i) -> bool:
 	if _move_tween != null:
 		_move_tween.kill()
 		_move_tween = null
-	_record_snapshot()
+	_requirement_history.append(_met_lesson_requirement)
+	var from_cell := _state.cell
 	var next_cell := _state.cell + direction
 	var cell_label := level_map.cell_name(next_cell)
 	var effect := level_map.effect_at(next_cell)
-	if not effect.is_walkable():
-		var blocked_result := effect.apply_on_blocked(_state, cell_label)
+	var step_result := _turn_session.apply_step(effect, next_cell, cell_label, player.rotation.y)
+	if not step_result.allowed:
+		_pending_action = null
 		player.face_direction(direction)
 		player.play_bump()
 		_audio.play_bump()
 		if tile_inspector != null:
 			tile_inspector.flash_cell(next_cell)
-		_present_step_result(blocked_result, player.global_position + Vector3.UP * 2.6)
+		_present_step_result(step_result, player.global_position + Vector3.UP * 2.6)
 		_sync_stats()
 		if _state.resolve_step(false) == GameState.Outcome.LOST:
 			_on_attempt_exhausted()
@@ -126,13 +120,17 @@ func try_step(direction: Vector2i) -> bool:
 			command_runner.on_step_completed(false, _state.is_over, _state.cell)
 		return false
 
-	var from_cell := _state.cell
-	var move_result := effect.apply_on_enter(_state, next_cell, cell_label)
+	if _pending_action != null:
+		var required := _lessons[_lesson_index].required_features
+		var repeated_enough := (required & CommandAction.FEATURE_REPEAT) == 0 or _pending_action.repeat_count > 1
+		if required > 0 and repeated_enough and (_pending_action.feature_mask & required) == required:
+			_met_lesson_requirement = true
+	_pending_action = null
 	if path_trail != null:
 		path_trail.record_step(from_cell, next_cell)
 	_audio.play_walk()
-	_reached_goal_pending = move_result.triggers_win
-	_present_step_result(move_result, level_map.cell_to_world(next_cell, 2.6))
+	_reached_goal_pending = step_result.triggers_win
+	_present_step_result(step_result, level_map.cell_to_world(next_cell, 2.6))
 	if tile_inspector != null:
 		tile_inspector.refresh_selection_badge()
 	_moving = true
@@ -162,24 +160,21 @@ func step_back() -> bool:
 			panel.set_status("Already at the starting tile.")
 		return false
 
-	var snap: TurnSnapshot = _history.pop_back()
-	var cell_before := _state.cell
-	var refund_time := snap.time_left - _state.time_left
-	var refund_stamina := snap.stamina_left - _state.stamina_left
-	_state.restore_state(snap.cell, snap.time_left, snap.stamina_left, snap.outcome)
+	var rewind := _turn_session.rewind()
+	var snap := rewind.snapshot
+	_met_lesson_requirement = _requirement_history.pop_back() if not _requirement_history.is_empty() else false
+	_pending_action = null
 	if returning_from_end:
 		_audio.start_round()
-	if path_trail != null and snap.cell != cell_before:
-		path_trail.undo_step(cell_before, not _history_has_move(), level_map.start_cell)
+	if path_trail != null and snap.cell != rewind.previous_cell:
+		path_trail.undo_step(rewind.previous_cell, not rewind.has_move_remaining, level_map.start_cell)
 
 	player.rotation.y = snap.player_rotation_y
 	player.play_idle()
 	_move_tween = create_tween()
 	_move_tween.tween_property(player, "position", snap.player_position, REWIND_SECONDS)
-	if command_runner != null:
-		command_runner.restore_snapshot(snap.runner_snapshot)
-	if overlay_ui != null and (refund_time > 0 or refund_stamina > 0):
-		var popup := "+%ds  +%d ST" % [refund_time, refund_stamina] if refund_time > 0 else "+%d ST" % refund_stamina
+	if overlay_ui != null and (rewind.refund_time > 0 or rewind.refund_stamina > 0):
+		var popup := "+%ds  +%d ST" % [rewind.refund_time, rewind.refund_stamina] if rewind.refund_time > 0 else "+%d ST" % rewind.refund_stamina
 		overlay_ui.show_float(popup, snap.player_position + Vector3.UP * 2.6, UNDO_COLOR)
 	if tile_inspector != null:
 		tile_inspector.refresh_selection_badge()
@@ -193,8 +188,10 @@ func restart() -> void:
 		_move_tween = null
 	_moving = false
 	_reached_goal_pending = false
-	_history.clear()
-	_state.reset_attempt()
+	_turn_session.reset_attempt()
+	_requirement_history.clear()
+	_met_lesson_requirement = false
+	_pending_action = null
 	_audio.start_round()
 	player.global_position = level_map.cell_to_world(level_map.start_cell)
 	player.face_direction(Vector2i(1, 0))
@@ -211,73 +208,20 @@ func restart() -> void:
 		tile_inspector.refresh_selection_badge()
 	_sync_stats()
 
-
-func _define_lessons() -> void:
-	_lessons = [
-		{
-			"title": "1. Basic Movement (move)",
-			"goal": "Type a move command on the right and click the green Run button to walk 4 tiles right to the toilet!",
-			"syntax": "[color=#2a6f68]moveRight[/color]();\n[color=#9a8b7a]// Tip: pass a number for multiple steps:[/color]\n[color=#2a6f68]moveRight[/color]([color=#b85d19]4[/color]);",
-			"tip": "Available directions: moveUp(), moveDown(), moveLeft(), moveRight(). Don't forget the semicolon ; at the end!",
-			"hint_code": "// Walk 4 tiles right to the toilet\nmoveRight(4);",
-			"required_keywords": [],
-			"remind_text": "",
-			"praise_text": "Great job! You reached the toilet. Click Next Lesson to learn repeat loops!",
-			"grid": [
-				"#,#,#,#,#",
-				"S,.,.,.,T",
-				"#,#,#,#,#",
-			],
-		},
-		{
-			"title": "2. Repeat Loops (repeat)",
-			"goal": "Climb the 3-step staircase to the toilet using a repeat(3) { ... } loop instead of repeating yourself!",
-			"syntax": "[color=#b0413e]repeat[/color]([color=#b85d19]3[/color]) {\n    [color=#2a6f68]moveRight[/color]();\n    [color=#2a6f68]moveUp[/color]();\n}",
-			"tip": "Everything inside { ... } runs 3 times in order: Right -> Up -> Right -> Up -> Right -> Up!",
-			"hint_code": "// Climb all 3 stairs with a loop\nrepeat(3) {\n    moveRight();\n    moveUp();\n}",
-			"required_keywords": ["repeat"],
-			"remind_text": "You reached the toilet, nice! Now solve it using repeat(3) { ... } to pass Lesson 2.",
-			"praise_text": "Awesome! Loops keep your code short and clean. One final lesson left!",
-			"grid": [
-				"#,#,#,T,#",
-				"#,#,.,.,#",
-				"#,.,.,#,#",
-				"S,.,#,#,#",
-				"#,#,#,#,#",
-			],
-		},
-		{
-			"title": "3. Obstacle Check (if / else)",
-			"goal": "Cones block the path! Combine repeat(6) with if (blocked(\"right\")) to dodge upward whenever blocked.",
-			"syntax": "[color=#b0413e]repeat[/color]([color=#b85d19]6[/color]) {\n    [color=#b0413e]if[/color] ([color=#2a6f68]blocked[/color]([color=#4c7c34]\"right\"[/color])) {\n        [color=#2a6f68]moveUp[/color]();\n    } [color=#b0413e]else[/color] {\n        [color=#2a6f68]moveRight[/color]();\n    }\n}",
-			"tip": "blocked(\"right\") checks the tile to your right before moving — so you never waste stamina bumping obstacles!",
-			"hint_code": "// Smart auto-dodge in 6 steps!\nrepeat(6) {\n    if (blocked(\"right\")) {\n        moveUp();\n    } else {\n        moveRight();\n    }\n}",
-			"required_keywords": ["if", "blocked"],
-			"remind_text": "You made it! Now use if (blocked(\"right\")) in your code to master Lesson 3!",
-			"praise_text": "Brilliant! You mastered all 3 core commands!",
-			"grid": [
-				"#,#,#,.,T",
-				"#,.,.,.,#",
-				"S,.,#,#,#",
-				"#,#,#,#,#",
-			],
-		},
-	]
-
-
 func _load_lesson(index: int) -> void:
-	_lesson_index = clampi(index, 0, _lessons.size() - 1)
+	var target_index := clampi(index, 0, _lessons.size() - 1)
 	if command_runner != null:
 		command_runner.stop_execution(false)
 
-	var data: Dictionary = _lessons[_lesson_index]
-	var raw_grid: Array = data["grid"] as Array
-	var grid_lines: Array[String] = []
-	for line_item in raw_grid:
-		grid_lines.append(String(line_item))
+	var lesson := _lessons[target_index]
+	var grid_lines := lesson.grid_lines
 
-	_rebuild_visual_stage(grid_lines)
-	level_map.load_custom_lines(grid_lines)
+	if not level_map.load_custom_lines(grid_lines):
+		push_error("Tutorial lesson %d has invalid level data." % (index + 1))
+		return
+	_stage_builder.rebuild(grid_lines)
+	level_map.refresh_effects_from_scene()
+	_lesson_index = target_index
 
 	var center_cell := Vector2(float(level_map.grid_width - 1) * 0.5, float(level_map.grid_height - 1) * 0.5)
 	var center_world := level_map.grid_origin.global_position + Vector3(
@@ -300,114 +244,11 @@ func _load_lesson(index: int) -> void:
 		tutorial_ui.show_lesson(
 			_lesson_index,
 			_lessons.size(),
-			String(data["title"]),
-			String(data["goal"]),
-			String(data["syntax"]),
-			String(data["tip"])
+			lesson.title,
+			lesson.goal,
+			lesson.syntax,
+			lesson.tip
 		)
-
-
-func _rebuild_visual_stage(grid_lines: Array[String]) -> void:
-	if ground_root == null or level_map == null or level_map.grid_origin == null:
-		return
-	for child in ground_root.get_children():
-		child.free()
-
-	var rows: Array[PackedStringArray] = []
-	for line in grid_lines:
-		rows.append(line.split(","))
-	var h := rows.size()
-	var w := rows[0].size() if h > 0 else 0
-	var origin := level_map.grid_origin.position
-	var tsize := level_map.tile_size
-
-	for r in range(h):
-		for c in range(w):
-			var code := rows[r][c]
-			var is_wall := (code == "#")
-			var tile_scene := GRASS_TILE if is_wall else SAND_TILE
-			var tile_node := tile_scene.instantiate() as Node3D
-			var prefix := "B" if is_wall else "S"
-			tile_node.name = "%s%d,%d" % [prefix, r + 1, c + 1]
-			tile_node.position = Vector3(origin.x + float(c) * tsize, 2.0, origin.z + float(r) * tsize)
-			ground_root.add_child(tile_node)
-
-			if code == "T":
-				var toilet := TOILET_MODEL.instantiate() as Node3D
-				toilet.name = "TutorialToilet"
-				toilet.scale = Vector3(4.0, 4.0, 4.0)
-				toilet.rotation.y = deg_to_rad(-39.0)
-				tile_node.add_child(toilet)
-			elif is_wall:
-				var is_adjacent_path := _has_walkable_neighbor(rows, c, r, w, h)
-				if is_adjacent_path:
-					var prop := _pick_obstacle_prop(c, r)
-					tile_node.add_child(prop)
-
-	_add_surrounding_grass(origin, w, h, tsize)
-
-
-static func _has_walkable_neighbor(rows: Array[PackedStringArray], cx: int, cy: int, w: int, h: int) -> bool:
-	for delta in NEIGHBOR_DIRS:
-		var nx := cx + delta.x
-		var ny := cy + delta.y
-		if nx >= 0 and nx < w and ny >= 0 and ny < h:
-			if rows[ny][nx] != "#":
-				return true
-	return false
-
-
-static func _pick_obstacle_prop(cx: int, cy: int) -> Node3D:
-	var selector := (cx * 3 + cy * 5) % 3
-	if selector == 0:
-		var cone := CONE_MODEL.instantiate() as Node3D
-		cone.name = "Prop_Cone"
-		cone.scale = Vector3(2.3, 2.3, 2.3)
-		return cone
-	if selector == 1:
-		var rock := ROCK_MODEL.instantiate() as Node3D
-		rock.name = "Rock_Obstacle"
-		rock.scale = Vector3(1.15, 1.15, 1.15)
-		rock.rotation.y = float(cx + cy) * 0.9
-		return rock
-	var tree := TREE_MODEL.instantiate() as Node3D
-	tree.name = "Tree_Obstacle"
-	tree.scale = Vector3(0.85, 0.85, 0.85)
-	return tree
-
-
-func _add_surrounding_grass(origin: Vector3, w: int, h: int, tsize: float) -> void:
-	var sample := GRASS_TILE.instantiate()
-	var grass_mesh_inst := sample.get_node("Ground_Grass_A") as MeshInstance3D
-	var mat := grass_mesh_inst.get_active_material(0).duplicate() as StandardMaterial3D
-	mat.albedo_color *= BORDER_TINT
-
-	var total_w := w + BORDER_TILES * 2
-	var total_h := h + BORDER_TILES * 2
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = grass_mesh_inst.mesh
-	mm.instance_count = total_w * total_h - w * h
-
-	var basis_scaled := Basis.from_scale(Vector3(1.002, 1.0, 1.002))
-	var inner_rect := Rect2i(Vector2i.ZERO, Vector2i(w, h))
-	var idx := 0
-	for r in range(-BORDER_TILES, h + BORDER_TILES):
-		for c in range(-BORDER_TILES, w + BORDER_TILES):
-			if inner_rect.has_point(Vector2i(c, r)):
-				continue
-			var pos := Vector3(origin.x + float(c) * tsize, 2.0, origin.z + float(r) * tsize)
-			mm.set_instance_transform(idx, Transform3D(basis_scaled, pos) * grass_mesh_inst.transform)
-			idx += 1
-	sample.free()
-
-	var border_inst := MultiMeshInstance3D.new()
-	border_inst.name = "SurroundingGrass"
-	border_inst.multimesh = mm
-	border_inst.material_override = mat
-	border_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ground_root.add_child(border_inst)
-
 
 func _on_step_finished() -> void:
 	_moving = false
@@ -422,19 +263,16 @@ func _on_step_finished() -> void:
 
 
 func _evaluate_lesson_goal() -> void:
-	var data: Dictionary = _lessons[_lesson_index]
-	var req_keywords: Array = data["required_keywords"] as Array
-	var clean_code := _strip_comments(panel.get_code_text() if panel != null else "")
-	for kw_item in req_keywords:
-		var kw := String(kw_item)
-		if not _contains_identifier(clean_code, kw):
-			_audio.play_click(0.82)
-			player.play_idle()
-			if tutorial_ui != null:
-				tutorial_ui.show_feedback(String(data["remind_text"]), false)
-			if panel != null:
-				panel.set_status(String(data["remind_text"]), true)
-			return
+	var lesson := _lessons[_lesson_index]
+	var required_features := lesson.required_features
+	if required_features > 0 and not _met_lesson_requirement:
+		_audio.play_click(0.82)
+		player.play_idle()
+		if tutorial_ui != null:
+			tutorial_ui.show_feedback(lesson.remind_text, false)
+		if panel != null:
+			panel.set_status(lesson.remind_text, true)
+		return
 
 	player.play_victory()
 	var is_last := (_lesson_index >= _lessons.size() - 1)
@@ -451,7 +289,7 @@ func _evaluate_lesson_goal() -> void:
 	if panel != null:
 		panel.set_status("Lesson %d complete!" % (_lesson_index + 1), false)
 	if tutorial_ui != null:
-		tutorial_ui.mark_lesson_cleared(is_last, String(data["praise_text"]))
+		tutorial_ui.mark_lesson_cleared(is_last, lesson.praise_text)
 
 
 func _on_attempt_exhausted() -> void:
@@ -461,41 +299,6 @@ func _on_attempt_exhausted() -> void:
 		panel.set_status("Ran out of stamina/time — click Reset or Fill Hint Code to try again!", true)
 	if tutorial_ui != null:
 		tutorial_ui.show_feedback("Oops! Click Reset (↻) or Fill Hint Code to try again.", false)
-
-
-static func _strip_comments(code: String) -> String:
-	var out := PackedStringArray()
-	for line in code.split("\n"):
-		var slash := line.find("//")
-		out.append(line.substr(0, slash) if slash >= 0 else line)
-	return "\n".join(out)
-
-
-static func _contains_identifier(code: String, word: String) -> bool:
-	var rx := RegEx.new()
-	rx.compile("\\b" + word + "\\b")
-	return rx.search(code) != null
-
-
-func _record_snapshot() -> void:
-	var snap := TurnSnapshot.new()
-	snap.cell = _state.cell
-	snap.player_position = level_map.cell_to_world(_state.cell)
-	snap.player_rotation_y = player.rotation.y
-	snap.time_left = _state.time_left
-	snap.stamina_left = _state.stamina_left
-	snap.outcome = _state.outcome
-	if command_runner != null:
-		snap.runner_snapshot = command_runner.consume_pre_step_snapshot()
-	_history.append(snap)
-
-
-func _history_has_move() -> bool:
-	var prev := level_map.start_cell
-	for item in _history:
-		if item.cell != prev:
-			return true
-	return not _history.is_empty() and _state.cell != level_map.start_cell
 
 
 func _present_step_result(result: StepResult, popup_world_pos: Vector3) -> void:
@@ -610,7 +413,7 @@ func _wire_signals() -> void:
 			if command_runner != null:
 				command_runner.stop_execution(false)
 			restart()
-			var hint_str := String(_lessons[_lesson_index]["hint_code"])
+			var hint_str := _lessons[_lesson_index].hint_code
 			if panel != null:
 				panel.set_code_text(hint_str)
 				panel.set_status("Hint code inserted — click Run (▶) or Step (▶|) to watch!", false)
@@ -633,6 +436,9 @@ func _wire_signals() -> void:
 	if camera_framer != null and tile_inspector != null:
 		camera_framer.camera_framed.connect(tile_inspector.refresh_selection_badge)
 	if command_runner != null:
+		command_runner.action_started.connect(func(action: CommandAction) -> void:
+			_pending_action = action
+		)
 		command_runner.step_requested.connect(func(dir: Vector2i) -> void: try_step(dir))
 		command_runner.reset_requested.connect(restart)
 		command_runner.execution_state_changed.connect(func(running: bool) -> void:

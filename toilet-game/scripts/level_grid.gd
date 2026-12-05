@@ -38,38 +38,43 @@ func load_from_file(path: String) -> bool:
 
 
 func load_from_lines(lines: Array[String]) -> bool:
-	_rows.clear()
-	_start = Vector2i(-1, -1)
-	_goal = Vector2i(-1, -1)
+	var parsed_rows: Array[PackedStringArray] = []
+	var parsed_start := Vector2i(-1, -1)
+	var parsed_goal := Vector2i(-1, -1)
 	for raw in lines:
 		var line := raw.strip_edges()
 		if not line.is_empty():
-			_rows.append(line.split(","))
-	_height = _rows.size()
-	if _height == 0:
+			parsed_rows.append(line.split(","))
+	var parsed_height := parsed_rows.size()
+	if parsed_height == 0:
 		push_error("Level data is empty")
 		return false
-	_width = _rows[0].size()
+	var parsed_width := parsed_rows[0].size()
 	var start_count := 0
 	var goal_count := 0
-	for row in range(_height):
-		if _rows[row].size() != _width:
+	for row in range(parsed_height):
+		if parsed_rows[row].size() != parsed_width:
 			push_error("Level row %d has the wrong width" % (row + 1))
 			return false
-		for column in range(_width):
-			var cell := _rows[row][column]
+		for column in range(parsed_width):
+			var cell := parsed_rows[row][column]
 			if cell not in VALID_CODES:
 				push_error("Unknown cell code at row %d, column %d" % [row + 1, column + 1])
 				return false
 			if cell == "S":
-				_start = Vector2i(column, row)
+				parsed_start = Vector2i(column, row)
 				start_count += 1
 			elif cell == "T":
-				_goal = Vector2i(column, row)
+				parsed_goal = Vector2i(column, row)
 				goal_count += 1
 	if start_count != 1 or goal_count != 1:
 		push_error("Level needs exactly one start and one goal")
 		return false
+	_rows = parsed_rows
+	_width = parsed_width
+	_height = parsed_height
+	_start = parsed_start
+	_goal = parsed_goal
 	return true
 
 

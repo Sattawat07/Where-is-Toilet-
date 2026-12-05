@@ -25,4 +25,9 @@ func step_frame(frame_state: Dictionary, _context: CommandContext, stack: Array[
 		stack.pop_back()
 	else:
 		frame_state["remaining"] = remaining - 1
-	return CommandAction.new(_direction, source_line)
+	return CommandAction.new(
+		_direction,
+		source_line,
+		int(frame_state.get("feature_mask", 0)),
+		int(frame_state.get("repeat_count", 0))
+	)
