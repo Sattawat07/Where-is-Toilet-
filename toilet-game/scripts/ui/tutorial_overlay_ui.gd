@@ -34,6 +34,13 @@ const CONFETTI_COLORS := [
 ]
 
 var _coach_card: PanelContainer
+var _lesson_content: VBoxContainer
+var _map_content: VBoxContainer
+var _map_button: Button
+var _lesson_toggle: Button
+var _lesson_collapsed := false
+var _lesson_layout_tween: Tween
+var _lesson_fit_pending := false
 var _step_buttons: Array[Button] = []
 var _lesson_badge: Label
 var _title_label: Label
@@ -70,6 +77,10 @@ func _ready() -> void:
 
 	_build_coach_card()
 	_build_completion_modal()
+	get_viewport().size_changed.connect(func() -> void:
+		_schedule_lesson_fit()
+	)
+	_schedule_lesson_fit()
 	set_process(false)
 
 
@@ -77,6 +88,8 @@ func is_blocking_point(screen_point: Vector2) -> bool:
 	if _complete_backdrop != null and _complete_backdrop.visible:
 		return true
 	if _coach_card != null and _coach_card.visible and _coach_card.get_global_rect().has_point(screen_point):
+		return true
+	if _lesson_toggle != null and _lesson_toggle.get_global_rect().has_point(screen_point):
 		return true
 	return false
 
@@ -95,6 +108,7 @@ func show_lesson(
 ) -> void:
 	if _complete_backdrop != null:
 		_complete_backdrop.hide()
+	_show_lesson_page()
 	_confetti.clear()
 	if _confetti_canvas != null:
 		_confetti_canvas.queue_redraw()
@@ -128,6 +142,7 @@ func show_lesson(
 	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_coach_card, "scale", Vector2.ONE, 0.22)
 	tw.tween_property(_coach_card, "modulate:a", 1.0, 0.16)
+	_schedule_lesson_fit()
 
 
 func show_feedback(message: String, is_success: bool) -> void:
@@ -135,11 +150,13 @@ func show_feedback(message: String, is_success: bool) -> void:
 	_feedback_label.text = message
 	_feedback_label.add_theme_color_override("font_color", OK_INK if is_success else WARN_INK)
 	_feedback_panel.show()
+	_schedule_lesson_fit()
 
 
 func clear_feedback() -> void:
 	if _feedback_panel != null:
 		_feedback_panel.hide()
+		_schedule_lesson_fit()
 
 
 func mark_lesson_cleared(is_final_lesson: bool, praise_text: String) -> void:
@@ -155,6 +172,7 @@ func mark_lesson_cleared(is_final_lesson: bool, praise_text: String) -> void:
 		var delay_tw := create_tween()
 		delay_tw.tween_interval(0.55)
 		delay_tw.tween_callback(_open_completion_modal)
+	_schedule_lesson_fit()
 
 
 func _open_completion_modal() -> void:
@@ -268,16 +286,46 @@ func _build_coach_card() -> void:
 	card_style.shadow_offset = Vector2(0, 4)
 	_coach_card.add_theme_stylebox_override("panel", card_style)
 	add_child(_coach_card)
+	_coach_card.resized.connect(func() -> void:
+		if _coach_card.size.y > _coach_card.get_combined_minimum_size().y + 1.0:
+			_schedule_lesson_fit()
+	)
+
+	_lesson_toggle = Button.new()
+	_lesson_toggle.theme = COZY_THEME
+	_lesson_toggle.text = "◀"
+	_lesson_toggle.tooltip_text = "Hide lesson"
+	_lesson_toggle.custom_minimum_size = Vector2(26.0, 52.0)
+	_lesson_toggle.add_theme_font_size_override("font_size", 13)
+	_lesson_toggle.mouse_filter = Control.MOUSE_FILTER_STOP
+	for state in ["normal", "hover", "pressed"]:
+		var toggle_style := StyleBoxFlat.new()
+		toggle_style.bg_color = Color("fcf2d6") if state == "hover" else (Color("ede6d8") if state == "pressed" else Color("fbf8f2"))
+		toggle_style.border_width_top = 1
+		toggle_style.border_width_right = 1
+		toggle_style.border_width_bottom = 1
+		toggle_style.border_color = Color("e8a859") if state == "hover" else Color("e4dcce")
+		toggle_style.corner_radius_top_right = 12
+		toggle_style.corner_radius_bottom_right = 12
+		toggle_style.shadow_color = Color(0.22, 0.17, 0.12, 0.14)
+		toggle_style.shadow_size = 4
+		toggle_style.shadow_offset = Vector2(1, 1)
+		_lesson_toggle.add_theme_stylebox_override(state, toggle_style)
+	_lesson_toggle.pressed.connect(func() -> void:
+		ui_clicked.emit()
+		_toggle_lesson_panel()
+	)
+	add_child(_lesson_toggle)
 
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 16)
 	margin.add_theme_constant_override("margin_right", 16)
-	margin.add_theme_constant_override("margin_top", 14)
-	margin.add_theme_constant_override("margin_bottom", 14)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_bottom", 10)
 	_coach_card.add_child(margin)
 
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 9)
+	box.add_theme_constant_override("separation", 6)
 	margin.add_child(box)
 
 	var top_row := HBoxContainer.new()
@@ -292,10 +340,24 @@ func _build_coach_card() -> void:
 	_lesson_badge.add_theme_color_override("font_color", PRIMARY_GREEN.darkened(0.15))
 	top_row.add_child(_lesson_badge)
 
+	_map_button = Button.new()
+	_map_button.text = "Map"
+	_map_button.tooltip_text = "Show map controls in this panel"
+	_map_button.custom_minimum_size = Vector2(58, 26)
+	_map_button.add_theme_font_size_override("font_size", 12)
+	_map_button.pressed.connect(func() -> void:
+		ui_clicked.emit()
+		if _map_content.visible:
+			_show_lesson_page()
+		else:
+			_show_map_page()
+	)
+	top_row.add_child(_map_button)
+
 	var home_btn := Button.new()
 	home_btn.text = "Home"
 	home_btn.icon = IconFactory.create_icon("home", 14, INK)
-	home_btn.custom_minimum_size = Vector2(78, 28)
+	home_btn.custom_minimum_size = Vector2(78, 26)
 	home_btn.add_theme_font_size_override("font_size", 12)
 	home_btn.pressed.connect(func() -> void:
 		ui_clicked.emit()
@@ -311,25 +373,30 @@ func _build_coach_card() -> void:
 		var sbtn := Button.new()
 		sbtn.text = String(step_names[idx])
 		sbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sbtn.custom_minimum_size.y = 28
+		sbtn.custom_minimum_size.y = 26
 		sbtn.add_theme_font_size_override("font_size", 12)
 		sbtn.pressed.connect(func() -> void:
 			ui_clicked.emit()
+			_show_lesson_page()
 			lesson_selected.emit(idx)
 		)
 		tabs_row.add_child(sbtn)
 		_step_buttons.append(sbtn)
 
+	_lesson_content = VBoxContainer.new()
+	_lesson_content.add_theme_constant_override("separation", 6)
+	box.add_child(_lesson_content)
+
 	_title_label = Label.new()
-	_title_label.add_theme_font_size_override("font_size", 20)
+	_title_label.add_theme_font_size_override("font_size", 18)
 	_title_label.add_theme_color_override("font_color", INK)
-	box.add_child(_title_label)
+	_lesson_content.add_child(_title_label)
 
 	_goal_label = Label.new()
 	_goal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_goal_label.add_theme_font_size_override("font_size", 13)
 	_goal_label.add_theme_color_override("font_color", INK)
-	box.add_child(_goal_label)
+	_lesson_content.add_child(_goal_label)
 
 	var code_panel := PanelContainer.new()
 	var cst := StyleBoxFlat.new()
@@ -342,10 +409,10 @@ func _build_coach_card() -> void:
 	cst.set_corner_radius_all(10)
 	cst.content_margin_left = 12.0
 	cst.content_margin_right = 12.0
-	cst.content_margin_top = 8.0
-	cst.content_margin_bottom = 8.0
+	cst.content_margin_top = 6.0
+	cst.content_margin_bottom = 6.0
 	code_panel.add_theme_stylebox_override("panel", cst)
-	box.add_child(code_panel)
+	_lesson_content.add_child(code_panel)
 
 	_code_box = RichTextLabel.new()
 	_code_box.bbcode_enabled = true
@@ -361,12 +428,12 @@ func _build_coach_card() -> void:
 	_tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tip_label.add_theme_font_size_override("font_size", 12)
 	_tip_label.add_theme_color_override("font_color", MUTED)
-	box.add_child(_tip_label)
+	_lesson_content.add_child(_tip_label)
 
 	_feedback_panel = PanelContainer.new()
 	_feedback_panel.add_theme_stylebox_override("panel", _ok_feedback_style)
 	_feedback_panel.hide()
-	box.add_child(_feedback_panel)
+	_lesson_content.add_child(_feedback_panel)
 
 	_feedback_label = Label.new()
 	_feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -375,12 +442,12 @@ func _build_coach_card() -> void:
 
 	var action_row := HBoxContainer.new()
 	action_row.add_theme_constant_override("separation", 8)
-	box.add_child(action_row)
+	_lesson_content.add_child(action_row)
 
 	_hint_btn = Button.new()
 	_hint_btn.text = "Fill Hint Code"
 	_hint_btn.icon = IconFactory.create_icon("bulb", 15, Color("c87416"))
-	_hint_btn.custom_minimum_size = Vector2(142, 34)
+	_hint_btn.custom_minimum_size = Vector2(142, 32)
 	_hint_btn.add_theme_font_size_override("font_size", 13)
 	_hint_btn.pressed.connect(func() -> void:
 		ui_clicked.emit()
@@ -395,7 +462,7 @@ func _build_coach_card() -> void:
 	_next_btn = Button.new()
 	_next_btn.text = "Next Lesson"
 	_next_btn.icon = IconFactory.create_icon("next", 15, Color.WHITE)
-	_next_btn.custom_minimum_size = Vector2(142, 34)
+	_next_btn.custom_minimum_size = Vector2(142, 32)
 	_next_btn.add_theme_font_size_override("font_size", 13)
 	_next_btn.add_theme_stylebox_override("normal", _primary_style)
 	_next_btn.add_theme_stylebox_override("hover", _primary_hover_style)
@@ -409,6 +476,120 @@ func _build_coach_card() -> void:
 	)
 	_next_btn.hide()
 	action_row.add_child(_next_btn)
+	_build_map_page(box)
+
+
+func _build_map_page(parent: VBoxContainer) -> void:
+	_map_content = VBoxContainer.new()
+	_map_content.add_theme_constant_override("separation", 8)
+	_map_content.hide()
+	parent.add_child(_map_content)
+
+	var title := Label.new()
+	title.text = "Move the map"
+	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_color_override("font_color", INK)
+	_map_content.add_child(title)
+
+	var intro := Label.new()
+	intro.text = "Try these controls on the map while the lesson is open."
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro.add_theme_font_size_override("font_size", 12)
+	intro.add_theme_color_override("font_color", MUTED)
+	_map_content.add_child(intro)
+
+	_add_map_control("Rotate", "Right-drag on the map, or press Q / E.")
+	_add_map_control("Zoom", "Scroll the mouse wheel over the map.")
+	_add_map_control("Pan", "Hold Shift and right-drag to move the view.")
+
+	var reset := Label.new()
+	reset.text = "Press Home or click the compass to reset the view."
+	reset.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	reset.add_theme_font_size_override("font_size", 12)
+	reset.add_theme_color_override("font_color", MUTED)
+	_map_content.add_child(reset)
+
+
+func _add_map_control(heading: String, instruction: String) -> void:
+	var row := VBoxContainer.new()
+	row.add_theme_constant_override("separation", 2)
+	_map_content.add_child(row)
+	var label := Label.new()
+	label.text = heading
+	label.add_theme_font_size_override("font_size", 13)
+	label.add_theme_color_override("font_color", PRIMARY_GREEN.darkened(0.15))
+	row.add_child(label)
+	var detail := Label.new()
+	detail.text = instruction
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail.add_theme_font_size_override("font_size", 12)
+	detail.add_theme_color_override("font_color", INK)
+	row.add_child(detail)
+
+
+func _show_map_page() -> void:
+	_lesson_content.hide()
+	_map_content.show()
+	_map_button.text = "Lesson"
+	_map_button.tooltip_text = "Return to the current lesson"
+	_schedule_lesson_fit()
+
+
+func _show_lesson_page() -> void:
+	if _lesson_content == null or _map_content == null:
+		return
+	_map_content.hide()
+	_lesson_content.show()
+	_map_button.text = "Map"
+	_map_button.tooltip_text = "Show map controls in this panel"
+	_schedule_lesson_fit()
+
+
+
+
+func _toggle_lesson_panel() -> void:
+	_lesson_collapsed = not _lesson_collapsed
+	_lesson_toggle.text = "▶" if _lesson_collapsed else "◀"
+	_lesson_toggle.tooltip_text = "Show lesson" if _lesson_collapsed else "Hide lesson"
+	_layout_lesson_panel(true)
+
+
+func _schedule_lesson_fit() -> void:
+	if _lesson_fit_pending:
+		return
+	_lesson_fit_pending = true
+	call_deferred("_fit_lesson_panel")
+	get_tree().create_timer(0.06).timeout.connect(_finish_lesson_fit)
+
+
+func _finish_lesson_fit() -> void:
+	_lesson_fit_pending = false
+	_fit_lesson_panel()
+
+
+func _fit_lesson_panel() -> void:
+	if _coach_card == null or not _coach_card.is_inside_tree():
+		return
+	_coach_card.reset_size()
+	_layout_lesson_panel(false)
+
+
+func _layout_lesson_panel(animated: bool) -> void:
+	if _coach_card == null or _lesson_toggle == null or not _lesson_toggle.is_inside_tree():
+		return
+	if _lesson_layout_tween != null:
+		_lesson_layout_tween.kill()
+	var card_x := -_coach_card.size.x - 16.0 if _lesson_collapsed else 16.0
+	var toggle_x := 0.0 if _lesson_collapsed else 16.0 + _coach_card.size.x - 1.0
+	var viewport_height := get_viewport_rect().size.y
+	_lesson_toggle.position.y = clampf(88.0 + _coach_card.size.y * 0.5 - 26.0, 88.0, maxf(88.0, viewport_height - 60.0))
+	if animated:
+		_lesson_layout_tween = create_tween().set_parallel(true)
+		_lesson_layout_tween.tween_property(_coach_card, "position:x", card_x, 0.2)
+		_lesson_layout_tween.tween_property(_lesson_toggle, "position:x", toggle_x, 0.2)
+	else:
+		_coach_card.position.x = card_x
+		_lesson_toggle.position.x = toggle_x
 
 
 func _build_completion_modal() -> void:

@@ -519,8 +519,13 @@ text = "Credits"
 
 [node name="Names" type="Label" parent="MenuArea/Content/MenuSlot/CreditsMenu"]
 layout_mode = 2
-theme_override_constants/line_spacing = 7
-text = "Developed by the Where is Toilet team.
+theme_override_constants/line_spacing = 6
+theme_override_font_sizes/font_size = 14
+text = "Developed by
+SATTAWAT BOONTEM  ·  NO. 423
+RONNAKON THANETTHAMMAKHUN  ·  NO. 442
+RADTAPOL AIAMAUEAYUT  ·  NO. 444
+
 Made with Godot Engine."
 autowrap_mode = 3
 
