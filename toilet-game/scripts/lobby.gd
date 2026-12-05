@@ -438,6 +438,12 @@ func _show_options() -> void:
 	_volume.grab_focus()
 
 
+func _start_tutorial() -> void:
+	var result := get_tree().change_scene_to_file("res://tutorial.tscn")
+	if result != OK:
+		push_error("Could not open tutorial scene: %s" % error_string(result))
+
+
 func _show_credits() -> void:
 	_menu_button = %CreditsButton
 	_main_menu.hide()

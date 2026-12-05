@@ -29,6 +29,10 @@ const MAP_WORLD_SPAN := 53.0
 var _right_strip := 0.0
 var _collapsed := false
 var _input_blocked := false
+var _pivot := DEFAULT_PIVOT
+var _world_span := MAP_WORLD_SPAN
+var _collapsed_size := COLLAPSED_SIZE
+var _min_open_size := MIN_OPEN_SIZE
 
 var _yaw := 0.0
 var _target_yaw := 0.0
@@ -79,7 +83,17 @@ func reset_view() -> void:
 
 
 func get_focus_world_point() -> Vector3:
-	return DEFAULT_PIVOT + _pan
+	return _pivot + _pan
+
+
+func set_custom_framing(pivot: Vector3, world_span: float, collapsed_size: float, min_open_size: float) -> void:
+	_pivot = pivot
+	_world_span = world_span
+	_collapsed_size = collapsed_size
+	_min_open_size = min_open_size
+	_target_pan = Vector3.ZERO
+	_pan = Vector3.ZERO
+	_apply_transform()
 
 
 func _process(delta: float) -> void:
@@ -209,12 +223,12 @@ func _apply_transform() -> void:
 	var vw := maxf(1.0, viewport_size.x)
 	var active_strip := _right_strip * _panel_ratio
 	var map_width := maxf(1.0, vw - active_strip)
-	var open_base_size := maxf(MIN_OPEN_SIZE, MAP_WORLD_SPAN * vw / map_width)
-	var base_size := lerpf(COLLAPSED_SIZE, open_base_size, _panel_ratio)
+	var open_base_size := maxf(_min_open_size, _world_span * vw / map_width)
+	var base_size := lerpf(_collapsed_size, open_base_size, _panel_ratio)
 	var effective_size := base_size * _zoom
 
 	var cam_basis := Basis.from_euler(Vector3(-_pitch, _yaw, 0.0), EULER_ORDER_YXZ)
-	var focus := DEFAULT_PIVOT + _pan
+	var focus := _pivot + _pan
 	var orbit_offset := cam_basis.z * ORBIT_DISTANCE
 	var panel_shift := cam_basis.x * (active_strip * 0.5 * effective_size / vw)
 

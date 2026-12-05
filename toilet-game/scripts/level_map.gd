@@ -39,6 +39,14 @@ var goal_cell: Vector2i:
 	get:
 		return _grid.goal
 
+var grid_width: int:
+	get:
+		return _grid.width
+
+var grid_height: int:
+	get:
+		return _grid.height
+
 
 func _ready() -> void:
 	ensure_loaded()
@@ -51,6 +59,14 @@ func ensure_loaded() -> bool:
 		return false
 	_build_effects()
 	_validate_markers()
+	_loaded = true
+	return true
+
+
+func load_custom_lines(lines: Array[String]) -> bool:
+	if grid_origin == null or not _grid.load_from_lines(lines):
+		return false
+	_build_effects()
 	_loaded = true
 	return true
 

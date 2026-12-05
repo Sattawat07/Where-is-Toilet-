@@ -4,6 +4,7 @@ extends ColorRect
 signal retry_requested
 signal undo_requested
 signal home_requested
+signal show_solution_requested
 signal ui_clicked
 signal locked_buzz_requested
 
@@ -42,6 +43,7 @@ var _stamina_val: Label
 var _steps_val: Label
 var _notice_label: Label
 var _undo_btn: Button
+var _solution_btn: Button
 var _retry_btn: Button
 var _home_btn: Button
 var _next_btn: Button
@@ -80,19 +82,37 @@ func show_win(
 	time_max: int,
 	stamina_left: int,
 	stamina_max: int,
-	steps_used: int
+	steps_used: int,
+	optimal_steps := 0,
+	optimal_time := 0,
+	optimal_stamina := 0,
+	used_solution_hint := false
 ) -> void:
 	_banner_panel.add_theme_stylebox_override("panel", _win_banner_style)
-	_heading.text = "LEVEL CLEAR!"
-	_heading.add_theme_color_override("font_color", WIN_GOLD)
-	_subtitle.text = "Level 1  ·  Cozy Park"
-	_subtitle.add_theme_color_override("font_color", WIN_SUB)
+	var time_spent := maxi(0, time_max - time_left)
+	var stamina_spent := maxi(0, stamina_max - stamina_left)
+	var opt_total := optimal_time + optimal_stamina
+	var extra_cost := maxi(0, (time_spent + stamina_spent) - opt_total) if opt_total > 0 else 0
 
-	var min_ratio := minf(
-		float(time_left) / float(maxi(1, time_max)),
-		float(stamina_left) / float(maxi(1, stamina_max))
-	)
-	var earned_stars := 3 if min_ratio >= 0.35 else (2 if min_ratio >= 0.15 else 1)
+	var earned_stars := 1
+	if used_solution_hint:
+		earned_stars = 1
+		_heading.text = "SOLVED WITH HINT"
+		_heading.add_theme_color_override("font_color", WIN_GOLD)
+		_subtitle.text = "Auto-solved via Dijkstra  ·  1 Star Max"
+		_subtitle.add_theme_color_override("font_color", WIN_SUB)
+	else:
+		earned_stars = 3 if extra_cost == 0 else (2 if extra_cost <= 4 else 1)
+		_heading.text = "LEVEL CLEAR!"
+		_heading.add_theme_color_override("font_color", WIN_GOLD)
+		if extra_cost == 0 and optimal_steps > 0:
+			_subtitle.text = "Level 1  ·  Optimal Shortest Path! (%d steps)" % optimal_steps
+		elif optimal_steps > 0:
+			_subtitle.text = "Level 1  ·  +%d cost over optimal route" % extra_cost
+		else:
+			_subtitle.text = "Level 1  ·  Cozy Park"
+		_subtitle.add_theme_color_override("font_color", WIN_SUB)
+
 	_stars_row.show()
 	for idx in range(3):
 		var star_rect := _star_icons[idx]
@@ -102,9 +122,10 @@ func show_win(
 		var stw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		stw.tween_property(star_rect, "scale", Vector2.ONE, 0.26).set_delay(0.12 + float(idx) * 0.10)
 
-	_populate_stats(difficulty_name, time_left, time_max, stamina_left, stamina_max, steps_used)
+	_populate_stats(difficulty_name, time_left, time_max, stamina_left, stamina_max, steps_used, optimal_steps, extra_cost == 0 and not used_solution_hint)
 	_notice_label.hide()
 	_undo_btn.hide()
+	_solution_btn.hide()
 	_next_btn.show()
 	_spawn_modal_confetti()
 	_present_modal()
@@ -133,10 +154,11 @@ func show_loss(
 	_confetti.clear()
 	_confetti_canvas.queue_redraw()
 	set_process(false)
-	_populate_stats(difficulty_name, time_left, time_max, stamina_left, stamina_max, steps_used)
+	_populate_stats(difficulty_name, time_left, time_max, stamina_left, stamina_max, steps_used, 0, false)
 	_notice_label.hide()
 	_next_btn.hide()
 	_undo_btn.visible = can_undo
+	_solution_btn.show()
 	_present_modal()
 
 
@@ -221,14 +243,21 @@ func _populate_stats(
 	time_max: int,
 	stamina_left: int,
 	stamina_max: int,
-	steps_used: int
+	steps_used: int,
+	optimal_steps: int,
+	is_optimal: bool
 ) -> void:
 	_diff_val.text = difficulty_name
 	_time_val.text = "%d / %ds" % [maxi(0, time_left), time_max]
 	_time_val.add_theme_color_override("font_color", LOSE_RED if time_left <= 0 else INK)
 	_stamina_val.text = "%d / %d" % [maxi(0, stamina_left), stamina_max]
 	_stamina_val.add_theme_color_override("font_color", LOSE_RED if stamina_left <= 0 else INK)
-	_steps_val.text = str(steps_used)
+	if optimal_steps > 0:
+		_steps_val.text = "%d  (Shortest: %d)" % [steps_used, optimal_steps]
+		_steps_val.add_theme_color_override("font_color", WIN_BUTTON if is_optimal else INK)
+	else:
+		_steps_val.text = str(steps_used)
+		_steps_val.add_theme_color_override("font_color", INK)
 
 
 func _present_modal() -> void:
@@ -278,7 +307,7 @@ func _build_ui() -> void:
 	title_font.font_weight = 900
 
 	_banner_panel = PanelContainer.new()
-	_banner_panel.custom_minimum_size = Vector2(510, 0)
+	_banner_panel.custom_minimum_size = Vector2(548, 0)
 	_banner_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_banner_panel.add_theme_stylebox_override("panel", _win_banner_style)
 	_banner_panel.resized.connect(func() -> void: _banner_panel.pivot_offset = _banner_panel.size * 0.5)
@@ -315,7 +344,7 @@ func _build_ui() -> void:
 
 	_card = PanelContainer.new()
 	_card.theme = theme
-	_card.custom_minimum_size = Vector2(468, 0)
+	_card.custom_minimum_size = Vector2(536, 0)
 	_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
 	_card.resized.connect(func() -> void: _card.pivot_offset = _card.size * 0.5)
@@ -366,7 +395,7 @@ func _build_ui() -> void:
 
 	var btn_row := HBoxContainer.new()
 	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	btn_row.add_theme_constant_override("separation", 10)
+	btn_row.add_theme_constant_override("separation", 8)
 	box.add_child(btn_row)
 
 	_undo_btn = _make_action_button("Undo Step", IconFactory.create_icon("step_back", 16, INK))
@@ -376,6 +405,15 @@ func _build_ui() -> void:
 		undo_requested.emit()
 	)
 	btn_row.add_child(_undo_btn)
+
+	_solution_btn = _make_action_button("Show Solution", IconFactory.create_icon("bulb", 16, Color("b86814")))
+	_solution_btn.custom_minimum_size = Vector2(138, 40)
+	_solution_btn.add_theme_color_override("font_color", Color("8c4d0e"))
+	_solution_btn.pressed.connect(func() -> void:
+		ui_clicked.emit()
+		show_solution_requested.emit()
+	)
+	btn_row.add_child(_solution_btn)
 
 	_retry_btn = _make_action_button("Retry", IconFactory.create_icon("reset", 16, Color.WHITE))
 	_retry_btn.add_theme_stylebox_override("normal", _primary_style)
@@ -433,7 +471,7 @@ func _make_action_button(label_text: String, icon_tex: ImageTexture) -> Button:
 	var btn := Button.new()
 	btn.text = label_text
 	btn.icon = icon_tex
-	btn.custom_minimum_size = Vector2(118, 40)
+	btn.custom_minimum_size = Vector2(106, 40)
 	btn.add_theme_font_size_override("font_size", 14)
 	return btn
 

@@ -31,6 +31,9 @@ var _loss_popup_tween: Tween
 var _win_cutscene: WinCutscene
 var _low_resource_fx: LowResourceFx
 var _audio: GameAudio
+var _optimal_route: DijkstraSolver
+var _used_solution_hint := false
+var _applying_solution_code := false
 
 
 func _ready() -> void:
@@ -44,6 +47,7 @@ func _ready() -> void:
 		if panel != null:
 			panel.set_status("Level data could not load.", true)
 		return
+	_optimal_route = DijkstraSolver.solve(level_map)
 	var hud_layer := hud if hud != null else get_node_or_null("../HUD") as CanvasLayer
 	if hud_layer != null and camera_framer != null:
 		_low_resource_fx = LowResourceFx.new()
@@ -256,6 +260,8 @@ func _wire_signals() -> void:
 		panel.settings_opened.connect(_open_settings_menu)
 		panel.new_round_requested.connect(_on_new_round_requested)
 		panel.result_undo_requested.connect(func() -> void: step_back())
+		panel.solution_prompt_requested.connect(_on_solution_prompt_requested)
+		panel.solution_confirmed.connect(_on_solution_confirmed)
 		panel.locked_buzz_requested.connect(func() -> void:
 			if _audio != null:
 				_audio.play_click(0.68)
@@ -276,7 +282,7 @@ func _wire_signals() -> void:
 		command_runner.reset_requested.connect(restart)
 		command_runner.execution_state_changed.connect(_on_runner_state_changed)
 		if panel != null:
-			panel.code_modified.connect(command_runner.on_source_modified)
+			panel.code_modified.connect(_on_panel_code_modified)
 			command_runner.highlight_clear_requested.connect(panel.clear_highlight)
 			command_runner.status_requested.connect(panel.set_status)
 			command_runner.line_highlight_requested.connect(_on_runner_line_highlight_requested)
@@ -292,6 +298,49 @@ func _open_settings_menu() -> void:
 		command_runner.stop_execution(true)
 	if panel != null and not panel.is_modal_open():
 		panel.open_settings(_settings)
+
+
+func _on_panel_code_modified() -> void:
+	if command_runner != null:
+		command_runner.on_source_modified()
+	if not _applying_solution_code:
+		_used_solution_hint = false
+		if path_trail != null:
+			path_trail.clear_solution_preview()
+
+
+func _on_solution_prompt_requested() -> void:
+	if command_runner != null and command_runner.is_running():
+		command_runner.stop_execution(true)
+	if _optimal_route == null:
+		_optimal_route = DijkstraSolver.solve(level_map)
+	if panel != null:
+		panel.open_solution_confirm(
+			_optimal_route.optimal_steps,
+			_optimal_route.optimal_time,
+			_optimal_route.optimal_stamina
+		)
+
+
+func _on_solution_confirmed() -> void:
+	if _optimal_route == null:
+		_optimal_route = DijkstraSolver.solve(level_map)
+	if not _optimal_route.found or panel == null:
+		if panel != null:
+			panel.set_status("Could not compute a route to the toilet.", true)
+		return
+	_cancel_loss_popup_tween()
+	if _win_cutscene != null:
+		_win_cutscene.cancel()
+	if command_runner != null:
+		command_runner.stop_execution(false)
+	panel.hide_result()
+	restart()
+	_applying_solution_code = true
+	panel.set_code_text(_optimal_route.code_text)
+	_applying_solution_code = false
+	_used_solution_hint = true
+	panel.set_status("Solution code loaded (%d steps) — press Run or Step to play (1 Star max)." % _optimal_route.optimal_steps, false)
 
 
 func _on_new_round_requested() -> void:
@@ -398,13 +447,19 @@ func _present_outcome(won: bool) -> void:
 func _show_win_popup() -> void:
 	if panel == null or not _state.has_won:
 		return
+	if _optimal_route == null:
+		_optimal_route = DijkstraSolver.solve(level_map)
 	panel.show_win_result(
 		_settings.get_difficulty_name(),
 		_state.time_left,
 		_state.starting_time,
 		_state.stamina_left,
 		_state.starting_stamina,
-		_history.size()
+		_history.size(),
+		_optimal_route.optimal_steps,
+		_optimal_route.optimal_time,
+		_optimal_route.optimal_stamina,
+		_used_solution_hint
 	)
 
 

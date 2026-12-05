@@ -2,6 +2,12 @@
 
 เกม offline หนึ่งด่านที่ผู้เล่นเขียนคำสั่งให้ตัวละครเดินไปห้องน้ำ โปรเจกต์ Godot อยู่ในโฟลเดอร์ [toilet-game](toilet-game/) ใช้โมเดล 3D กล้องหมุนดูแมพได้ และมีระบบเดิน เวลา stamina กับผลแพ้ชนะแล้ว
 
+## Credits
+
+- SATTAWAT BOONTEM — NO. 423
+- RONNAKON THANETTHAMMAKHUN — NO. 442
+- RADTAPOL AIAMAUEAYUT — NO. 444
+
 เปิดโปรเจกต์ใน Godot โดยเลือก [project.godot](toilet-game/project.godot) แล้วเปิดฉาก [map.tscn](toilet-game/map.tscn) ชื่อไฟล์และตำแหน่งนี้อ้างจากงานเพื่อนที่รวมเข้า `main` แล้ว
 
 ## Project Documents

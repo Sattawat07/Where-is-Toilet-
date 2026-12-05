@@ -1,0 +1,132 @@
+[gd_scene format=3 uid="uid://c6t8w2p4k9mrx"]
+
+[ext_resource type="PackedScene" path="res://player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://scripts/level_map.gd" id="2_level_map"]
+[ext_resource type="Script" path="res://scripts/ui/map_overlay_ui.gd" id="3_overlay_ui"]
+[ext_resource type="PackedScene" path="res://ui/game_panel.tscn" id="4_panel"]
+[ext_resource type="Theme" path="res://ui/cozy_theme.tres" id="5_theme"]
+[ext_resource type="Script" path="res://scripts/ui/compass_widget.gd" id="6_compass"]
+[ext_resource type="Script" path="res://scripts/ui/tutorial_overlay_ui.gd" id="7_tut_ui"]
+[ext_resource type="Script" path="res://scripts/ui/camera_framer.gd" id="8_cam_framer"]
+[ext_resource type="Script" path="res://scripts/commands/command_runner.gd" id="9_cmd_runner"]
+[ext_resource type="Script" path="res://scripts/ui/path_trail_visualizer.gd" id="10_path_trail"]
+[ext_resource type="Script" path="res://scripts/tile_inspector.gd" id="11_inspector"]
+[ext_resource type="Script" path="res://scripts/tutorial_director.gd" id="12_tut_director"]
+
+[sub_resource type="Environment" id="Environment_tutorial"]
+background_mode = 1
+background_color = Color(0.9294, 0.902, 0.847, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.79, 0.88, 1)
+ambient_light_energy = 0.45
+tonemap_mode = 2
+
+[node name="TutorialScene" type="Node3D"]
+
+[node name="MapCamera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.81915206, 0.57357645, 0, -0.57357645, 0.81915206, 10, 44, 62)
+keep_aspect = 0
+projection = 1
+current = true
+size = 34.0
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.61282355, 0.5839031, -0.53245145, 0, 0.6738017, 0.7389122, 0.7902198, 0.4528228, -0.41292155, -25, 70, -20)
+light_color = Color(1, 0.88, 0.72, 1)
+light_energy = 1.2
+light_angular_distance = 1.0
+shadow_enabled = true
+shadow_blur = 2.0
+directional_shadow_max_distance = 160.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_tutorial")
+
+[node name="GridOrigin" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 2.05, 2.0)
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 2.05, 6.0)
+
+[node name="GROUND" type="Node3D" parent="."]
+
+[node name="LevelMap" type="Node3D" parent="." node_paths=PackedStringArray("grid_origin", "ground_root")]
+script = ExtResource("2_level_map")
+grid_origin = NodePath("../GridOrigin")
+ground_root = NodePath("../GROUND")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="MapOverlayUI" type="Control" parent="HUD" node_paths=PackedStringArray("camera")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("5_theme")
+script = ExtResource("3_overlay_ui")
+camera = NodePath("../../MapCamera")
+
+[node name="GamePanel" parent="HUD" instance=ExtResource("4_panel")]
+anchors_preset = 11
+
+[node name="CameraFramer" type="Node" parent="." node_paths=PackedStringArray("camera", "panel")]
+script = ExtResource("8_cam_framer")
+camera = NodePath("../MapCamera")
+panel = NodePath("../HUD/GamePanel")
+
+[node name="CompassWidget" type="Control" parent="HUD" node_paths=PackedStringArray("camera", "camera_framer")]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 76.0
+offset_bottom = 76.0
+theme = ExtResource("5_theme")
+script = ExtResource("6_compass")
+camera = NodePath("../../MapCamera")
+camera_framer = NodePath("../../CameraFramer")
+
+[node name="TutorialOverlay" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("5_theme")
+script = ExtResource("7_tut_ui")
+
+[node name="CommandRunner" type="Node" parent="."]
+script = ExtResource("9_cmd_runner")
+
+[node name="PathTrail" type="Node3D" parent="." node_paths=PackedStringArray("level_map")]
+script = ExtResource("10_path_trail")
+level_map = NodePath("../LevelMap")
+
+[node name="TileInspector" type="Node3D" parent="." node_paths=PackedStringArray("level_map", "camera", "camera_framer", "overlay_ui", "panel", "compass_widget", "extra_blocker")]
+script = ExtResource("11_inspector")
+level_map = NodePath("../LevelMap")
+camera = NodePath("../MapCamera")
+camera_framer = NodePath("../CameraFramer")
+overlay_ui = NodePath("../HUD/MapOverlayUI")
+panel = NodePath("../HUD/GamePanel")
+compass_widget = NodePath("../HUD/CompassWidget")
+extra_blocker = NodePath("../HUD/TutorialOverlay")
+
+[node name="TutorialDirector" type="Node" parent="." node_paths=PackedStringArray("level_map", "ground_root", "player", "panel", "overlay_ui", "tutorial_ui", "tile_inspector", "path_trail", "camera_framer", "command_runner", "compass_widget")]
+script = ExtResource("12_tut_director")
+level_map = NodePath("../LevelMap")
+ground_root = NodePath("../GROUND")
+player = NodePath("../Player")
+panel = NodePath("../HUD/GamePanel")
+overlay_ui = NodePath("../HUD/MapOverlayUI")
+tutorial_ui = NodePath("../HUD/TutorialOverlay")
+tile_inspector = NodePath("../TileInspector")
+path_trail = NodePath("../PathTrail")
+camera_framer = NodePath("../CameraFramer")
+command_runner = NodePath("../CommandRunner")
+compass_widget = NodePath("../HUD/CompassWidget")

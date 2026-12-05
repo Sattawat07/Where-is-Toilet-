@@ -3,21 +3,33 @@ extends Node3D
 
 const TRAIL_SHADER = preload("res://ui/walked_tile.gdshader")
 const OVERLAY_HEIGHT := 0.09
+const PREVIEW_HEIGHT := 0.065
 
 @export var level_map: LevelMap
 
 var _shared_mesh: PlaneMesh
+var _preview_mesh: PlaneMesh
 var _shared_material: ShaderMaterial
+var _preview_material: StandardMaterial3D
 var _cell_counts: Dictionary = {}
 var _cell_meshes: Dictionary = {}
+var _preview_meshes: Array[MeshInstance3D] = []
 
 
 func _ready() -> void:
-	var plane_size := (level_map.tile_size if level_map != null else 4.0) - 0.22
+	var tile_w := level_map.tile_size if level_map != null else 4.0
+	var plane_size := tile_w - 0.22
 	_shared_mesh = PlaneMesh.new()
 	_shared_mesh.size = Vector2(plane_size, plane_size)
 	_shared_material = ShaderMaterial.new()
 	_shared_material.shader = TRAIL_SHADER
+
+	_preview_mesh = PlaneMesh.new()
+	_preview_mesh.size = Vector2(tile_w * 0.46, tile_w * 0.46)
+	_preview_material = StandardMaterial3D.new()
+	_preview_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_preview_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_preview_material.albedo_color = Color(1.0, 0.84, 0.28, 0.42)
 
 
 func record_step(from_cell: Vector2i, to_cell: Vector2i) -> void:
@@ -39,6 +51,34 @@ func clear_trail() -> void:
 			inst.queue_free()
 	_cell_meshes.clear()
 	_cell_counts.clear()
+	clear_solution_preview()
+
+
+func show_solution_preview(cells: Array[Vector2i]) -> void:
+	clear_solution_preview()
+	if level_map == null:
+		return
+	for idx in range(cells.size()):
+		var cell := cells[idx]
+		if not level_map.contains(cell):
+			continue
+		var inst := MeshInstance3D.new()
+		inst.mesh = _preview_mesh
+		inst.material_override = _preview_material
+		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(inst)
+		inst.global_position = level_map.cell_plane_position(cell, PREVIEW_HEIGHT)
+		inst.scale = Vector3(0.2, 1.0, 0.2)
+		var tw := inst.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(inst, "scale", Vector3.ONE, 0.18).set_delay(float(idx) * 0.014)
+		_preview_meshes.append(inst)
+
+
+func clear_solution_preview() -> void:
+	for inst in _preview_meshes:
+		if inst != null:
+			inst.queue_free()
+	_preview_meshes.clear()
 
 
 func _increment_cell(cell: Vector2i) -> void:

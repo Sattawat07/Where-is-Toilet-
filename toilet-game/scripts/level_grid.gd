@@ -31,11 +31,18 @@ func load_from_file(path: String) -> bool:
 	if file == null:
 		push_error("Cannot open level data: " + path)
 		return false
+	var raw_lines: Array[String] = []
+	while not file.eof_reached():
+		raw_lines.append(file.get_line())
+	return load_from_lines(raw_lines)
+
+
+func load_from_lines(lines: Array[String]) -> bool:
 	_rows.clear()
 	_start = Vector2i(-1, -1)
 	_goal = Vector2i(-1, -1)
-	while not file.eof_reached():
-		var line := file.get_line().strip_edges()
+	for raw in lines:
+		var line := raw.strip_edges()
 		if not line.is_empty():
 			_rows.append(line.split(","))
 	_height = _rows.size()
