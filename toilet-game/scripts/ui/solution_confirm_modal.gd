@@ -109,7 +109,7 @@ func _build_ui() -> void:
 	banner_box.add_child(heading)
 
 	var subtitle := Label.new()
-	subtitle.text = "Auto-Solve using Dijkstra's Shortest Path"
+	subtitle.text = "Generate Shortest Path Commands via Dijkstra"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_font_size_override("font_size", 14)
 	subtitle.add_theme_color_override("font_color", SUB_TEXT)
@@ -135,7 +135,7 @@ func _build_ui() -> void:
 	margin.add_child(box)
 
 	var desc := Label.new()
-	desc.text = "This will replace your current code with the shortest path commands and run the solution step-by-step on the map."
+	desc.text = "This will replace your current code with the shortest path commands calculated by Dijkstra's algorithm. You can then press Run or Step to play it yourself."
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.add_theme_font_size_override("font_size", 14)

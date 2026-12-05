@@ -242,7 +242,7 @@ func _build_tiles_page() -> Control:
 	_add_tile_card(grid, Color("d9534f"), "Blocked Obstacles", "-1 ST", "Trees, rocks & props block movement.")
 	_add_tile_card(grid, Color("e5a91a"), "Toilet Entrance", "GOAL!", "Reach here before hitting 0 to win.")
 	_add_tile_card(grid, Color("2e8b4e"), "3-Star Optimal Route", "Shortest Path", "Match Dijkstra's lowest cost for 3 Stars.")
-	_add_tile_card(grid, Color("d9821e"), "Show Solution Hint", "1 Star Max", "Bulb button runs Dijkstra's path for you.")
+	_add_tile_card(grid, Color("d9821e"), "Show Solution Hint", "1 Star Max", "Bulb button loads Dijkstra's code for you.")
 	return page
 
 

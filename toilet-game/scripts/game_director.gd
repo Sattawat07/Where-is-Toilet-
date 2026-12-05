@@ -335,16 +335,12 @@ func _on_solution_confirmed() -> void:
 	if command_runner != null:
 		command_runner.stop_execution(false)
 	panel.hide_result()
+	restart()
 	_applying_solution_code = true
 	panel.set_code_text(_optimal_route.code_text)
 	_applying_solution_code = false
 	_used_solution_hint = true
-	if command_runner != null:
-		get_viewport().gui_release_focus()
-		command_runner.start_auto_run(_optimal_route.code_text, false, false)
-	if path_trail != null:
-		path_trail.show_solution_preview(_optimal_route.cells)
-	panel.set_status("Auto-solving shortest path via Dijkstra (%d steps) · 1 Star max" % _optimal_route.optimal_steps, false)
+	panel.set_status("Solution code loaded (%d steps) — press Run or Step to play (1 Star max)." % _optimal_route.optimal_steps, false)
 
 
 func _on_new_round_requested() -> void:
