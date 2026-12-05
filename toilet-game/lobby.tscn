@@ -330,7 +330,7 @@ text = "Reach the toilet before time or stamina runs out."
 autowrap_mode = 3
 
 [node name="MenuSlot" type="Control" parent="MenuArea/Content"]
-custom_minimum_size = Vector2(0, 224)
+custom_minimum_size = Vector2(0, 278)
 layout_mode = 2
 mouse_filter = 2
 
@@ -349,6 +349,13 @@ custom_minimum_size = Vector2(0, 55)
 layout_mode = 2
 theme_type_variation = &"PrimaryButton"
 text = "Start"
+alignment = 0
+
+[node name="HowToPlayButton" type="Button" parent="MenuArea/Content/MenuSlot/MainMenu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+text = "How to Play"
 alignment = 0
 
 [node name="OptionsButton" type="Button" parent="MenuArea/Content/MenuSlot/MainMenu"]
@@ -525,6 +532,7 @@ text = "Back"
 alignment = 0
 
 [connection signal="pressed" from="MenuArea/Content/MenuSlot/MainMenu/StartButton" to="." method="_show_levels"]
+[connection signal="pressed" from="MenuArea/Content/MenuSlot/MainMenu/HowToPlayButton" to="." method="_show_how_to_play"]
 [connection signal="pressed" from="MenuArea/Content/MenuSlot/MainMenu/OptionsButton" to="." method="_show_options"]
 [connection signal="pressed" from="MenuArea/Content/MenuSlot/MainMenu/CreditsButton" to="." method="_show_credits"]
 [connection signal="pressed" from="MenuArea/Content/MenuSlot/MainMenu/ExitButton" to="." method="_exit_game"]

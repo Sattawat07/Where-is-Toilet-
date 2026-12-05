@@ -48,7 +48,7 @@ var _status_label: Label
 var _play_button: Button
 var _speed_button: Button
 var _toggle_button: Button
-var _help_backdrop: ColorRect
+var _help_modal: HowToPlayModal
 var _settings_modal: SettingsModal
 var _result_modal: ResultModal
 var _exec_arrow_icon: ImageTexture
@@ -88,7 +88,7 @@ func _attach_shell_controls() -> void:
 	var hud := get_parent()
 	if hud == null:
 		return
-	for control in [_toggle_button, _help_backdrop, _settings_modal, _result_modal]:
+	for control in [_toggle_button, _help_modal, _settings_modal, _result_modal]:
 		if control != null and control.get_parent() == null:
 			hud.add_child(control)
 	_layout(false)
@@ -112,9 +112,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key_event := event as InputEventKey
 	if key_event == null or not key_event.pressed or key_event.keycode != KEY_ESCAPE:
 		return
-	if _help_backdrop != null and _help_backdrop.visible:
+	if _help_modal != null and _help_modal.visible:
 		ui_clicked.emit()
-		_hide_help()
+		_help_modal.close_modal()
 		get_viewport().set_input_as_handled()
 	elif _settings_modal != null and _settings_modal.visible:
 		ui_clicked.emit()
@@ -196,6 +196,14 @@ func get_code_text() -> String:
 	return _code_edit.text if _code_edit != null else ""
 
 
+func set_code_text(new_code: String) -> void:
+	if _code_edit == null:
+		return
+	clear_highlight()
+	_code_edit.text = new_code
+	code_modified.emit()
+
+
 func highlight_line(line: int) -> void:
 	clear_highlight()
 	if line < 1 or line > _code_edit.get_line_count():
@@ -240,8 +248,8 @@ func set_code_font_size(px_size: int) -> void:
 func open_settings(settings: GameSettings) -> void:
 	if _settings_modal == null:
 		return
-	if _help_backdrop != null and _help_backdrop.visible:
-		_help_backdrop.hide()
+	if _help_modal != null and _help_modal.visible:
+		_help_modal.close_modal()
 	_settings_modal.open_with_settings(settings)
 	_emit_capture_state()
 
@@ -256,8 +264,8 @@ func show_win_result(
 ) -> void:
 	if _result_modal == null:
 		return
-	if _help_backdrop != null and _help_backdrop.visible:
-		_help_backdrop.hide()
+	if _help_modal != null and _help_modal.visible:
+		_help_modal.close_modal()
 	if _settings_modal != null and _settings_modal.visible:
 		_settings_modal.close_modal()
 	_result_modal.show_win(difficulty_name, time_left, time_max, stamina_left, stamina_max, steps_used)
@@ -278,8 +286,8 @@ func show_loss_result(
 ) -> void:
 	if _result_modal == null:
 		return
-	if _help_backdrop != null and _help_backdrop.visible:
-		_help_backdrop.hide()
+	if _help_modal != null and _help_modal.visible:
+		_help_modal.close_modal()
 	if _settings_modal != null and _settings_modal.visible:
 		_settings_modal.close_modal()
 	_result_modal.show_loss(
@@ -315,7 +323,7 @@ func is_code_edit_focused() -> bool:
 
 
 func is_modal_open() -> bool:
-	var help_open := _help_backdrop != null and _help_backdrop.is_inside_tree() and _help_backdrop.visible
+	var help_open := _help_modal != null and _help_modal.is_inside_tree() and _help_modal.visible
 	var settings_open := _settings_modal != null and _settings_modal.is_inside_tree() and _settings_modal.visible
 	var result_open := _result_modal != null and _result_modal.is_inside_tree() and _result_modal.visible
 	return help_open or settings_open or result_open
@@ -605,67 +613,15 @@ func _build_settings_modal() -> void:
 
 
 func _build_help_modal() -> void:
-	_help_backdrop = ColorRect.new()
-	_help_backdrop.color = Color(0.18, 0.14, 0.10, 0.35)
-	_help_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_help_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
-	_help_backdrop.gui_input.connect(_on_help_backdrop_input)
-	_help_backdrop.hide()
-
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_PASS
-	_help_backdrop.add_child(center)
-
-	var card := PanelContainer.new()
-	card.theme = theme
-	card.custom_minimum_size = Vector2(440, 0)
-	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	center.add_child(card)
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 22)
-	margin.add_theme_constant_override("margin_right", 22)
-	margin.add_theme_constant_override("margin_top", 18)
-	margin.add_theme_constant_override("margin_bottom", 18)
-	card.add_child(margin)
-
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
-	margin.add_child(box)
-
-	var heading := Label.new()
-	heading.text = "How to Play"
-	heading.add_theme_font_size_override("font_size", 21)
-	heading.add_theme_color_override("font_color", INK)
-	box.add_child(heading)
-
-	var body := Label.new()
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_theme_font_size_override("font_size", 14)
-	body.add_theme_color_override("font_color", INK)
-	body.text = "Reach the toilet before time or stamina runs out.\n\nCommands:\n• moveUp(); moveDown(); moveLeft(); moveRight(3);\n• repeat(3) { ... }\n• if (blocked(\"up\")) { ... } else { ... }\n\nControls & Camera:\n• Step Back (|◀) undoes 1 step; Run/Stop (▶/■) runs or pauses; Step (▶|) advances 1 step; Reset (↻) restarts.\n• Hover to inspect; left-click or drag to count tiles; right-click to clear.\n• Right-drag (or Q / E) to rotate 360°; scroll wheel to zoom; Shift + right-drag to pan.\n• Click the compass (or Home) to reset camera view; press Settings (gear button or Esc) for audio, difficulty, and menu."
-	box.add_child(body)
-
-	var footer := HBoxContainer.new()
-	footer.alignment = BoxContainer.ALIGNMENT_END
-	box.add_child(footer)
-	var close_btn := Button.new()
-	close_btn.text = "Got it"
-	close_btn.custom_minimum_size = Vector2(90, 34)
-	close_btn.add_theme_font_size_override("font_size", 14)
-	close_btn.pressed.connect(func() -> void:
-		ui_clicked.emit()
-		_hide_help()
+	_help_modal = HowToPlayModal.new()
+	_help_modal.set_allow_try_example(true, get_code_text)
+	_help_modal.hide()
+	_help_modal.closed.connect(_emit_capture_state)
+	_help_modal.ui_clicked.connect(func() -> void: ui_clicked.emit())
+	_help_modal.example_code_requested.connect(func(snippet: String) -> void:
+		set_code_text(snippet)
+		set_status("Starter example loaded — click Run or Step to watch!", false)
 	)
-	footer.add_child(close_btn)
-
-
-func _on_help_backdrop_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
-		ui_clicked.emit()
-		_hide_help()
-		get_viewport().set_input_as_handled()
 
 
 func _on_code_text_changed() -> void:
@@ -698,15 +654,12 @@ func _toggle_speed() -> void:
 
 
 func _show_help() -> void:
-	if _help_backdrop != null:
-		_help_backdrop.show()
-		_emit_capture_state()
-
-
-func _hide_help() -> void:
-	if _help_backdrop != null:
-		_help_backdrop.hide()
-		_emit_capture_state()
+	if _help_modal == null:
+		return
+	if _settings_modal != null and _settings_modal.visible:
+		_settings_modal.close_modal()
+	_help_modal.open_modal()
+	_emit_capture_state()
 
 
 func _emit_capture_state() -> void:
