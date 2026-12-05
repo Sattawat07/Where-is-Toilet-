@@ -9,15 +9,28 @@ signal locked_buzz_requested
 
 const INK := Color("3b2f25")
 const MUTED := Color("7a6a5a")
-const WIN_GREEN := Color("2e8b4e")
+const BACKDROP_ALPHA := 0.64
+const WIN_GOLD := Color("ffe074")
+const WIN_SUB := Color("eef7e8")
 const WIN_BUTTON := Color("3da35d")
 const WIN_BUTTON_BORDER := Color("2f8249")
 const LOSE_RED := Color("c9443f")
-const GOLD_STAR := Color("f0a824")
-const EMPTY_STAR := Color("c8bca8")
+const LOSE_BANNER_TEXT := Color("ffd6d2")
+const LOSE_SUB := Color("f6e4e2")
+const GOLD_STAR := Color("ffbe2e")
+const EMPTY_STAR := Color(0.88, 0.84, 0.76, 0.35)
 const INSET_BG := Color("f4efe5")
 const INSET_BORDER := Color("e2d8c7")
+const CONFETTI_COLORS := [
+	Color("ffd966"),
+	Color("f49742"),
+	Color("59c47a"),
+	Color("7ec8e3"),
+	Color("fff6e8"),
+]
 
+var _confetti_canvas: Control
+var _banner_panel: PanelContainer
 var _card: PanelContainer
 var _heading: Label
 var _subtitle: Label
@@ -35,17 +48,29 @@ var _next_btn: Button
 var _filled_star_tex: ImageTexture
 var _empty_star_tex: ImageTexture
 var _primary_style: StyleBoxFlat
+var _win_banner_style: StyleBoxFlat
+var _lose_banner_style: StyleBoxFlat
 var _shake_tween: Tween
+var _confetti: Array[Dictionary] = []
 
 
 func _ready() -> void:
-	color = Color(0.16, 0.12, 0.09, 0.48)
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	color = Color(0.0, 0.0, 0.0, BACKDROP_ALPHA)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_filled_star_tex = IconFactory.create_icon("star_filled", 30, GOLD_STAR)
-	_empty_star_tex = IconFactory.create_icon("star_empty", 30, EMPTY_STAR)
+	_filled_star_tex = IconFactory.create_icon("star_filled", 32, GOLD_STAR)
+	_empty_star_tex = IconFactory.create_icon("star_empty", 32, EMPTY_STAR)
 	_primary_style = _make_primary_button_style()
+	_win_banner_style = _make_banner_style(
+		Color(0.06, 0.14, 0.09, 0.88),
+		Color(1.0, 0.84, 0.36, 0.90)
+	)
+	_lose_banner_style = _make_banner_style(
+		Color(0.16, 0.05, 0.05, 0.90),
+		Color(0.92, 0.36, 0.34, 0.88)
+	)
 	_build_ui()
+	set_process(false)
 	hide()
 
 
@@ -57,10 +82,11 @@ func show_win(
 	stamina_max: int,
 	steps_used: int
 ) -> void:
+	_banner_panel.add_theme_stylebox_override("panel", _win_banner_style)
 	_heading.text = "LEVEL CLEAR!"
-	_heading.add_theme_color_override("font_color", WIN_GREEN)
+	_heading.add_theme_color_override("font_color", WIN_GOLD)
 	_subtitle.text = "Level 1  ·  Cozy Park"
-	_subtitle.add_theme_color_override("font_color", MUTED)
+	_subtitle.add_theme_color_override("font_color", WIN_SUB)
 
 	var min_ratio := minf(
 		float(time_left) / float(maxi(1, time_max)),
@@ -71,16 +97,17 @@ func show_win(
 	for idx in range(3):
 		var star_rect := _star_icons[idx]
 		star_rect.texture = _filled_star_tex if idx < earned_stars else _empty_star_tex
-		star_rect.scale = Vector2(0.3, 0.3)
-		star_rect.pivot_offset = Vector2(15.0, 15.0)
+		star_rect.scale = Vector2(0.25, 0.25)
+		star_rect.pivot_offset = Vector2(16.0, 16.0)
 		var stw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		stw.tween_property(star_rect, "scale", Vector2.ONE, 0.24).set_delay(0.10 + float(idx) * 0.10)
+		stw.tween_property(star_rect, "scale", Vector2.ONE, 0.26).set_delay(0.12 + float(idx) * 0.10)
 
 	_populate_stats(difficulty_name, time_left, time_max, stamina_left, stamina_max, steps_used)
 	_notice_label.hide()
 	_undo_btn.hide()
 	_next_btn.show()
-	_present_card()
+	_spawn_modal_confetti()
+	_present_modal()
 
 
 func show_loss(
@@ -95,22 +122,97 @@ func show_loss(
 	steps_used: int,
 	can_undo: bool
 ) -> void:
+	_banner_panel.add_theme_stylebox_override("panel", _lose_banner_style)
 	_heading.text = cause_title
-	_heading.add_theme_color_override("font_color", LOSE_RED)
+	_heading.add_theme_color_override("font_color", LOSE_BANNER_TEXT)
 	var tile_word := "tile" if tiles_to_goal == 1 else "tiles"
 	_subtitle.text = "Stopped at %s  ·  %d %s from the toilet" % [stopped_cell_label, tiles_to_goal, tile_word]
-	_subtitle.add_theme_color_override("font_color", INK)
+	_subtitle.add_theme_color_override("font_color", LOSE_SUB)
 
 	_stars_row.hide()
+	_confetti.clear()
+	_confetti_canvas.queue_redraw()
+	set_process(false)
 	_populate_stats(difficulty_name, time_left, time_max, stamina_left, stamina_max, steps_used)
 	_notice_label.hide()
 	_next_btn.hide()
 	_undo_btn.visible = can_undo
-	_present_card()
+	_present_modal()
 
 
 func close_modal() -> void:
+	_confetti.clear()
+	if _confetti_canvas != null:
+		_confetti_canvas.queue_redraw()
+	set_process(false)
 	hide()
+
+
+func _process(delta: float) -> void:
+	if _confetti.is_empty():
+		set_process(false)
+		return
+	var any_alive := false
+	for item in _confetti:
+		var age := float(item["age"]) + delta
+		item["age"] = age
+		if age < float(item["life"]):
+			any_alive = true
+			var vel := item["vel"] as Vector2
+			vel.y += 320.0 * delta
+			vel.x *= (1.0 - 0.85 * delta)
+			item["vel"] = vel
+			item["pos"] = (item["pos"] as Vector2) + vel * delta
+			item["rot"] = float(item["rot"]) + float(item["spin"]) * delta
+	if not any_alive:
+		_confetti.clear()
+		set_process(false)
+	_confetti_canvas.queue_redraw()
+
+
+func _spawn_modal_confetti() -> void:
+	_confetti.clear()
+	var vp_size := get_viewport_rect().size
+	var origin := Vector2(vp_size.x * 0.5, vp_size.y * 0.30)
+	for i in range(44):
+		var angle := randf_range(-PI * 0.94, -PI * 0.06) if i % 3 != 0 else randf_range(0.0, TAU)
+		var speed := randf_range(130.0, 380.0)
+		_confetti.append({
+			"pos": origin + Vector2(randf_range(-140.0, 140.0), randf_range(-20.0, 20.0)),
+			"vel": Vector2(cos(angle), sin(angle)) * speed,
+			"rot": randf_range(0.0, TAU),
+			"spin": randf_range(-6.5, 6.5),
+			"w": randf_range(7.0, 13.0),
+			"h": randf_range(4.0, 8.0),
+			"color": CONFETTI_COLORS[i % CONFETTI_COLORS.size()],
+			"life": randf_range(1.4, 2.3),
+			"age": 0.0,
+		})
+	set_process(true)
+
+
+func _draw_confetti() -> void:
+	for item in _confetti:
+		var age := float(item["age"])
+		var life := float(item["life"])
+		if age >= life:
+			continue
+		var alpha := clampf(1.0 - maxf(0.0, (age - life * 0.55) / (life * 0.45)), 0.0, 1.0)
+		var base_col := item["color"] as Color
+		var col := Color(base_col.r, base_col.g, base_col.b, alpha)
+		var pos := item["pos"] as Vector2
+		var rot := float(item["rot"])
+		var hw := float(item["w"]) * 0.5
+		var hh := float(item["h"]) * 0.5 * (0.35 + 0.65 * absf(cos(rot * 1.5)))
+		var ax := Vector2(cos(rot), sin(rot)) * hw
+		var ay := Vector2(-sin(rot), cos(rot)) * hh
+		var quad := PackedVector2Array([
+			pos - ax - ay,
+			pos + ax - ay,
+			pos + ax + ay,
+			pos - ax + ay,
+		])
+		_confetti_canvas.draw_colored_polygon(quad, col)
 
 
 func _populate_stats(
@@ -129,65 +231,106 @@ func _populate_stats(
 	_steps_val.text = str(steps_used)
 
 
-func _present_card() -> void:
+func _present_modal() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	color = Color(0.0, 0.0, 0.0, 0.0)
 	show()
-	_card.pivot_offset = _card.size * 0.5
-	_card.scale = Vector2(0.88, 0.88)
+	call_deferred("_sync_pivots")
+	_banner_panel.scale = Vector2(0.84, 0.84)
+	_banner_panel.modulate.a = 0.0
+	_card.scale = Vector2(0.90, 0.90)
 	_card.modulate.a = 0.0
-	var pop := create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	pop.tween_property(_card, "scale", Vector2.ONE, 0.24)
-	pop.tween_property(_card, "modulate:a", 1.0, 0.18)
+	var pop := create_tween().set_parallel(true)
+	pop.tween_property(self, "color:a", BACKDROP_ALPHA, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	pop.tween_property(_banner_panel, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pop.tween_property(_banner_panel, "modulate:a", 1.0, 0.18)
+	pop.tween_property(_card, "scale", Vector2.ONE, 0.26).set_delay(0.06).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pop.tween_property(_card, "modulate:a", 1.0, 0.18).set_delay(0.06)
+
+
+func _sync_pivots() -> void:
+	if _banner_panel != null:
+		_banner_panel.pivot_offset = _banner_panel.size * 0.5
+	if _card != null:
+		_card.pivot_offset = _card.size * 0.5
 
 
 func _build_ui() -> void:
+	_confetti_canvas = Control.new()
+	_confetti_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_confetti_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_confetti_canvas.draw.connect(_draw_confetti)
+	add_child(_confetti_canvas)
+
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(center)
 
+	var stack := VBoxContainer.new()
+	stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	stack.add_theme_constant_override("separation", 14)
+	stack.mouse_filter = Control.MOUSE_FILTER_PASS
+	center.add_child(stack)
+
+	var title_font := SystemFont.new()
+	title_font.font_names = PackedStringArray(["Avenir Next Condensed", "Franklin Gothic Heavy", "DejaVu Sans Condensed"])
+	title_font.font_weight = 900
+
+	_banner_panel = PanelContainer.new()
+	_banner_panel.custom_minimum_size = Vector2(510, 0)
+	_banner_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_banner_panel.add_theme_stylebox_override("panel", _win_banner_style)
+	_banner_panel.resized.connect(func() -> void: _banner_panel.pivot_offset = _banner_panel.size * 0.5)
+	stack.add_child(_banner_panel)
+
+	var banner_box := VBoxContainer.new()
+	banner_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	banner_box.add_theme_constant_override("separation", 6)
+	_banner_panel.add_child(banner_box)
+
+	_heading = Label.new()
+	_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_heading.add_theme_font_override("font", title_font)
+	_heading.add_theme_font_size_override("font_size", 38)
+	_heading.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.03, 0.85))
+	_heading.add_theme_constant_override("outline_size", 7)
+	banner_box.add_child(_heading)
+
+	_subtitle = Label.new()
+	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_subtitle.add_theme_font_size_override("font_size", 15)
+	banner_box.add_child(_subtitle)
+
+	_stars_row = HBoxContainer.new()
+	_stars_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_stars_row.add_theme_constant_override("separation", 12)
+	banner_box.add_child(_stars_row)
+	for _i in range(3):
+		var star := TextureRect.new()
+		star.custom_minimum_size = Vector2(32, 32)
+		star.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		_stars_row.add_child(star)
+		_star_icons.append(star)
+
 	_card = PanelContainer.new()
 	_card.theme = theme
-	_card.custom_minimum_size = Vector2(446, 0)
+	_card.custom_minimum_size = Vector2(468, 0)
+	_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
 	_card.resized.connect(func() -> void: _card.pivot_offset = _card.size * 0.5)
-	center.add_child(_card)
+	stack.add_child(_card)
 
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 24)
 	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 22)
+	margin.add_theme_constant_override("margin_top", 20)
 	margin.add_theme_constant_override("margin_bottom", 20)
 	_card.add_child(margin)
 
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	margin.add_child(box)
-
-	var title_font := SystemFont.new()
-	title_font.font_names = PackedStringArray(["Avenir Next Condensed", "Franklin Gothic Heavy", "DejaVu Sans Condensed"])
-	title_font.font_weight = 900
-
-	_heading = Label.new()
-	_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_heading.add_theme_font_override("font", title_font)
-	_heading.add_theme_font_size_override("font_size", 32)
-	box.add_child(_heading)
-
-	_subtitle = Label.new()
-	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_subtitle.add_theme_font_size_override("font_size", 14)
-	box.add_child(_subtitle)
-
-	_stars_row = HBoxContainer.new()
-	_stars_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_stars_row.add_theme_constant_override("separation", 10)
-	box.add_child(_stars_row)
-	for _i in range(3):
-		var star := TextureRect.new()
-		star.custom_minimum_size = Vector2(30, 30)
-		star.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		_stars_row.add_child(star)
-		_star_icons.append(star)
 
 	var stats_panel := PanelContainer.new()
 	var inset := StyleBoxFlat.new()
@@ -312,6 +455,25 @@ func _on_next_level_pressed() -> void:
 	_shake_tween.parallel().tween_property(_next_btn, "rotation", -0.02, 0.045)
 	_shake_tween.tween_property(_next_btn, "position:x", base_x, 0.045)
 	_shake_tween.parallel().tween_property(_next_btn, "rotation", 0.0, 0.045)
+
+
+static func _make_banner_style(bg: Color, border: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = bg
+	style.border_width_left = 2
+	style.border_width_top = 2
+	style.border_width_right = 2
+	style.border_width_bottom = 2
+	style.border_color = border
+	style.set_corner_radius_all(18)
+	style.content_margin_left = 32.0
+	style.content_margin_right = 32.0
+	style.content_margin_top = 16.0
+	style.content_margin_bottom = 16.0
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.48)
+	style.shadow_size = 14
+	style.shadow_offset = Vector2(0, 5)
+	return style
 
 
 static func _make_primary_button_style() -> StyleBoxFlat:

@@ -423,7 +423,7 @@ theme_override_constants/separation = 9
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-text = "Easy  ·  55–65s, 50–60 ST"
+text = "Easy"
 alignment = 0
 
 [node name="MediumButton" type="Button" parent="MenuArea/Content/MenuSlot/DifficultyMenu"]
@@ -431,14 +431,14 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 theme_type_variation = &"PrimaryButton"
-text = "Medium  ·  41–49s, 38–46 ST"
+text = "Medium"
 alignment = 0
 
 [node name="HardButton" type="Button" parent="MenuArea/Content/MenuSlot/DifficultyMenu"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-text = "Hard  ·  31–37s, 29–35 ST"
+text = "Hard"
 alignment = 0
 
 [node name="DifficultyBack" type="Button" parent="MenuArea/Content/MenuSlot/DifficultyMenu"]

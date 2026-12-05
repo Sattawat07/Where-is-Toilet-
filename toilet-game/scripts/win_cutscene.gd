@@ -5,6 +5,8 @@ signal finished
 
 const WAVE_SHADER := preload("res://shaders/lobby_title_wave.gdshader")
 const CLICK_SFX_PATH := "res://audio/sfx/click.mp3"
+const CONFETTI_BURST_SFX_PATH := "res://audio/sfx/confetti-burst.wav"
+const CHEER_APPLAUSE_SFX_PATH := "res://audio/sfx/cheer-applause.ogg"
 const BAR_COLOR := Color("17120f")
 const JET_COLOR := Color("81432b")
 const CONFETTI_COLORS := [
@@ -27,11 +29,17 @@ var _top_bar: ColorRect
 var _bottom_bar: ColorRect
 var _skip_hint: Label
 var _flash_rect: ColorRect
+var _finale_backdrop: ColorRect
 var _confetti_canvas: Control
 var _caption: Label
 var _relief_tag: Label
+var _finale_center: CenterContainer
+var _finale_banner: PanelContainer
 var _finale: Label
 var _type_sfx: AudioStreamPlayer
+var _burst_sfx: AudioStreamPlayer
+var _cheer_sfx: AudioStreamPlayer
+var _cheer_fade_tween: Tween
 var _jet: Node3D
 var _droplets: Array[MeshInstance3D] = []
 var _confetti: Array[Dictionary] = []
@@ -70,8 +78,12 @@ func is_playing() -> bool:
 func skip_to_end() -> void:
 	if not _active:
 		return
+	var had_cheered := _cheer_sfx != null and _cheer_sfx.playing
 	_generation += 1
-	_restore()
+	_restore(false)
+	if not had_cheered:
+		_play_celebration_audio()
+	_fade_out_cheer(1.5)
 	finished.emit()
 
 
@@ -95,11 +107,14 @@ func play() -> void:
 
 	_confetti.clear()
 	_confetti_canvas.queue_redraw()
+	_stop_celebration_audio()
 	_overlay.show()
 	_overlay_root.modulate.a = 1.0
 	_flash_rect.color.a = 0.0
+	_finale_backdrop.color.a = 0.0
+	_finale_backdrop.hide()
 	_relief_tag.hide()
-	_finale.hide()
+	_finale_center.hide()
 	_jet.hide()
 	_jet_time = 0.0
 	set_process(true)
@@ -129,9 +144,10 @@ func play() -> void:
 
 func cancel() -> void:
 	if not _active:
+		_stop_celebration_audio()
 		return
 	_generation += 1
-	_restore()
+	_restore(true)
 
 
 func _run_sequence(run_id: int) -> void:
@@ -191,7 +207,8 @@ func _run_sequence(run_id: int) -> void:
 	outro.tween_property(_overlay_root, "modulate:a", 0.0, 0.55)
 	await get_tree().create_timer(0.55).timeout
 	if _is_current(run_id):
-		_restore()
+		_restore(false)
+		_fade_out_cheer(1.4)
 		finished.emit()
 
 
@@ -207,40 +224,52 @@ func _type_caption(text: String) -> void:
 
 
 func _show_finale_banner() -> void:
-	_flash_rect.color.a = 0.52
+	_play_celebration_audio()
+
+	_finale_backdrop.show()
+	_finale_backdrop.color.a = 0.0
+	var dim_tw := _track(create_tween())
+	dim_tw.tween_property(_finale_backdrop, "color:a", 0.58, 0.26).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+	_flash_rect.color.a = 0.48
 	var flash_tw := _track(create_tween())
 	flash_tw.tween_property(_flash_rect, "color:a", 0.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
-	_finale.show()
-	_finale.pivot_offset = _finale.size * 0.5
-	_finale.scale = Vector2(0.25, 0.25)
-	_finale.modulate.a = 0.0
+	_finale_center.show()
+	call_deferred("_sync_finale_pivot")
+	_finale_banner.scale = Vector2(0.28, 0.28)
+	_finale_banner.modulate.a = 0.0
 	if _finale.material is ShaderMaterial:
 		(_finale.material as ShaderMaterial).set_shader_parameter("amplitude", 6.0)
 	var pop := _track(create_tween().set_parallel(true))
-	pop.tween_property(_finale, "modulate:a", 1.0, 0.20)
-	pop.tween_property(_finale, "scale", Vector2(1.14, 1.14), 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	pop.chain().tween_property(_finale, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	pop.tween_property(_finale_banner, "modulate:a", 1.0, 0.20)
+	pop.tween_property(_finale_banner, "scale", Vector2(1.10, 1.10), 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pop.chain().tween_property(_finale_banner, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 	_spawn_confetti()
+
+
+func _sync_finale_pivot() -> void:
+	if _finale_banner != null:
+		_finale_banner.pivot_offset = _finale_banner.size * 0.5
 
 
 func _spawn_confetti() -> void:
 	_confetti.clear()
 	var vp_size := _overlay_root.get_viewport_rect().size
-	var origin := Vector2(vp_size.x * 0.5, vp_size.y * 0.24)
-	for i in range(42):
-		var angle := randf_range(-PI * 0.95, -PI * 0.05) if i % 3 != 0 else randf_range(0.0, TAU)
-		var speed := randf_range(140.0, 420.0)
+	var origin := Vector2(vp_size.x * 0.5, vp_size.y * 0.48)
+	for i in range(56):
+		var angle := randf_range(-PI * 0.96, -PI * 0.04) if i % 3 != 0 else randf_range(0.0, TAU)
+		var speed := randf_range(170.0, 480.0)
 		_confetti.append({
-			"pos": origin + Vector2(randf_range(-60.0, 60.0), randf_range(-16.0, 16.0)),
+			"pos": origin + Vector2(randf_range(-90.0, 90.0), randf_range(-24.0, 24.0)),
 			"vel": Vector2(cos(angle), sin(angle)) * speed,
 			"rot": randf_range(0.0, TAU),
-			"spin": randf_range(-7.0, 7.0),
-			"w": randf_range(7.0, 13.0),
-			"h": randf_range(4.0, 8.0),
+			"spin": randf_range(-7.5, 7.5),
+			"w": randf_range(8.0, 14.0),
+			"h": randf_range(4.5, 8.5),
 			"color": CONFETTI_COLORS[i % CONFETTI_COLORS.size()],
-			"life": randf_range(1.2, 2.0),
+			"life": randf_range(1.3, 2.1),
 			"age": 0.0,
 		})
 
@@ -313,7 +342,7 @@ func _draw_confetti() -> void:
 		_confetti_canvas.draw_colored_polygon(quad, col)
 
 
-func _restore() -> void:
+func _restore(stop_cheer := true) -> void:
 	for tween in _tweens:
 		if tween != null and tween.is_running():
 			tween.kill()
@@ -321,6 +350,8 @@ func _restore() -> void:
 	_confetti.clear()
 	if _type_sfx != null:
 		_type_sfx.stop()
+	if stop_cheer:
+		_stop_celebration_audio()
 	if _toilet != null:
 		_toilet.global_transform = _toilet_before
 	if _player != null:
@@ -357,11 +388,74 @@ func _build_type_audio() -> void:
 	_type_sfx.bus = GameSettings.BUS_SFX
 	_type_sfx.volume_db = -20.0
 	add_child(_type_sfx)
-	if ResourceLoader.exists(CLICK_SFX_PATH):
-		var stream := load(CLICK_SFX_PATH) as AudioStreamMP3
-		if stream != null:
-			stream.loop = false
-			_type_sfx.stream = stream
+	var click_stream := _load_sfx_stream(CLICK_SFX_PATH)
+	if click_stream is AudioStreamMP3:
+		(click_stream as AudioStreamMP3).loop = false
+	_type_sfx.stream = click_stream
+
+	_burst_sfx = AudioStreamPlayer.new()
+	_burst_sfx.name = "ConfettiBurstSfx"
+	_burst_sfx.bus = GameSettings.BUS_SFX
+	_burst_sfx.volume_db = -2.5
+	_burst_sfx.stream = _load_sfx_stream(CONFETTI_BURST_SFX_PATH)
+	add_child(_burst_sfx)
+
+	_cheer_sfx = AudioStreamPlayer.new()
+	_cheer_sfx.name = "CheerApplauseSfx"
+	_cheer_sfx.bus = GameSettings.BUS_SFX
+	_cheer_sfx.volume_db = -4.5
+	var cheer_stream := _load_sfx_stream(CHEER_APPLAUSE_SFX_PATH)
+	if cheer_stream is AudioStreamOggVorbis:
+		(cheer_stream as AudioStreamOggVorbis).loop = false
+	_cheer_sfx.stream = cheer_stream
+	add_child(_cheer_sfx)
+
+
+func _load_sfx_stream(res_path: String) -> AudioStream:
+	if ResourceLoader.exists(res_path):
+		var loaded := load(res_path) as AudioStream
+		if loaded != null:
+			return loaded
+	var abs_path := ProjectSettings.globalize_path(res_path)
+	if not FileAccess.file_exists(abs_path):
+		return null
+	if res_path.ends_with(".ogg"):
+		return AudioStreamOggVorbis.load_from_file(abs_path)
+	if res_path.ends_with(".wav"):
+		return AudioStreamWAV.load_from_file(abs_path)
+	if res_path.ends_with(".mp3"):
+		return AudioStreamMP3.load_from_file(abs_path)
+	return null
+
+
+func _play_celebration_audio() -> void:
+	if _cheer_fade_tween != null and _cheer_fade_tween.is_running():
+		_cheer_fade_tween.kill()
+	if _burst_sfx != null and _burst_sfx.stream != null:
+		_burst_sfx.volume_db = -2.5
+		_burst_sfx.play()
+	if _cheer_sfx != null and _cheer_sfx.stream != null:
+		_cheer_sfx.volume_db = -4.5
+		_cheer_sfx.play()
+
+
+func _fade_out_cheer(duration: float) -> void:
+	if _cheer_sfx == null or not _cheer_sfx.playing:
+		return
+	if _cheer_fade_tween != null and _cheer_fade_tween.is_running():
+		_cheer_fade_tween.kill()
+	_cheer_fade_tween = create_tween()
+	_cheer_fade_tween.tween_property(_cheer_sfx, "volume_db", -38.0, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_cheer_fade_tween.tween_callback(_cheer_sfx.stop)
+
+
+func _stop_celebration_audio() -> void:
+	if _cheer_fade_tween != null and _cheer_fade_tween.is_running():
+		_cheer_fade_tween.kill()
+	if _burst_sfx != null:
+		_burst_sfx.stop()
+	if _cheer_sfx != null:
+		_cheer_sfx.stop()
 
 
 func _build_overlay() -> void:
@@ -440,11 +534,51 @@ func _build_overlay() -> void:
 	_relief_tag.hide()
 	_overlay_root.add_child(_relief_tag)
 
+	_finale_backdrop = ColorRect.new()
+	_finale_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_finale_backdrop.color = Color(0.0, 0.0, 0.0, 0.0)
+	_finale_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_finale_backdrop.hide()
+	_overlay_root.add_child(_finale_backdrop)
+
 	_confetti_canvas = Control.new()
 	_confetti_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_confetti_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_confetti_canvas.draw.connect(_draw_confetti)
 	_overlay_root.add_child(_confetti_canvas)
+
+	_finale_center = CenterContainer.new()
+	_finale_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_finale_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_finale_center.hide()
+	_overlay_root.add_child(_finale_center)
+
+	_finale_banner = PanelContainer.new()
+	_finale_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var banner_style := StyleBoxFlat.new()
+	banner_style.bg_color = Color(0.05, 0.05, 0.06, 0.78)
+	banner_style.border_width_top = 2
+	banner_style.border_width_bottom = 2
+	banner_style.border_width_left = 2
+	banner_style.border_width_right = 2
+	banner_style.border_color = Color(1.0, 0.84, 0.36, 0.85)
+	banner_style.set_corner_radius_all(20)
+	banner_style.content_margin_left = 48.0
+	banner_style.content_margin_right = 48.0
+	banner_style.content_margin_top = 20.0
+	banner_style.content_margin_bottom = 20.0
+	banner_style.shadow_color = Color(0.0, 0.0, 0.0, 0.52)
+	banner_style.shadow_size = 16
+	banner_style.shadow_offset = Vector2(0, 6)
+	_finale_banner.add_theme_stylebox_override("panel", banner_style)
+	_finale_banner.resized.connect(func() -> void: _finale_banner.pivot_offset = _finale_banner.size * 0.5)
+	_finale_center.add_child(_finale_banner)
+
+	var banner_box := VBoxContainer.new()
+	banner_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	banner_box.add_theme_constant_override("separation", 4)
+	banner_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_finale_banner.add_child(banner_box)
 
 	var wave_mat := ShaderMaterial.new()
 	wave_mat.shader = WAVE_SHADER
@@ -453,23 +587,27 @@ func _build_overlay() -> void:
 	_finale = Label.new()
 	_finale.text = "TOILET FOUND!"
 	_finale.material = wave_mat
-	_finale.anchor_left = 0.12
-	_finale.anchor_right = 0.88
-	_finale.anchor_top = 0.14
-	_finale.anchor_bottom = 0.32
 	_finale.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_finale.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_finale.add_theme_font_override("font", title_font)
-	_finale.add_theme_font_size_override("font_size", 62)
+	_finale.add_theme_font_size_override("font_size", 64)
 	_finale.add_theme_color_override("font_color", Color("ffe074"))
 	_finale.add_theme_color_override("font_outline_color", Color("2c1b0e"))
 	_finale.add_theme_constant_override("outline_size", 11)
-	_finale.add_theme_color_override("font_shadow_color", Color(0.12, 0.07, 0.03, 0.55))
+	_finale.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.65))
 	_finale.add_theme_constant_override("shadow_offset_x", 3)
 	_finale.add_theme_constant_override("shadow_offset_y", 5)
 	_finale.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_finale.hide()
-	_overlay_root.add_child(_finale)
+	banner_box.add_child(_finale)
+
+	var finale_sub := Label.new()
+	finale_sub.text = "LEVEL 1  ·  COZY PARK CLEARED"
+	finale_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	finale_sub.add_theme_font_override("font", body_font)
+	finale_sub.add_theme_font_size_override("font_size", 15)
+	finale_sub.add_theme_color_override("font_color", Color(0.98, 0.93, 0.80, 0.92))
+	finale_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner_box.add_child(finale_sub)
 
 	_flash_rect = ColorRect.new()
 	_flash_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
