@@ -1,7 +1,6 @@
 extends Control
 
 const MAP_SCENE := preload("res://map.tscn")
-const LevelProgress = preload("res://scripts/level_progress.gd")
 const GRASS_TILE := preload("res://models/Map/Models/Ground/Ground_Grass_A.glb")
 const INTRO_MUSIC_PATH := "res://audio/music/intro-home.mp3"
 const CLICK_SFX_PATH := "res://audio/sfx/click.mp3"
