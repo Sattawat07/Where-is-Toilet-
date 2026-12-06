@@ -76,9 +76,11 @@ var _prev_time_val := -1
 var _prev_stamina_val := -1
 var _time_critical := false
 var _stamina_critical := false
+var _touch_ui := false
 
 
 func _ready() -> void:
+	_touch_ui = OS.has_feature("web") and DisplayServer.is_touchscreen_available()
 	_exec_arrow_icon = IconFactory.create_icon("exec_arrow", 14, ORANGE)
 	_play_icon = IconFactory.create_icon("play", 20, Color.WHITE)
 	_stop_icon = IconFactory.create_icon("stop", 18, Color.WHITE)
@@ -447,14 +449,14 @@ func _build_header(content: VBoxContainer) -> void:
 	_title_label.text = "Where is Toilet"
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title_label.add_theme_font_size_override("font_size", 23)
+	_title_label.add_theme_font_size_override("font_size", 19 if _touch_ui else 23)
 	_title_label.add_theme_color_override("font_color", INK)
 	row.add_child(_title_label)
 	var gear_btn := Button.new()
 	gear_btn.icon = IconFactory.create_icon("gear", 18, INK)
 	gear_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	HOVER_TIPS.set_tip(gear_btn, "Settings (Esc)")
-	gear_btn.custom_minimum_size = Vector2(32, 32)
+	gear_btn.custom_minimum_size = Vector2(44, 44) if _touch_ui else Vector2(32, 32)
 	gear_btn.pressed.connect(func() -> void:
 		ui_clicked.emit()
 		settings_opened.emit()
@@ -464,7 +466,7 @@ func _build_header(content: VBoxContainer) -> void:
 	_bulb_button.icon = IconFactory.create_icon("bulb", 18, Color("d9821e"))
 	_bulb_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	HOVER_TIPS.set_tip(_bulb_button, "Show Solution (Dijkstra)")
-	_bulb_button.custom_minimum_size = Vector2(32, 32)
+	_bulb_button.custom_minimum_size = Vector2(44, 44) if _touch_ui else Vector2(32, 32)
 	_bulb_button.pressed.connect(func() -> void:
 		ui_clicked.emit()
 		solution_prompt_requested.emit()
@@ -473,7 +475,7 @@ func _build_header(content: VBoxContainer) -> void:
 	var help := Button.new()
 	help.text = "?"
 	HOVER_TIPS.set_tip(help, "How to play")
-	help.custom_minimum_size = Vector2(32, 32)
+	help.custom_minimum_size = Vector2(44, 44) if _touch_ui else Vector2(32, 32)
 	help.add_theme_font_size_override("font_size", 15)
 	help.pressed.connect(func() -> void:
 		ui_clicked.emit()
@@ -537,7 +539,9 @@ func _build_stats(content: VBoxContainer) -> void:
 func _build_editor(content: VBoxContainer) -> void:
 	_code_edit = CodeEdit.new()
 	_code_edit.name = "CommandCodeEdit"
-	_code_edit.custom_minimum_size.y = 220
+	_code_edit.custom_minimum_size.y = 160 if _touch_ui else 220
+	_code_edit.virtual_keyboard_enabled = true
+	_code_edit.virtual_keyboard_show_on_focus = true
 	_code_edit.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_code_edit.gutters_draw_line_numbers = true
 	_code_edit.gutters_line_numbers_min_digits = 2
@@ -573,16 +577,17 @@ func _build_controls(content: VBoxContainer) -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 8)
 	content.add_child(row)
-	_add_icon_button(row, "step_back", "Step Back (undo 1 step)", INK, Vector2(36, 36), func() -> void: step_back_pressed.emit())
+	var small_button_size := Vector2(44, 44) if _touch_ui else Vector2(36, 36)
+	_add_icon_button(row, "step_back", "Step Back (undo 1 step)", INK, small_button_size, func() -> void: step_back_pressed.emit())
 	_add_play_button(row)
-	_add_icon_button(row, "step", "Step Forward (1 step)", INK, Vector2(36, 36), func() -> void: step_pressed.emit())
-	_add_icon_button(row, "reset", "Reset to start", INK, Vector2(36, 36), func() -> void: reset_pressed.emit())
+	_add_icon_button(row, "step", "Step Forward (1 step)", INK, small_button_size, func() -> void: step_pressed.emit())
+	_add_icon_button(row, "reset", "Reset to start", INK, small_button_size, func() -> void: reset_pressed.emit())
 	_speed_button = Button.new()
 	_speed_button.name = "SpeedButton"
 	_speed_button.text = "1x"
 	HOVER_TIPS.set_tip(_speed_button, "Toggle walk speed (Normal 1x / Fast 2x)")
 	_speed_button.toggle_mode = true
-	_speed_button.custom_minimum_size = Vector2(58, 36)
+	_speed_button.custom_minimum_size = Vector2(58, 44) if _touch_ui else Vector2(58, 36)
 	_speed_button.add_theme_font_size_override("font_size", 14)
 	_speed_button.pressed.connect(_toggle_speed)
 	row.add_child(_speed_button)
@@ -606,7 +611,7 @@ func _add_play_button(row: HBoxContainer) -> void:
 	_play_button = Button.new()
 	_play_button.name = "PlayButton"
 	_play_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_play_button.custom_minimum_size = Vector2(44, 44)
+	_play_button.custom_minimum_size = Vector2(48, 48) if _touch_ui else Vector2(44, 44)
 	var focus_ring := StyleBoxFlat.new()
 	focus_ring.draw_center = false
 	focus_ring.border_width_left = 2
@@ -633,7 +638,7 @@ func _build_shell_controls() -> void:
 	_toggle_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	HOVER_TIPS.set_tip(_toggle_button, "Collapse panel")
 	_toggle_button.theme = theme
-	_toggle_button.custom_minimum_size = Vector2(26, 52)
+	_toggle_button.custom_minimum_size = Vector2(44, 56) if _touch_ui else Vector2(26, 52)
 	_toggle_button.add_theme_font_size_override("font_size", 13)
 	_apply_toggle_styles()
 	_toggle_button.pressed.connect(func() -> void:
@@ -763,9 +768,10 @@ func _layout(animated: bool) -> void:
 		_layout_tween.kill()
 	var panel_width := clampf(viewport_size.x * 0.35 - PANEL_MARGIN, 360.0, 412.0)
 	var right_strip := panel_width + PANEL_MARGIN
+	var toggle_width := _toggle_button.custom_minimum_size.x
 	var left_offset := 18.0 if _collapsed else -right_strip
 	var right_offset := panel_width + 18.0 if _collapsed else -PANEL_MARGIN
-	var toggle_x := viewport_size.x - 26.0 if _collapsed else viewport_size.x - right_strip - 25.0
+	var toggle_x := viewport_size.x - toggle_width if _collapsed else viewport_size.x - right_strip - toggle_width + 1.0
 	var toggle_y := viewport_size.y * 0.5 - 26.0
 	var safe_right := viewport_size.x - 32.0 if _collapsed else toggle_x - 8.0
 	offset_top = PANEL_MARGIN

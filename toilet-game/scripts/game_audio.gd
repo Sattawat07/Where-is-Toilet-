@@ -154,6 +154,7 @@ func play_loss() -> void:
 
 func _make_player(node_name: String, path: String, volume: float, bus_name: StringName) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
+	GameSettings.configure_audio_player(player)
 	player.name = node_name
 	player.volume_db = volume
 	player.bus = bus_name
@@ -170,6 +171,7 @@ func _make_player(node_name: String, path: String, volume: float, bus_name: Stri
 
 func _make_wav_player(node_name: String, path: String, volume: float, bus_name: StringName) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
+	GameSettings.configure_audio_player(player)
 	player.name = node_name
 	player.volume_db = volume
 	player.bus = bus_name

@@ -46,6 +46,7 @@ func _ready() -> void:
 		_pending_scene_path = ""
 	GameSettings.load_or_default()
 	var click := AudioStreamPlayer.new()
+	GameSettings.configure_audio_player(click)
 	click.bus = GameSettings.BUS_SFX
 	click.volume_db = -5.0
 	add_child(click)

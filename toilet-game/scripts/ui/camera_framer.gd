@@ -14,6 +14,7 @@ const MAX_ZOOM := 1.45
 const ZOOM_STEP := 0.10
 const ORBIT_SENSITIVITY := 0.0065
 const KEY_ROTATE_RAD := PI * 0.25
+const TOUCH_ROTATE_SENSITIVITY := 1.8
 const DRAG_THRESHOLD_PX := 5.0
 const MAX_PAN_X := 22.0
 const MAX_PAN_Z := 18.0
@@ -25,6 +26,7 @@ const MAP_WORLD_SPAN := 53.0
 
 @export var camera: Camera3D
 @export var panel: GamePanel
+@export var touch_blocker: TutorialOverlayUI
 
 var _right_strip := 0.0
 var _collapsed := false
@@ -49,6 +51,11 @@ var _drag_button: MouseButton = MOUSE_BUTTON_NONE
 var _drag_start := Vector2.ZERO
 var _drag_active := false
 var _pan_mode := false
+var _touch_points: Dictionary = {}
+var _touch_gesture_active := false
+var _touch_center := Vector2.ZERO
+var _touch_distance := 0.0
+var _touch_angle := 0.0
 
 
 func _ready() -> void:
@@ -56,13 +63,15 @@ func _ready() -> void:
 
 
 func is_dragging_camera() -> bool:
-	return _drag_active
+	return _drag_active or _touch_gesture_active
 
 
 func set_input_blocked(blocked: bool) -> void:
 	_input_blocked = blocked
 	if blocked:
 		_cancel_drag()
+		_touch_points.clear()
+		_touch_gesture_active = false
 
 
 func apply_frame(right_strip: float, collapsed: bool, animated: bool) -> void:
@@ -80,6 +89,14 @@ func reset_view() -> void:
 	_target_pitch = deg_to_rad(DEFAULT_PITCH_DEG)
 	_target_zoom = 1.0
 	_target_pan = Vector3.ZERO
+
+
+func rotate_left() -> void:
+	_target_yaw -= KEY_ROTATE_RAD
+
+
+func rotate_right() -> void:
+	_target_yaw += KEY_ROTATE_RAD
 
 
 func get_focus_world_point() -> Vector3:
@@ -131,6 +148,11 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		_handle_touch(event)
+		return
+	if _touch_gesture_active:
+		return
 	if _drag_button == MOUSE_BUTTON_NONE:
 		return
 	if event is InputEventMouseMotion:
@@ -158,6 +180,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton:
 		var mouse_btn := event as InputEventMouseButton
+		if _touch_gesture_active:
+			return
 		if _is_over_panel(mouse_btn.position):
 			return
 		if mouse_btn.pressed:
@@ -182,10 +206,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if key == KEY_NONE:
 			key = DisplayServer.keyboard_get_keycode_from_physical(key_event.physical_keycode)
 		if key == KEY_Q:
-			_target_yaw -= KEY_ROTATE_RAD
+			rotate_left()
 			get_viewport().set_input_as_handled()
 		elif key == KEY_E:
-			_target_yaw += KEY_ROTATE_RAD
+			rotate_right()
 			get_viewport().set_input_as_handled()
 		elif key == KEY_HOME:
 			reset_view()
@@ -238,7 +262,63 @@ func _apply_transform() -> void:
 
 
 func _is_over_panel(screen_point: Vector2) -> bool:
-	return panel != null and panel.is_pointer_over_panel(screen_point)
+	return (panel != null and panel.is_pointer_over_panel(screen_point)) or (touch_blocker != null and touch_blocker.is_blocking_point(screen_point))
+
+
+func _handle_touch(event: InputEvent) -> void:
+	if camera == null or _input_blocked:
+		return
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			if _is_over_panel(touch.position):
+				return
+			_touch_points[touch.index] = touch.position
+		else:
+			_touch_points.erase(touch.index)
+		if _touch_points.size() >= 2:
+			_begin_touch_gesture()
+		else:
+			_touch_gesture_active = false
+		return
+	if event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		if not _touch_points.has(drag.index):
+			return
+		_touch_points[drag.index] = drag.position
+		if _touch_points.size() < 2:
+			return
+		var points := _touch_pair()
+		var center := (points[0] + points[1]) * 0.5
+		var separation := points[1] - points[0]
+		var distance := maxf(1.0, separation.length())
+		var angle := separation.angle()
+		if _touch_gesture_active:
+			_pan_by_pixels(center - _touch_center)
+			_target_zoom = clampf(_target_zoom * _touch_distance / distance, MIN_ZOOM, MAX_ZOOM)
+			_target_yaw -= wrapf(angle - _touch_angle, -PI, PI) * TOUCH_ROTATE_SENSITIVITY
+		_touch_center = center
+		_touch_distance = distance
+		_touch_angle = angle
+		_touch_gesture_active = true
+		get_viewport().set_input_as_handled()
+
+
+func _begin_touch_gesture() -> void:
+	var points := _touch_pair()
+	_touch_center = (points[0] + points[1]) * 0.5
+	var separation := points[1] - points[0]
+	_touch_distance = maxf(1.0, separation.length())
+	_touch_angle = separation.angle()
+	_touch_gesture_active = true
+	_cancel_drag()
+	get_viewport().set_input_as_handled()
+
+
+func _touch_pair() -> Array[Vector2]:
+	var indices := _touch_points.keys()
+	indices.sort()
+	return [_touch_points[indices[0]] as Vector2, _touch_points[indices[1]] as Vector2]
 
 
 func _cancel_drag() -> void:
