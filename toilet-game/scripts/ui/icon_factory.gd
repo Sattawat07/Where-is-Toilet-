@@ -8,6 +8,10 @@ static func create_icon(kind: String, icon_size: int, color: Color) -> ImageText
 	var img := Image.create_empty(s, s, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	match kind:
+		"chevron_left":
+			_fill_triangle(img, Vector2(s * 0.22, s * 0.50), Vector2(s * 0.76, s * 0.16), Vector2(s * 0.76, s * 0.84), color)
+		"chevron_right":
+			_fill_triangle(img, Vector2(s * 0.78, s * 0.50), Vector2(s * 0.24, s * 0.16), Vector2(s * 0.24, s * 0.84), color)
 		"play":
 			_fill_triangle(img, Vector2(s * 0.30, s * 0.18), Vector2(s * 0.30, s * 0.82), Vector2(s * 0.82, s * 0.50), color)
 		"exec_arrow":

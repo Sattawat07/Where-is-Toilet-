@@ -126,14 +126,16 @@ func get_difficulty_name() -> String:
 
 
 static func ensure_audio_buses() -> void:
+	# Web sample playback can lose its Master output when add_bus() appends buses.
+	# Growing bus_count keeps the JavaScript and engine bus order in sync.
 	if AudioServer.get_bus_index(BUS_MUSIC) == -1:
 		var idx := AudioServer.bus_count
-		AudioServer.add_bus(idx)
+		AudioServer.bus_count = idx + 1
 		AudioServer.set_bus_name(idx, BUS_MUSIC)
 		AudioServer.set_bus_send(idx, BUS_MASTER)
 	if AudioServer.get_bus_index(BUS_SFX) == -1:
 		var idx := AudioServer.bus_count
-		AudioServer.add_bus(idx)
+		AudioServer.bus_count = idx + 1
 		AudioServer.set_bus_name(idx, BUS_SFX)
 		AudioServer.set_bus_send(idx, BUS_MASTER)
 

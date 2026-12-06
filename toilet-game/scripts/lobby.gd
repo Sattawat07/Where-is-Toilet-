@@ -1,6 +1,7 @@
 extends Control
 
 const MAP_SCENE := preload("res://map.tscn")
+const WEB_RENDER_PROFILE := preload("res://scripts/web_render_profile.gd")
 const LEVEL_LOADING := preload("res://loading/level_loading.gd")
 const GRASS_TILE := preload("res://models/Map/Models/Ground/Ground_Grass_A.glb")
 const INTRO_MUSIC_PATH := "res://audio/music/intro-home.mp3"
@@ -56,7 +57,6 @@ var _intro_music: AudioStreamPlayer
 var _click_sfx: AudioStreamPlayer
 var _hover_sfx: AudioStreamPlayer
 var _button_tweens: Dictionary = {}
-var _base_labels: Dictionary = {}
 
 
 func _ready() -> void:
@@ -65,7 +65,11 @@ func _ready() -> void:
 		if child.name not in MAP_PREVIEW_NODES:
 			child.free()
 	_add_grass_border(preview_map.get_node("GROUND"))
+	if OS.has_feature("web"):
+		$MapPreview.stretch_shrink = 2
+		$MapPreview.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_preview.add_child(preview_map)
+	WEB_RENDER_PROFILE.apply(preview_map, $MapPreview/PreviewViewport/PreviewLighting, true)
 	_preview.size_changed.connect(_fit_camera)
 	_fit_camera()
 	_setup_audio()
@@ -137,7 +141,6 @@ func _setup_interactive_buttons() -> void:
 			if child is Button:
 				var btn := child as Button
 				btn.mouse_default_cursor_shape = Control.CURSOR_FORBIDDEN if btn.disabled else Control.CURSOR_POINTING_HAND
-				_base_labels[btn] = btn.text
 				btn.resized.connect(func() -> void: btn.pivot_offset = Vector2(0.0, btn.size.y * 0.5))
 				btn.pivot_offset = Vector2(0.0, btn.size.y * 0.5)
 				btn.pressed.connect(func() -> void: _play_click(1.0))
@@ -178,23 +181,21 @@ func _on_button_hover(btn: Button, entered: bool) -> void:
 	tw.tween_property(btn, "scale", target_scale, 0.16)
 
 	if is_level_menu and btn != _rotate_map:
-		var base_label := String(_base_labels.get(btn, btn.text))
 		if btn.name == "Level1Button":
-			btn.text = ("▶  " + base_label) if entered else base_label
+			_set_menu_hover_icon(btn, entered, "chevron_right")
 			if entered and _levels_menu.visible:
 				%Description.text = "Guide the hero across Cozy Park to the toilet!"
 		elif btn.name == "LevelsBack":
-			btn.text = ("<  " + base_label) if entered else base_label
+			_set_menu_hover_icon(btn, entered, "chevron_left")
 			if entered and _levels_menu.visible:
 				%Description.text = _levels_prompt_text
 	elif is_diff_menu:
-		var diff_base := String(_base_labels.get(btn, btn.text))
 		if btn.name == "DifficultyBack":
-			btn.text = ("<  " + diff_base) if entered else diff_base
+			_set_menu_hover_icon(btn, entered, "chevron_left")
 			if entered and _difficulty_menu.visible:
 				%Description.text = "Choose difficulty for Level 1 · Cozy Park."
 		else:
-			btn.text = ("▶  " + diff_base) if entered else diff_base
+			_set_menu_hover_icon(btn, entered, "chevron_right")
 			if entered and _difficulty_menu.visible:
 				match btn.name:
 					"EasyButton":
@@ -203,6 +204,11 @@ func _on_button_hover(btn: Button, entered: bool) -> void:
 						%Description.text = "Balanced challenge — plan your route and avoid extra delays."
 					"HardButton":
 						%Description.text = "Tight resources — every single step counts!"
+
+
+func _set_menu_hover_icon(btn: Button, entered: bool, kind: String) -> void:
+	btn.icon = IconFactory.create_icon(kind, 14, Color.WHITE if btn.theme_type_variation == &"PrimaryButton" else Color("314323")) if entered else null
+	btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 
 func _on_locked_level_input(event: InputEvent, btn: Button) -> void:
@@ -420,7 +426,6 @@ func _show_levels() -> void:
 		var level_button: Button = _levels_menu.get_node("Level%dButton" % level)
 		var label_text := "Level %d  ·  %s" % [level, next_level_status]
 		level_button.text = label_text
-		_base_labels[level_button] = label_text
 		level_button.theme_type_variation = &"UpcomingLevelButton" if completed else &""
 	_levels_prompt_text = "Select a level" if completed else "Select a level. Clear Level 1 to unlock Levels 2 and 3."
 	%Description.text = _levels_prompt_text

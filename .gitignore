@@ -1,2 +1,6 @@
 dist/windows/
 dist/macos/
+dist/web/
+dist/bench/
+dist/bench-export.log
+dist/*.zip

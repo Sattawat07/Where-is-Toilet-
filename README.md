@@ -1,6 +1,15 @@
 # Where is Toilet
 
-เกมออฟไลน์ที่ให้ผู้เล่น **เขียนคำสั่งพาตัวละครไปห้องน้ำ** ก่อนเวลาและ stamina หมด สร้างด้วย Godot 4.7 และ GDScript ใช้แมพ 3D มุมเฉียงหนึ่งด่าน พร้อม Tutorial สามบท
+เกมที่ให้ผู้เล่น **เขียนคำสั่งพาตัวละครไปห้องน้ำ** ก่อนเวลาและ stamina หมด สร้างด้วย Godot 4.7.2 และ GDScript ใช้แมพ 3D มุมเฉียงหนึ่งด่าน พร้อม Tutorial สามบท เล่นได้ผ่านเว็บ หรือเปิดโปรเจกต์ใน Godot เพื่อเล่นบนเครื่อง
+
+## เล่นผ่านช่องทางไหนได้บ้าง
+
+| ช่องทาง | วิธีเปิด | หมายเหตุ |
+| --- | --- | --- |
+| เว็บ | [เล่นบน GitHub Pages](https://sattawat07.github.io/Where-is-Toilet-/) | แนะนำ **Microsoft Edge** บนคอมพิวเตอร์ หาก Chrome กระตุกหรือภาพผิดปกติให้ลองเปิดด้วย Edge; ความลื่นขึ้นอยู่กับเครื่องและเบราว์เซอร์; ต้องมีอินเทอร์เน็ต |
+| Godot บน Windows หรือ macOS | ดาวน์โหลด [โปรเจกต์ Godot](https://sattawat07.github.io/Where-is-Toilet-/Where-is-Toilet-Godot-Project.zip) หรือ clone repo แล้วเปิด `toilet-game/project.godot` | ใช้ Godot 4.7.2; เล่นออฟไลน์ได้หลังเตรียมไฟล์ครบ |
+
+เว็บใช้ Compatibility renderer ตามข้อจำกัดของ Godot Web ส่วนการเล่นใน Godot บนเดสก์ท็อปใช้ Forward+ สี แสง และความลื่นอาจต่างกันตามเบราว์เซอร์กับเครื่องที่ใช้
 
 ## วิธีเล่น
 
@@ -31,6 +40,15 @@ repeat(3) {
 }
 ```
 
+## เปิดเล่นใน Godot
+
+1. ติดตั้งหรือดาวน์โหลด **Godot 4.7.2** รุ่นมาตรฐาน (โปรเจกต์ใช้ GDScript)
+2. ดาวน์โหลด [ไฟล์โปรเจกต์ Godot](https://sattawat07.github.io/Where-is-Toilet-/Where-is-Toilet-Godot-Project.zip) แล้วแตก ZIP หรือ clone repo นี้
+3. เปิด Godot Project Manager กด **Import** แล้วเลือก `toilet-game/project.godot`
+4. รอ import โมเดล ภาพ และเสียงครั้งแรกให้เสร็จ แล้วกด **F5** เพื่อเริ่มจากหน้า Home
+
+ไม่ต้องติดตั้ง export template หรือ build ใหม่เพื่อกด F5 โปรเจกต์ใช้ไฟล์ต้นฉบับทั้งหมดจาก repo; Godot สร้างโฟลเดอร์ `.godot` และไฟล์ `.import` ใหม่ได้
+
 ## เปิดโปรเจกต์
 
 เปิด [project.godot](toilet-game/project.godot) ด้วย **Godot 4.7.2** แล้วกด **F5** เพื่อเริ่มจากหน้า Home (`lobby.tscn`) ด่านหลักอยู่ใน [map.tscn](toilet-game/map.tscn) และข้อมูลช่องอยู่ใน [level01.txt](toilet-game/data/level01.txt) จุดเริ่มคือ `B9,1` จุดหมายคือ `B1,12`
@@ -54,9 +72,11 @@ godot --headless --path toilet-game --script res://tests/hover_tip_regression.gd
 
 ## การส่งออกเกม
 
-โปรเจกต์ยังมี [export presets](toilet-game/export_presets.cfg) สำหรับ Windows และ macOS แต่ไม่ได้เก็บไฟล์เกมที่ export แล้วไว้ใน repo หากต้องการเล่นตอนนี้ ให้เปิดโปรเจกต์ใน Godot ตามขั้นตอนด้านบน
+**เล่นทันทีบนเว็บ:** [Where is Toilet](https://sattawat07.github.io/Where-is-Toilet-/) เปิดด้วยเบราว์เซอร์ที่รองรับ WebGL 2 โดยไม่ต้องติดตั้ง Godot
 
-Godot ส่งออกเป็นเว็บได้ แต่โปรเจกต์นี้ยังใช้ Forward+ renderer ซึ่งเว็บไม่รองรับ ก่อนสร้าง Web export ต้องเปลี่ยนเป็น Compatibility renderer แล้วทดสอบภาพ แสง เสียง UI และการเล่นอีกครั้ง เว็บที่ export จะได้ไฟล์ HTML, JavaScript, WebAssembly และ PCK ซึ่งต้องเปิดผ่านเว็บเซิร์ฟเวอร์ ไม่ใช่ดับเบิลคลิก HTML จากโฟลเดอร์โดยตรง ดู [คู่มือ Web export ของ Godot](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html)
+[Export presets](toilet-game/export_presets.cfg) มี Windows, macOS และ Web ถ้าจะ export เว็บใหม่ ให้ติดตั้ง **Web Single-Threaded templates** ของ Godot 4.7.2 แล้วเลือก preset **Web** ไฟล์ที่ได้อยู่ใน `dist/web/` และเผยแพร่ผ่าน branch `gh-pages` เว็บใช้ Compatibility renderer ส่วนเกมบนเดสก์ท็อปยังใช้ Forward+
+
+ไฟล์เว็บต้องเปิดผ่านเว็บเซิร์ฟเวอร์หรือ GitHub Pages หากดับเบิลคลิก `index.html` จากโฟลเดอร์ เกมจะโหลดไม่ได้ ดู [คู่มือ Web export ของ Godot](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html)
 
 ## Credits
 
