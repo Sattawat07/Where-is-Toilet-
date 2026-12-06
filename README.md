@@ -6,7 +6,7 @@
 
 | ช่องทาง | วิธีเปิด | หมายเหตุ |
 | --- | --- | --- |
-| เว็บ | [เล่นบน GitHub Pages](https://sattawat07.github.io/Where-is-Toilet-/) | ใช้เบราว์เซอร์เดสก์ท็อปที่รองรับ WebGL 2 เช่น Chrome, Edge หรือ Firefox; ต้องมีอินเทอร์เน็ต |
+| เว็บ | [เล่นบน GitHub Pages](https://sattawat07.github.io/Where-is-Toilet-/) | แนะนำ **Microsoft Edge** บนคอมพิวเตอร์ หาก Chrome กระตุกหรือภาพผิดปกติให้ลองเปิดด้วย Edge; ความลื่นขึ้นอยู่กับเครื่องและเบราว์เซอร์; ต้องมีอินเทอร์เน็ต |
 | Godot บน Windows หรือ macOS | ดาวน์โหลด [โปรเจกต์ Godot](https://sattawat07.github.io/Where-is-Toilet-/Where-is-Toilet-Godot-Project.zip) หรือ clone repo แล้วเปิด `toilet-game/project.godot` | ใช้ Godot 4.7.2; เล่นออฟไลน์ได้หลังเตรียมไฟล์ครบ |
 
 เว็บใช้ Compatibility renderer ตามข้อจำกัดของ Godot Web ส่วนการเล่นใน Godot บนเดสก์ท็อปใช้ Forward+ สี แสง และความลื่นอาจต่างกันตามเบราว์เซอร์กับเครื่องที่ใช้

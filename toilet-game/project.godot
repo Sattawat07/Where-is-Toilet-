@@ -17,6 +17,10 @@ config/icon="res://game-icon.png"
 boot_splash/image="res://game-icon.png"
 boot_splash/bg_color=Color(0.952941, 0.929412, 0.87451, 1)
 
+[autoload]
+
+CursorTheme="*res://scripts/ui/cursor_theme.gd"
+
 [display]
 
 window/stretch/mode="canvas_items"
