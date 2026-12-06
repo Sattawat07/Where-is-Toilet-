@@ -297,7 +297,7 @@ func _build_coach_card() -> void:
 	_lesson_toggle.icon = IconFactory.create_icon("chevron_left", 13, INK)
 	_lesson_toggle.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	HOVER_TIPS.set_tip(_lesson_toggle, "Hide lesson")
-	_lesson_toggle.custom_minimum_size = Vector2(26.0, 52.0)
+	_lesson_toggle.custom_minimum_size = Vector2(44.0, 56.0) if OS.has_feature("web") and DisplayServer.is_touchscreen_available() else Vector2(26.0, 52.0)
 	_lesson_toggle.add_theme_font_size_override("font_size", 13)
 	_lesson_toggle.mouse_filter = Control.MOUSE_FILTER_STOP
 	for state in ["normal", "hover", "pressed"]:
@@ -500,12 +500,17 @@ func _build_map_page(parent: VBoxContainer) -> void:
 	intro.add_theme_color_override("font_color", MUTED)
 	_map_content.add_child(intro)
 
-	_add_map_control("Rotate", "Right-drag on the map, or press Q / E.")
-	_add_map_control("Zoom", "Scroll the mouse wheel over the map.")
-	_add_map_control("Pan", "Hold Shift and right-drag to move the view.")
+	if OS.has_feature("web") and DisplayServer.is_touchscreen_available():
+		_add_map_control("Rotate", "Twist two fingers on the map.")
+		_add_map_control("Zoom", "Pinch two fingers together or apart.")
+		_add_map_control("Pan", "Drag with two fingers to move the view.")
+	else:
+		_add_map_control("Rotate", "Right-drag on the map, or press Q / E.")
+		_add_map_control("Zoom", "Scroll the mouse wheel over the map.")
+		_add_map_control("Pan", "Hold Shift and right-drag to move the view.")
 
 	var reset := Label.new()
-	reset.text = "Press Home or click the compass to reset the view."
+	reset.text = "Tap the compass to reset the view." if OS.has_feature("web") and DisplayServer.is_touchscreen_available() else "Press Home or click the compass to reset the view."
 	reset.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	reset.add_theme_font_size_override("font_size", 12)
 	reset.add_theme_color_override("font_color", MUTED)

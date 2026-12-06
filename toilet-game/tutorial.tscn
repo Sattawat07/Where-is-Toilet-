@@ -72,10 +72,11 @@ camera = NodePath("../../MapCamera")
 [node name="GamePanel" parent="HUD" instance=ExtResource("4_panel")]
 anchors_preset = 11
 
-[node name="CameraFramer" type="Node" parent="." node_paths=PackedStringArray("camera", "panel")]
+[node name="CameraFramer" type="Node" parent="." node_paths=PackedStringArray("camera", "panel", "touch_blocker")]
 script = ExtResource("8_cam_framer")
 camera = NodePath("../MapCamera")
 panel = NodePath("../HUD/GamePanel")
+touch_blocker = NodePath("../HUD/TutorialOverlay")
 
 [node name="CompassWidget" type="Control" parent="HUD" node_paths=PackedStringArray("camera", "camera_framer")]
 layout_mode = 3

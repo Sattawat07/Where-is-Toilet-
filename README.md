@@ -6,7 +6,7 @@
 
 | ช่องทาง | วิธีเปิด | หมายเหตุ |
 | --- | --- | --- |
-| เว็บ | [เล่นบน GitHub Pages](https://sattawat07.github.io/Where-is-Toilet-/) | แนะนำ **Microsoft Edge** บนคอมพิวเตอร์ หาก Chrome กระตุกหรือภาพผิดปกติให้ลองเปิดด้วย Edge; ความลื่นขึ้นอยู่กับเครื่องและเบราว์เซอร์; ต้องมีอินเทอร์เน็ต |
+| เว็บ | [เล่นบน GitHub Pages](https://sattawat07.github.io/Where-is-Toilet-/) | คอมพิวเตอร์แนะนำ **Microsoft Edge**; iPad ใช้แนวนอนและควรทดลองบนเครื่องจริง เพราะความลื่นกับคีย์บอร์ดอาจต่างกันตามรุ่นและเบราว์เซอร์; ต้องมีอินเทอร์เน็ต |
 | Godot บน Windows หรือ macOS | ดาวน์โหลด [โปรเจกต์ Godot](https://sattawat07.github.io/Where-is-Toilet-/Where-is-Toilet-Godot-Project.zip) หรือ clone repo แล้วเปิด `toilet-game/project.godot` | ใช้ Godot 4.7.2; เล่นออฟไลน์ได้หลังเตรียมไฟล์ครบ |
 
 เว็บใช้ Compatibility renderer ตามข้อจำกัดของ Godot Web ส่วนการเล่นใน Godot บนเดสก์ท็อปใช้ Forward+ สี แสง และความลื่นอาจต่างกันตามเบราว์เซอร์กับเครื่องที่ใช้
@@ -26,6 +26,7 @@
 - หน้า **Game** แสดงเวลา stamina ช่องเขียนโค้ด ผลการรัน และปุ่มควบคุม แผงด้านขวาพับเพื่อดูแมพได้ เมื่อชนะมีคัทซีนและหน้าสรุปดาว เมื่อแพ้มีหน้าสรุปสาเหตุ
 - ชี้เมาส์บนแมพเพื่อดูข้อมูลช่อง คลิกเพื่อเลือก หรือลากครอบหลายช่องเพื่อดูจำนวนช่องแต่ละประเภท
 - ลากคลิกขวาหรือปุ่มกลางเพื่อหมุนกล้อง, `Shift` + ลากเพื่อเลื่อนแมพ, ลูกกลิ้งเพื่อซูม, `Q`/`E` เพื่อหมุน และ `Home` หรือคลิกเข็มทิศเพื่อคืนมุมกล้อง
+- บน iPad แนวนอน แตะช่องบนแมพเพื่อเลือก ใช้สองนิ้วลากเพื่อเลื่อนแมพ ถ่างหรือหุบนิ้วเพื่อซูม และบิดสองนิ้วเพื่อหมุน แตะลูกศรข้างแผงโค้ดเพื่อพับหรือเปิดแผง แล้วแตะช่องเขียนโค้ดเพื่อเรียกคีย์บอร์ดบนจอ
 - หน้า **Options** ปรับเสียงเพลง เอฟเฟกต์ เสียงรวม และขนาดตัวอักษรโค้ดได้ เกมบันทึกการตั้งค่าไว้ในเครื่อง
 
 ตัวอย่างโค้ด:
@@ -68,6 +69,7 @@ godot --headless --path toilet-game --script res://tests/tutorial_regression.gd
 godot --headless --path toilet-game --script res://tests/release_flow_regression.gd
 godot --headless --path toilet-game --script res://tests/loading_transition_regression.gd
 godot --headless --path toilet-game --script res://tests/hover_tip_regression.gd
+godot --headless --path toilet-game --script res://tests/ipad_touch_regression.gd
 ```
 
 ## การส่งออกเกม

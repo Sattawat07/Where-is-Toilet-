@@ -61,6 +61,11 @@ func _process(_delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and camera_framer != null and camera_framer.is_dragging_camera():
+		_dragging = false
+		if overlay_ui != null:
+			overlay_ui.hide_tile_hover()
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and _dragging:
 		_dragging = false
 		var release_cell := _cell_at_screen(event.position)
@@ -72,6 +77,8 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventMouseButton:
+		return
+	if camera_framer != null and camera_framer.is_dragging_camera():
 		return
 	var mouse_event := event as InputEventMouseButton
 	if _is_pointer_blocked(mouse_event.position):
