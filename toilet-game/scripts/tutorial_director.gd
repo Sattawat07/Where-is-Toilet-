@@ -322,12 +322,14 @@ func _setup_audio() -> void:
 	add_child(_audio)
 
 	_burst_sfx = AudioStreamPlayer.new()
+	GameSettings.configure_audio_player(_burst_sfx)
 	_burst_sfx.bus = GameSettings.BUS_SFX
 	_burst_sfx.volume_db = -2.5
 	_burst_sfx.stream = _load_sfx(CONFETTI_BURST_SFX)
 	add_child(_burst_sfx)
 
 	_cheer_sfx = AudioStreamPlayer.new()
+	GameSettings.configure_audio_player(_cheer_sfx)
 	_cheer_sfx.bus = GameSettings.BUS_SFX
 	_cheer_sfx.volume_db = -5.0
 	var cstream := _load_sfx(CHEER_APPLAUSE_SFX)

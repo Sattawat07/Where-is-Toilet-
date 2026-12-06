@@ -90,6 +90,7 @@ func _exit_tree() -> void:
 func _setup_audio() -> void:
 	GameSettings.ensure_audio_buses()
 	_intro_music = AudioStreamPlayer.new()
+	GameSettings.configure_audio_player(_intro_music)
 	_intro_music.name = "IntroMusic"
 	_intro_music.bus = GameSettings.BUS_MUSIC
 	add_child(_intro_music)
@@ -104,12 +105,14 @@ func _setup_audio() -> void:
 			fade.tween_property(_intro_music, "volume_db", INTRO_MUSIC_DB, 0.65)
 
 	_click_sfx = AudioStreamPlayer.new()
+	GameSettings.configure_audio_player(_click_sfx)
 	_click_sfx.name = "ClickSfx"
 	_click_sfx.bus = GameSettings.BUS_SFX
 	_click_sfx.volume_db = CLICK_VOLUME_DB
 	add_child(_click_sfx)
 
 	_hover_sfx = AudioStreamPlayer.new()
+	GameSettings.configure_audio_player(_hover_sfx)
 	_hover_sfx.name = "HoverSfx"
 	_hover_sfx.bus = GameSettings.BUS_SFX
 	_hover_sfx.volume_db = HOVER_TICK_DB

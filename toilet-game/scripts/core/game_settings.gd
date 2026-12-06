@@ -140,6 +140,13 @@ static func ensure_audio_buses() -> void:
 		AudioServer.set_bus_send(idx, BUS_MASTER)
 
 
+static func configure_audio_player(player: AudioStreamPlayer) -> void:
+	# Godot's Web Sample path can go silent with multiple buses on iPadOS.
+	# Keep low-latency Sample playback on desktop Web; use the engine mixer on touch Web.
+	if OS.has_feature("web") and DisplayServer.is_touchscreen_available():
+		player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+
+
 static func _get_config() -> ConfigFile:
 	if _cached == null:
 		_cached = ConfigFile.new()

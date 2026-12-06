@@ -384,6 +384,7 @@ func _track(tween: Tween) -> Tween:
 func _build_type_audio() -> void:
 	GameSettings.ensure_audio_buses()
 	_type_sfx = AudioStreamPlayer.new()
+	GameSettings.configure_audio_player(_type_sfx)
 	_type_sfx.name = "CutsceneTypeSfx"
 	_type_sfx.bus = GameSettings.BUS_SFX
 	_type_sfx.volume_db = -20.0
@@ -394,6 +395,7 @@ func _build_type_audio() -> void:
 	_type_sfx.stream = click_stream
 
 	_burst_sfx = AudioStreamPlayer.new()
+	GameSettings.configure_audio_player(_burst_sfx)
 	_burst_sfx.name = "ConfettiBurstSfx"
 	_burst_sfx.bus = GameSettings.BUS_SFX
 	_burst_sfx.volume_db = -2.5
@@ -401,6 +403,7 @@ func _build_type_audio() -> void:
 	add_child(_burst_sfx)
 
 	_cheer_sfx = AudioStreamPlayer.new()
+	GameSettings.configure_audio_player(_cheer_sfx)
 	_cheer_sfx.name = "CheerApplauseSfx"
 	_cheer_sfx.bus = GameSettings.BUS_SFX
 	_cheer_sfx.volume_db = -4.5
