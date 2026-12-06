@@ -14,7 +14,6 @@ const MAX_ZOOM := 1.45
 const ZOOM_STEP := 0.10
 const ORBIT_SENSITIVITY := 0.0065
 const KEY_ROTATE_RAD := PI * 0.25
-const TOUCH_ROTATE_SENSITIVITY := 1.8
 const DRAG_THRESHOLD_PX := 5.0
 const MAX_PAN_X := 22.0
 const MAX_PAN_Z := 18.0
@@ -53,9 +52,10 @@ var _drag_active := false
 var _pan_mode := false
 var _touch_points: Dictionary = {}
 var _touch_gesture_active := false
+var _touch_start := Vector2.ZERO
+var _single_touch_blocked := false
 var _touch_center := Vector2.ZERO
 var _touch_distance := 0.0
-var _touch_angle := 0.0
 
 
 func _ready() -> void:
@@ -66,12 +66,20 @@ func is_dragging_camera() -> bool:
 	return _drag_active or _touch_gesture_active
 
 
+func suppress_single_touch() -> void:
+	# A long press has claimed this touch for tile selection.
+	if _touch_points.size() == 1:
+		_single_touch_blocked = true
+		_touch_gesture_active = false
+
+
 func set_input_blocked(blocked: bool) -> void:
 	_input_blocked = blocked
 	if blocked:
 		_cancel_drag()
 		_touch_points.clear()
 		_touch_gesture_active = false
+		_single_touch_blocked = false
 
 
 func apply_frame(right_strip: float, collapsed: bool, animated: bool) -> void:
@@ -274,32 +282,42 @@ func _handle_touch(event: InputEvent) -> void:
 			if _is_over_panel(touch.position):
 				return
 			_touch_points[touch.index] = touch.position
+			if _touch_points.size() == 1:
+				_touch_start = touch.position
+				_single_touch_blocked = false
 		else:
 			_touch_points.erase(touch.index)
 		if _touch_points.size() >= 2:
 			_begin_touch_gesture()
 		else:
 			_touch_gesture_active = false
+			if not touch.pressed:
+				_single_touch_blocked = _touch_points.size() == 1
 		return
 	if event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
 		if not _touch_points.has(drag.index):
 			return
+		var previous_position := _touch_points[drag.index] as Vector2
 		_touch_points[drag.index] = drag.position
-		if _touch_points.size() < 2:
+		if _touch_points.size() == 1:
+			if _single_touch_blocked:
+				return
+			if not _touch_gesture_active and drag.position.distance_to(_touch_start) > DRAG_THRESHOLD_PX:
+				_touch_gesture_active = true
+			if _touch_gesture_active:
+				_orbit_by_pixels(drag.position - previous_position)
+				get_viewport().set_input_as_handled()
 			return
 		var points := _touch_pair()
 		var center := (points[0] + points[1]) * 0.5
 		var separation := points[1] - points[0]
 		var distance := maxf(1.0, separation.length())
-		var angle := separation.angle()
 		if _touch_gesture_active:
 			_pan_by_pixels(center - _touch_center)
 			_target_zoom = clampf(_target_zoom * _touch_distance / distance, MIN_ZOOM, MAX_ZOOM)
-			_target_yaw -= wrapf(angle - _touch_angle, -PI, PI) * TOUCH_ROTATE_SENSITIVITY
 		_touch_center = center
 		_touch_distance = distance
-		_touch_angle = angle
 		_touch_gesture_active = true
 		get_viewport().set_input_as_handled()
 
@@ -309,7 +327,6 @@ func _begin_touch_gesture() -> void:
 	_touch_center = (points[0] + points[1]) * 0.5
 	var separation := points[1] - points[0]
 	_touch_distance = maxf(1.0, separation.length())
-	_touch_angle = separation.angle()
 	_touch_gesture_active = true
 	_cancel_drag()
 	get_viewport().set_input_as_handled()
