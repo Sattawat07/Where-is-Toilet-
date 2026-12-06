@@ -11,6 +11,7 @@ const NEIGHBOR_DIRS: Array[Vector2i] = [
 ]
 const GRASS_TILE := preload("res://models/Map/Models/Ground/Ground_Grass_A.glb")
 const SAND_TILE := preload("res://models/Map/Models/Ground/Ground_Sand.glb")
+const WEB_RENDER_PROFILE := preload("res://scripts/web_render_profile.gd")
 const TOILET_MODEL := preload("res://models/Bath/toilet.glb")
 const CONE_MODEL := preload("res://models/Street Props/Prop_Cone.glb")
 const ROCK_MODEL := preload("res://models/Nature/Assets/Rock_2_D_Color1.gltf")
@@ -63,6 +64,7 @@ func rebuild(grid_lines: Array[String]) -> void:
 					tile_node.add_child(prop)
 
 	_add_surrounding_grass(origin, w, h, tsize)
+	WEB_RENDER_PROFILE.batch_ground(_ground_root)
 
 
 static func _has_walkable_neighbor(rows: Array[PackedStringArray], cx: int, cy: int, w: int, h: int) -> bool:
@@ -99,6 +101,7 @@ func _add_surrounding_grass(origin: Vector3, w: int, h: int, tsize: float) -> vo
 	var grass_mesh_inst := sample.get_node("Ground_Grass_A") as MeshInstance3D
 	var mat := grass_mesh_inst.get_active_material(0).duplicate() as StandardMaterial3D
 	mat.albedo_color *= BORDER_TINT
+	WEB_RENDER_PROFILE.tint_ground_material(mat, "Ground_Grass_A")
 
 	var total_w := w + BORDER_TILES * 2
 	var total_h := h + BORDER_TILES * 2

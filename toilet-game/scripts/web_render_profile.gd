@@ -1,12 +1,15 @@
 extends RefCounted
 
+const GRASS_TINT := Color(0.86, 0.76, 0.84)
+const SAND_TINT := Color(0.85, 0.82, 0.78)
+
 
 # The Web export uses the Compatibility renderer, which lights this map more
 # strongly than Forward+ on desktop. Keep the desktop scene values intact.
 static func apply(map_root: Node3D, environment_node: WorldEnvironment = null, preview := false) -> void:
 	if not OS.has_feature("web"):
 		return
-	_batch_ground(map_root)
+	batch_ground(map_root.get_node_or_null("GROUND") as Node3D)
 
 	var sun := map_root.get_node_or_null("SunLight") as DirectionalLight3D
 	if sun != null:
@@ -27,9 +30,8 @@ static func apply(map_root: Node3D, environment_node: WorldEnvironment = null, p
 
 
 # Keep tile nodes for game logic, but render repeated flat meshes in batches.
-static func _batch_ground(map_root: Node3D) -> void:
-	var ground := map_root.get_node_or_null("GROUND") as Node3D
-	if ground == null:
+static func batch_ground(ground: Node3D) -> void:
+	if not OS.has_feature("web") or ground == null:
 		return
 	var groups: Dictionary = {}
 	for tile in ground.get_children():
@@ -65,9 +67,15 @@ static func _batch_ground(map_root: Node3D) -> void:
 		var source_material := sample.get_active_material(0) as StandardMaterial3D
 		if source_material != null:
 			var web_material := source_material.duplicate() as StandardMaterial3D
-			if sample.name.begins_with("Ground_Grass"):
-				web_material.albedo_color *= Color(0.86, 0.76, 0.84)
-			elif sample.name.begins_with("Ground_Sand"):
-				web_material.albedo_color *= Color(0.85, 0.82, 0.78)
+			tint_ground_material(web_material, sample.name)
 			visual.material_override = web_material
 		ground.add_child(visual)
+
+
+static func tint_ground_material(material: StandardMaterial3D, part_name: String) -> void:
+	if not OS.has_feature("web"):
+		return
+	if part_name.begins_with("Ground_Grass"):
+		material.albedo_color *= GRASS_TINT
+	elif part_name.begins_with("Ground_Sand"):
+		material.albedo_color *= SAND_TINT
