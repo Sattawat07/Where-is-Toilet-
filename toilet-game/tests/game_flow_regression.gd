@@ -21,6 +21,9 @@ func _run() -> void:
 	if editor == null or state == null or settings == null or level == null:
 		_fail("The game scene did not create its controls and state.")
 		return
+	if not director.overlay_ui.is_start_indicator_visible():
+		_fail("The player start arrow should be visible when the game opens.")
+		return
 	settings.difficulty = GameSettings.Difficulty.HARD
 	panel.new_round_requested.emit()
 	if state.starting_time < 22 or state.starting_time > 25 or state.starting_stamina < 21 or state.starting_stamina > 24:
@@ -34,6 +37,9 @@ func _run() -> void:
 	await create_timer(6.5).timeout
 	if not state.has_won or state.cell != level.goal_cell or state.time_left != 3 or state.stamina_left != 2:
 		_fail("The lowest Hard roll should win by following the 19-step dry route.")
+		return
+	if director.overlay_ui.is_start_indicator_visible():
+		_fail("The player start arrow should hide after the first successful move.")
 		return
 	var trail_counts := director.path_trail.get("_cell_counts") as Dictionary
 	if not trail_counts.has(level.start_cell):
@@ -49,6 +55,9 @@ func _run() -> void:
 	director.restart()
 	if state.cell != level.start_cell or state.time_left != 22 or state.stamina_left != 21:
 		_fail("Restart should restore the same Hard roll at the start.")
+		return
+	if not director.overlay_ui.is_start_indicator_visible():
+		_fail("Restart should show the player start arrow again.")
 		return
 
 	state.restore_state(level.start_cell, 1, 5, GameState.Outcome.RUNNING)

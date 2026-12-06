@@ -133,6 +133,8 @@ func try_step(direction: Vector2i) -> bool:
 	_pending_action = null
 	if path_trail != null:
 		path_trail.record_step(from_cell, next_cell)
+	if overlay_ui != null:
+		overlay_ui.hide_start_indicator()
 	_audio.play_walk()
 	_reached_goal_pending = step_result.triggers_win
 	_present_step_result(step_result, level_map.cell_to_world(next_cell, 2.6))
@@ -183,6 +185,8 @@ func step_back() -> bool:
 		overlay_ui.show_float(popup, snap.player_position + Vector3.UP * 2.6, UNDO_COLOR)
 	if tile_inspector != null:
 		tile_inspector.refresh_selection_badge()
+	if overlay_ui != null and _state.cell == level_map.start_cell:
+		overlay_ui.show_start_indicator(player)
 	_sync_stats()
 	return true
 
@@ -201,6 +205,8 @@ func restart() -> void:
 	player.global_position = level_map.cell_to_world(level_map.start_cell)
 	player.face_direction(Vector2i(1, 0))
 	player.play_idle()
+	if overlay_ui != null:
+		overlay_ui.show_start_indicator(player)
 	if path_trail != null:
 		path_trail.clear_trail()
 	if panel != null:

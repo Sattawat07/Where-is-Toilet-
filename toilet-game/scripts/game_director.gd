@@ -129,6 +129,8 @@ func try_step(direction: Vector2i) -> bool:
 
 	if path_trail != null:
 		path_trail.record_step(from_cell, next_cell)
+	if overlay_ui != null:
+		overlay_ui.hide_start_indicator()
 	if effect.get_category() == TileEffect.Category.WATER:
 		_audio.play_water()
 	else:
@@ -198,6 +200,8 @@ func step_back() -> bool:
 
 	if tile_inspector != null:
 		tile_inspector.refresh_selection_badge()
+	if overlay_ui != null and _state.cell == level_map.start_cell:
+		overlay_ui.show_start_indicator(player)
 	_sync_stats()
 	return true
 
@@ -219,6 +223,8 @@ func restart() -> void:
 	_audio.start_round()
 	player.global_position = level_map.cell_to_world(level_map.start_cell)
 	player.play_idle()
+	if overlay_ui != null:
+		overlay_ui.show_start_indicator(player)
 	if path_trail != null:
 		path_trail.clear_trail()
 	if panel != null:
