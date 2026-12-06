@@ -26,30 +26,25 @@ body {
 	outline: none;
 }
 
-#status, #status-splash, #status-progress {
-	position: absolute;
-	left: 0;
-	right: 0;
-}
-
-#status, #status-splash {
-	top: 0;
-	bottom: 0;
-}
-
 #status {
+	position: absolute;
+	inset: 0;
 	background-color: #f3eddf;
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
 	align-items: center;
 	visibility: hidden;
+	box-sizing: border-box;
+	padding: 20px;
 }
 
 #status-splash {
-	max-height: 100%;
-	max-width: 100%;
-	margin: auto;
+	width: min(100%, 900px);
+	max-height: calc(100% - 92px);
+	min-height: 0;
+	margin: 0;
+	object-fit: contain;
 }
 
 #status-splash.show-image--false {
@@ -57,8 +52,7 @@ body {
 }
 
 #status-splash.fullsize--true {
-	height: 100%;
-	width: 100%;
+	height: auto;
 	object-fit: contain;
 }
 
@@ -71,9 +65,33 @@ body {
 }
 
 #status-progress {
-	bottom: 10%;
-	width: 50%;
-	margin: 0 auto;
+	position: static;
+	flex: 0 0 auto;
+	width: min(70%, 560px);
+	height: 12px;
+	margin: 22px auto 12px;
+	accent-color: #54a65c;
+}
+
+#audio-gate {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	background: #f3eddfdd;
+	z-index: 3;
+}
+
+#audio-gate[hidden] { display: none; }
+
+#audio-start {
+	font: 600 19px system-ui, sans-serif;
+	color: #fffaf0;
+	background: #347d4d;
+	border: 0;
+	border-radius: 14px;
+	padding: 18px 26px;
+	min-height: 56px;
 }
 
 #status-notice {
@@ -104,21 +122,45 @@ body {
 		</noscript>
 
 		<div id="status">
-			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png?v=d6a0c95" alt="">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png?v=41e5b23" alt="">
 			<progress id="status-progress"></progress>
 			<div id="status-notice"></div>
 		</div>
+		<div id="audio-gate" hidden><button id="audio-start" type="button">Tap to play with sound</button></div>
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"game-d6a0c95.pck":23057908,"index.wasm":39514754},"focusCanvas":true,"mainPack":"game-d6a0c95.pck","gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"game-41e5b23.pck":23059716,"index.wasm":39514754},"focusCanvas":true,"mainPack":"game-41e5b23.pck","gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
+
+// Keep Godot's AudioContext so a real touch can resume it on iPadOS.
+const NativeAudioContext = window.AudioContext || window.webkitAudioContext;
+let gameAudioContext = null;
+if (NativeAudioContext) {
+	window.AudioContext = new Proxy(NativeAudioContext, {
+		construct(target, args) {
+			gameAudioContext = Reflect.construct(target, args);
+			return gameAudioContext;
+		},
+	});
+}
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {
 	const statusOverlay = document.getElementById('status');
 	const statusProgress = document.getElementById('status-progress');
 	const statusNotice = document.getElementById('status-notice');
+	const audioGate = document.getElementById('audio-gate');
+	const audioStart = document.getElementById('audio-start');
+	const touchDevice = window.matchMedia('(pointer: coarse)').matches;
+
+	audioStart.addEventListener('click', () => {
+		if (gameAudioContext && gameAudioContext.state !== 'running') {
+			gameAudioContext.resume().catch(console.warn);
+		}
+		audioGate.hidden = true;
+		document.getElementById('canvas').focus();
+	});
 
 	let initializing = true;
 	let statusMode = '';
@@ -211,10 +253,14 @@ const engine = new Engine(GODOT_CONFIG);
 			},
 		}).then(() => {
 			setStatusMode('hidden');
+			if (touchDevice) {
+				audioGate.hidden = false;
+			}
 		}, displayFailureNotice);
 	}
 }());
 		</script>
 	</body>
 </html>
+
 
