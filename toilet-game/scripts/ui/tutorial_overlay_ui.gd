@@ -501,7 +501,7 @@ func _build_map_page(parent: VBoxContainer) -> void:
 	_map_content.add_child(intro)
 
 	if OS.has_feature("web") and DisplayServer.is_touchscreen_available():
-		_add_map_control("Rotate", "Twist two fingers on the map.")
+		_add_map_control("Rotate", "Tap the left/right buttons below the compass, or twist two fingers.")
 		_add_map_control("Zoom", "Pinch two fingers together or apart.")
 		_add_map_control("Pan", "Drag with two fingers to move the view.")
 	else:

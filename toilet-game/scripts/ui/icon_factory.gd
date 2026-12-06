@@ -27,6 +27,12 @@ static func create_icon(kind: String, icon_size: int, color: Color) -> ImageText
 		"reset":
 			_fill_ring_arc(img, Vector2(s * 0.50, s * 0.52), s * 0.21, s * 0.32, deg_to_rad(-55.0), deg_to_rad(235.0), color)
 			_fill_triangle(img, Vector2(s * 0.50, s * 0.10), Vector2(s * 0.50, s * 0.40), Vector2(s * 0.78, s * 0.25), color)
+		"rotate_left", "rotate_right":
+			_fill_ring_arc(img, Vector2(s * 0.50, s * 0.52), s * 0.24, s * 0.34, deg_to_rad(-115.0), deg_to_rad(155.0), color)
+			if kind == "rotate_left":
+				_fill_triangle(img, Vector2(s * 0.12, s * 0.35), Vector2(s * 0.43, s * 0.35), Vector2(s * 0.29, s * 0.64), color)
+			else:
+				_fill_triangle(img, Vector2(s * 0.88, s * 0.35), Vector2(s * 0.57, s * 0.35), Vector2(s * 0.71, s * 0.64), color)
 		"gear":
 			_fill_gear(img, Vector2(s * 0.50, s * 0.50), s * 0.15, s * 0.31, s * 0.42, 8, color)
 		"clock":

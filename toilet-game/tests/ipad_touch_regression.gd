@@ -36,6 +36,12 @@ func _run() -> void:
 	if is_zero_approx(float(framer.get("_target_yaw"))):
 		_fail("Twisting two fingers should rotate the map.")
 		return
+	var yaw_before_button := float(framer.get("_target_yaw"))
+	framer.rotate_left()
+	framer.rotate_right()
+	if not is_equal_approx(float(framer.get("_target_yaw")), yaw_before_button):
+		_fail("Touch rotation buttons should rotate in opposite directions.")
+		return
 	framer._input(_touch(1, Vector2(350, 230), false))
 	if framer.is_dragging_camera():
 		_fail("Releasing a finger should end the camera gesture.")
@@ -45,6 +51,13 @@ func _run() -> void:
 	if framer.is_dragging_camera():
 		_fail("A modal should block camera gestures.")
 		return
+	var inspector := TileInspector.new()
+	inspector.set("_selection_start", Vector2i(2, 3))
+	inspector.set("_selection_end", Vector2i(4, 5))
+	if not inspector._cell_is_selected(Vector2i(3, 4)) or inspector._cell_is_selected(Vector2i(5, 4)):
+		_fail("A tap inside the selected tiles should be able to clear them.")
+		return
+	inspector.free()
 	print("iPad touch regression checks passed.")
 	scene.queue_free()
 	quit()

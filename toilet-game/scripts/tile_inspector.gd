@@ -89,6 +89,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		var cell := _cell_at_screen(mouse_event.position)
 		if cell == NO_CELL:
 			return
+		if _selection_start != NO_CELL and _cell_is_selected(cell):
+			clear_selection()
+			get_viewport().set_input_as_handled()
+			return
 		_dragging = true
 		_selection_start = cell
 		_selection_end = cell
@@ -116,6 +120,10 @@ func clear_selection() -> void:
 			overlay.queue_free()
 	if overlay_ui != null:
 		overlay_ui.hide_selection_badge()
+
+
+func _cell_is_selected(cell: Vector2i) -> bool:
+	return cell.x >= mini(_selection_start.x, _selection_end.x) and cell.x <= maxi(_selection_start.x, _selection_end.x) and cell.y >= mini(_selection_start.y, _selection_end.y) and cell.y <= maxi(_selection_start.y, _selection_end.y)
 
 
 func flash_cell(cell: Vector2i) -> void:

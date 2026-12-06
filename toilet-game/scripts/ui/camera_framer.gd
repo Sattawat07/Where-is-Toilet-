@@ -14,6 +14,7 @@ const MAX_ZOOM := 1.45
 const ZOOM_STEP := 0.10
 const ORBIT_SENSITIVITY := 0.0065
 const KEY_ROTATE_RAD := PI * 0.25
+const TOUCH_ROTATE_SENSITIVITY := 1.8
 const DRAG_THRESHOLD_PX := 5.0
 const MAX_PAN_X := 22.0
 const MAX_PAN_Z := 18.0
@@ -88,6 +89,14 @@ func reset_view() -> void:
 	_target_pitch = deg_to_rad(DEFAULT_PITCH_DEG)
 	_target_zoom = 1.0
 	_target_pan = Vector3.ZERO
+
+
+func rotate_left() -> void:
+	_target_yaw -= KEY_ROTATE_RAD
+
+
+func rotate_right() -> void:
+	_target_yaw += KEY_ROTATE_RAD
 
 
 func get_focus_world_point() -> Vector3:
@@ -197,10 +206,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if key == KEY_NONE:
 			key = DisplayServer.keyboard_get_keycode_from_physical(key_event.physical_keycode)
 		if key == KEY_Q:
-			_target_yaw -= KEY_ROTATE_RAD
+			rotate_left()
 			get_viewport().set_input_as_handled()
 		elif key == KEY_E:
-			_target_yaw += KEY_ROTATE_RAD
+			rotate_right()
 			get_viewport().set_input_as_handled()
 		elif key == KEY_HOME:
 			reset_view()
@@ -287,7 +296,7 @@ func _handle_touch(event: InputEvent) -> void:
 		if _touch_gesture_active:
 			_pan_by_pixels(center - _touch_center)
 			_target_zoom = clampf(_target_zoom * _touch_distance / distance, MIN_ZOOM, MAX_ZOOM)
-			_target_yaw -= wrapf(angle - _touch_angle, -PI, PI)
+			_target_yaw -= wrapf(angle - _touch_angle, -PI, PI) * TOUCH_ROTATE_SENSITIVITY
 		_touch_center = center
 		_touch_distance = distance
 		_touch_angle = angle
