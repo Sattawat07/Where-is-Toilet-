@@ -3,6 +3,8 @@ extends Control
 
 const PANEL_BG := Color("fbf8f2")
 const BORDER := Color("e4dcce")
+const START_ARROW_OUTLINE := Color("45301d")
+const START_ARROW_FILL := Color("ffc247")
 
 @export var camera: Camera3D
 
@@ -11,6 +13,8 @@ var _tooltip_text: Label
 var _badge: PanelContainer
 var _badge_text: Label
 var _safe_right_edge := 0.0
+var _start_target: Node3D
+var _start_arrow_time := 0.0
 
 
 func _ready() -> void:
@@ -37,6 +41,42 @@ func _ready() -> void:
 	_badge.add_child(_badge_text)
 	_badge.hide()
 	add_child(_badge)
+
+
+func _process(delta: float) -> void:
+	if _start_target != null:
+		_start_arrow_time += delta
+		queue_redraw()
+
+
+func _draw() -> void:
+	if _start_target == null or camera == null:
+		return
+	var head_position := _start_target.global_position + Vector3.UP * 3.1
+	if camera.is_position_behind(head_position):
+		return
+	var tip := camera.unproject_position(head_position) + Vector2(0.0, sin(_start_arrow_time * 3.5) * 4.0)
+	if not get_viewport_rect().has_point(tip):
+		return
+	draw_rect(Rect2(tip + Vector2(-6.0, -45.0), Vector2(12.0, 19.0)), START_ARROW_OUTLINE)
+	draw_rect(Rect2(tip + Vector2(-3.0, -42.0), Vector2(6.0, 18.0)), START_ARROW_FILL)
+	draw_colored_polygon(PackedVector2Array([tip + Vector2(-18.0, -29.0), tip + Vector2(18.0, -29.0), tip + Vector2(0.0, 1.0)]), START_ARROW_OUTLINE)
+	draw_colored_polygon(PackedVector2Array([tip + Vector2(-12.0, -26.0), tip + Vector2(12.0, -26.0), tip + Vector2(0.0, -5.0)]), START_ARROW_FILL)
+
+
+func show_start_indicator(target: Node3D) -> void:
+	_start_target = target
+	_start_arrow_time = 0.0
+	queue_redraw()
+
+
+func hide_start_indicator() -> void:
+	_start_target = null
+	queue_redraw()
+
+
+func is_start_indicator_visible() -> bool:
+	return _start_target != null
 
 
 

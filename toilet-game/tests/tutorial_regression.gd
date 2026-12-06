@@ -19,6 +19,9 @@ func _run() -> void:
 	if director.level_map.goal_cell == Vector2i(-1, -1):
 		_fail("Tutorial should load its first lesson map.")
 		return
+	if not director.overlay_ui.is_start_indicator_visible():
+		_fail("The tutorial should show the player's starting position.")
+		return
 	map_button.pressed.emit()
 	if not map_page.visible or map_button.text != "Lesson":
 		_fail("The Map page should replace the lesson content in the same panel.")
@@ -29,7 +32,13 @@ func _run() -> void:
 		return
 
 	director.call("_load_lesson", 1)
+	if not director.overlay_ui.is_start_indicator_visible():
+		_fail("A new lesson should show the player start arrow again.")
+		return
 	await _run_code(panel, "moveRight(); moveUp(); moveRight(); moveUp(); moveRight(); moveUp(); repeat(1) {}")
+	if director.overlay_ui.is_start_indicator_visible():
+		_fail("The tutorial start arrow should hide after walking.")
+		return
 	if not state.has_won or next_button.visible:
 		_fail("An unused repeat block must not complete Lesson 2.")
 		return

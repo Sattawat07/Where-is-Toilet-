@@ -3,6 +3,8 @@ extends Node3D
 
 const OUTLINE_SHADER = preload("res://ui/tile_outline.gdshader")
 const NO_CELL := LevelMap.NO_CELL
+const TOUCH_HOLD_MS := 450
+const TOUCH_MOVE_THRESHOLD_PX := 8.0
 
 @export var level_map: LevelMap
 @export var camera: Camera3D
@@ -19,6 +21,11 @@ var _selection_end := NO_CELL
 var _selection_anchor := NO_CELL
 var _selection_badge_text := ""
 var _dragging := false
+var _touch_index := -1
+var _touch_start_position := Vector2.ZERO
+var _touch_start_msec := 0
+var _touch_selecting := false
+var _touch_cancelled := false
 var _hover_overlay: MeshInstance3D
 var _selection_overlays: Node3D
 
@@ -39,6 +46,19 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _touch_index >= 0 and not _touch_cancelled and not _touch_selecting and Time.get_ticks_msec() - _touch_start_msec >= TOUCH_HOLD_MS and (camera_framer == null or not camera_framer.is_dragging_camera()):
+		var held_cell := _cell_at_screen(_touch_start_position)
+		if held_cell != NO_CELL:
+			_touch_selecting = true
+			if camera_framer != null:
+				camera_framer.suppress_single_touch()
+			_selection_start = held_cell
+			_selection_end = held_cell
+			_update_selection()
+	if _touch_index >= 0:
+		if overlay_ui != null:
+			overlay_ui.hide_tile_hover()
+		return
 	if camera_framer != null and camera_framer.is_dragging_camera():
 		if _hover_cell != NO_CELL:
 			_set_hover(NO_CELL)
@@ -61,10 +81,13 @@ func _process(_delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch and camera_framer != null and camera_framer.is_dragging_camera():
-		_dragging = false
-		if overlay_ui != null:
-			overlay_ui.hide_tile_hover()
+	if event is InputEventScreenTouch:
+		_handle_screen_touch(event as InputEventScreenTouch)
+		return
+	if event is InputEventScreenDrag:
+		_handle_screen_drag(event as InputEventScreenDrag)
+		return
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and _dragging:
 		_dragging = false
@@ -77,6 +100,8 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventMouseButton:
+		return
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
 	if camera_framer != null and camera_framer.is_dragging_camera():
 		return
@@ -98,6 +123,55 @@ func _unhandled_input(event: InputEvent) -> void:
 		_selection_end = cell
 		_update_selection()
 		get_viewport().set_input_as_handled()
+
+
+func _handle_screen_touch(event: InputEventScreenTouch) -> void:
+	if event.pressed:
+		if _touch_index >= 0:
+			_touch_cancelled = true
+			if _touch_selecting:
+				clear_selection()
+				_touch_selecting = false
+			return
+		if _is_pointer_blocked(event.position):
+			return
+		_touch_index = event.index
+		_touch_start_position = event.position
+		_touch_start_msec = Time.get_ticks_msec()
+		_touch_selecting = false
+		_touch_cancelled = false
+		return
+	if event.index != _touch_index:
+		return
+	if _touch_selecting:
+		var cell := _cell_at_screen(event.position)
+		if cell != NO_CELL and cell != _selection_end:
+			_selection_end = cell
+			_update_selection()
+	elif not _touch_cancelled and event.position.distance_to(_touch_start_position) <= TOUCH_MOVE_THRESHOLD_PX:
+		var cell := _cell_at_screen(event.position)
+		if cell != NO_CELL:
+			if _selection_start != NO_CELL and _cell_is_selected(cell):
+				clear_selection()
+			else:
+				_selection_start = cell
+				_selection_end = cell
+				_update_selection()
+	_touch_index = -1
+	_touch_selecting = false
+	_touch_cancelled = false
+
+
+func _handle_screen_drag(event: InputEventScreenDrag) -> void:
+	if event.index != _touch_index:
+		return
+	if _touch_selecting:
+		var cell := _cell_at_screen(event.position)
+		if cell != NO_CELL and cell != _selection_end:
+			_selection_end = cell
+			_update_selection()
+	elif event.position.distance_to(_touch_start_position) > TOUCH_MOVE_THRESHOLD_PX:
+		_touch_cancelled = true
 
 
 func refresh_selection_badge() -> void:
