@@ -53,7 +53,7 @@ func _add_touch_rotation_buttons() -> void:
 		button.icon = IconFactory.create_icon("rotate_left" if direction < 0 else "rotate_right", 23, INK)
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.tooltip_text = "Rotate map 45°"
-		button.position = position + Vector2(0.0 if direction < 0 else 48.0, 66.0)
+		button.position = position + Vector2(66.0 if direction < 0 else 114.0, 8.0)
 		button.custom_minimum_size = Vector2(44.0, 44.0)
 		button.size = button.custom_minimum_size
 		button.mouse_filter = Control.MOUSE_FILTER_STOP
